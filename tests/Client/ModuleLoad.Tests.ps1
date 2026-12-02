@@ -41,9 +41,12 @@ $result = [ordered]@{
 };
 Write-HostAndLog -Message "pdo-probe-marker" 6>$null;
 $result.LogWritten = (Test-Path -Path $Global:LogFilePath) -and ((Get-Content -Path $Global:LogFilePath -Raw) -match "pdo-probe-marker");
-# One of the module's DLLs, asked in the version its neighbours reference (3.1.0, another one is shipped)
+# One of the module's DLLs, asked in another version (3.1.0) than the shipped one. Not a DLL PowerShell ships too: the runtime answers with
+# PowerShell's copy without asking the resolver (pwsh 7.7 ships ten Microsoft.Extensions.* 11.0, Primitives included).
+$ownDll = Get-ChildItem -LiteralPath $Global:PowerDataOpsAssemblyPath -Filter "Microsoft.Extensions.*.dll" | Where-Object { -not (Test-Path -LiteralPath (Join-Path $PSHOME $_.Name)) } | Select-Object -First 1;
+$result.OwnDll = $ownDll.Name;
 try {
-    $result.OwnResolvedFrom = [System.Reflection.Assembly]::Load("Microsoft.Extensions.Primitives, Version=3.1.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60").Location;
+    $result.OwnResolvedFrom = [System.Reflection.Assembly]::Load("$($ownDll.BaseName), Version=3.1.0.0, Culture=neutral, PublicKeyToken=adb9793829ddae60").Location;
 }
 catch {
     $result.OwnResolvedFrom = "ERROR: $($_.Exception.Message)";
@@ -159,7 +162,7 @@ foreach ($shell in $shells) {
 
     if ($null -ne $loader) {
         $copyPath = Join-Path $workFolder "preload-$edition.dll";
-        Copy-Item -LiteralPath (Join-Path $loader.AssemblyFolder "Microsoft.Extensions.Primitives.dll") -Destination $copyPath;
+        Copy-Item -LiteralPath (Join-Path $loader.AssemblyFolder $loader.OwnDll) -Destination $copyPath;
         $preloaded = Invoke-ModuleProbe -Name "preload-$edition" -Shell $shell -Arguments @("-PreloadCopy", $copyPath);
         Assert-Test "$($edition): with another copy loaded first, the module's own copy is resolved" { $null -ne $preloaded -and $preloaded.OwnResolvedFrom -like "$($preloaded.AssemblyFolder)\*" };
     }
