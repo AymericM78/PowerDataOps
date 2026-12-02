@@ -5,6 +5,7 @@
     Get-XrmRelationship -IfExists, Get-XrmAlternateKey -IfExists, New-XrmLabel (empty text), ConvertFrom-XrmLabel.
     Known issues 2.0.0.65: Add-XrmTable -SchemaName (K15), Set-XrmTable -IsBusinessProcessEnabled (K09), Set-XrmColumnVisualization (K11), menu properties kept (K16).
     Known issues 2.0.0.66: Set-XrmColumn -RequiredLevel applied through the Web API (K17).
+    Known issues 2.0.0.70: Set-XrmColumn keeps the default value of choice and yes / no columns (K19) and the requirement level of file columns (K20).
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
 
@@ -128,7 +129,7 @@ $typeError = $null;
 try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_name" -MaxValue 10 | Out-Null; } catch { $typeError = $_.Exception.Message; }
 Assert-Test "Range on a text column: error" { $typeError -like "*has no MinValue*" };
 
-$locked = (Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName "account" -Filter Attributes).Attributes | Where-Object { $null -ne $_.RequiredLevel -and -not $_.RequiredLevel.CanBeChanged } | Select-Object -First 1;
+$locked = (Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName "account" -Filter Attributes).Attributes | Where-Object { $null -ne $_.RequiredLevel -and -not $_.RequiredLevel.CanBeChanged -and $_ -isnot [Microsoft.Xrm.Sdk.Metadata.FileAttributeMetadata] } | Select-Object -First 1;
 if ($locked) {
     $otherLevel = $(if ($locked.RequiredLevel.Value -eq [Microsoft.Xrm.Sdk.Metadata.AttributeRequiredLevel]::None) { "ApplicationRequired" } else { "None" });
     $lockedError = $null;
@@ -177,6 +178,99 @@ $enabled = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableN
 Assert-Test "Option labels in both languages" {
     (ConvertFrom-XrmLabel -Label $enabled.OptionSet.TrueOption.Label)[1036] -eq "Marche" -and (ConvertFrom-XrmLabel -Label $enabled.OptionSet.FalseOption.Label)[1033] -eq "Off";
 };
+
+# Property of a column definition read through the Web API with strong consistency, past the metadata cache
+function Get-ColumnDefinitionValue {
+    param([string]$ColumnName, [string]$TypeName, [string]$Property)
+    $path = "EntityDefinitions(LogicalName='$tableName')/Attributes(LogicalName='$ColumnName')/Microsoft.Dynamics.CRM.$TypeName";
+    $definition = & (Get-Module PowerDataOps) { param($client, $requestPath) , (Invoke-XrmWebApiRequestInternal -XrmClient $client -Method GET -Path $requestPath -StrongConsistency -AsJson) } $Global:XrmClient $path;
+    return $definition.SelectToken($Property).Value;
+}
+
+Write-Section "Set-XrmColumn -LogicalName: default value kept (K19)";
+
+$choiceOptions = @((New-XrmOption -Value 100000000 -Label (New-XrmLabel -Text "Low")), (New-XrmOption -Value 100000001 -Label (New-XrmLabel -Text "High")));
+$choice = New-XrmChoiceColumn -LogicalName "${prefix}_priority" -SchemaName "${prefix}_Priority" -DisplayName "Priority" -Options $choiceOptions;
+$choice.DefaultFormValue = 100000001;
+$Global:XrmClient | Add-XrmColumn -EntityLogicalName $tableName -Attribute $choice | Out-Null;
+$flag = New-XrmBooleanColumn -LogicalName "${prefix}_flag" -SchemaName "${prefix}_Flag" -DisplayName "Flag" -DefaultValue $true;
+$Global:XrmClient | Add-XrmColumn -EntityLogicalName $tableName -Attribute $flag | Out-Null;
+
+# Set the default value on the whole metadata (the workaround of the consumer): keeps each case independent
+function Set-ColumnDefault {
+    param([hashtable]$Column, $Value)
+    $metadata = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName $Column.Name;
+    $metadata.($Column.Property) = $Value;
+    $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -Attribute $metadata | Out-Null;
+}
+
+$defaultColumns = @(
+    @{ Name = "${prefix}_priority"; Type = "PicklistAttributeMetadata"; Property = "DefaultFormValue"; Value = 100000001; Other = 100000000 },
+    @{ Name = "${prefix}_flag"; Type = "BooleanAttributeMetadata"; Property = "DefaultValue"; Value = $true; Other = $false }
+);
+foreach ($column in $defaultColumns) {
+    Assert-Test "$($column.Name) created with its default value" { (Get-ColumnDefinitionValue -ColumnName $column.Name -TypeName $column.Type -Property $column.Property) -eq $column.Value };
+    foreach ($merge in $true, $false) {
+        $level = $(if ($merge) { "Recommended" } else { "ApplicationRequired" });
+        $settings = [ordered]@{
+            DescriptionLabels              = @{ 1033 = "Description $merge" };
+            DisplayNameLabels              = @{ 1033 = "Name $merge" };
+            IsAuditEnabled                 = -not $merge;
+            RequiredLevel                  = $level;
+            EnableForInteractiveExperience = $true;
+        };
+        foreach ($setting in $settings.Keys) {
+            $arguments = @{ $setting = $settings[$setting]; MergeLabels = $merge };
+            $settingError = $null;
+            try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName $column.Name @arguments -ErrorAction Stop | Out-Null; } catch { $settingError = $_.Exception.Message; }
+            $kept = Get-ColumnDefinitionValue -ColumnName $column.Name -TypeName $column.Type -Property $column.Property;
+            Assert-Test "$($column.Name) -$setting -MergeLabels `$${merge}: $($column.Property) kept ($kept) $(if ($settingError) { "($settingError)" })" { $null -eq $settingError -and $kept -eq $column.Value };
+            if ($kept -ne $column.Value) { Set-ColumnDefault -Column $column -Value $column.Value; }
+        }
+        $heldLevel = Get-ColumnDefinitionValue -ColumnName $column.Name -TypeName $column.Type -Property "RequiredLevel.Value";
+        Assert-Test "$($column.Name) -RequiredLevel ${level}: applied" { $heldLevel -eq $level };
+    }
+    # The default value is read past the metadata cache: one set just before is not put back to the old one
+    Set-ColumnDefault -Column $column -Value $column.Other;
+    $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName $column.Name -DescriptionLabels @{ 1033 = "After a change" } | Out-Null;
+    $kept = Get-ColumnDefinitionValue -ColumnName $column.Name -TypeName $column.Type -Property $column.Property;
+    Assert-Test "$($column.Name): default value changed just before, kept ($kept)" { $kept -eq $column.Other };
+}
+
+Write-Section "Set-XrmColumn on a file column: requirement level kept (K20)";
+
+$fileColumn = New-XrmFileColumn -LogicalName "${prefix}_contract" -SchemaName "${prefix}_Contract" -DisplayName "Contract" -RequiredLevel ApplicationRequired;
+$Global:XrmClient | Add-XrmColumn -EntityLogicalName $tableName -Attribute $fileColumn | Out-Null;
+function Get-FileColumnLevel { return Get-ColumnDefinitionValue -ColumnName "${prefix}_contract" -TypeName "FileAttributeMetadata" -Property "RequiredLevel.Value"; }
+Assert-Test "File column created required" { (Get-FileColumnLevel) -eq "ApplicationRequired" };
+
+$Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_contract" -DescriptionLabels @{ 1033 = "Signed contract" } | Out-Null;
+$fileMetadata = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_contract";
+Assert-Test "-LogicalName -DescriptionLabels: level kept, description applied" { (Get-FileColumnLevel) -eq "ApplicationRequired" -and (ConvertFrom-XrmLabel -Label $fileMetadata.Description)[1033] -eq "Signed contract" };
+
+$fileLevelError = $null;
+try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_contract" -RequiredLevel Recommended | Out-Null; } catch { $fileLevelError = $_.Exception.Message; }
+Assert-Test "-RequiredLevel Recommended: accepted and applied although CanBeChanged is false $(if ($fileLevelError) { "($fileLevelError)" })" { $null -eq $fileLevelError -and $fileMetadata.RequiredLevel.CanBeChanged -eq $false -and (Get-FileColumnLevel) -eq "Recommended" };
+
+$fileLevelError = $null;
+try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_contract" -RequiredLevel ApplicationRequired | Out-Null; } catch { $fileLevelError = $_.Exception.Message; }
+$fileMetadata = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_contract";
+$fileMetadata.Description = New-XrmLabel -Text "Through the metadata";
+$Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -Attribute $fileMetadata | Out-Null;
+Assert-Test "-Attribute: level kept too $(if ($fileLevelError) { "($fileLevelError)" })" { $null -eq $fileLevelError -and (Get-FileColumnLevel) -eq "ApplicationRequired" };
+
+$Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_contract" -RequiredLevel None -WhatIf | Out-Null;
+Assert-Test "-RequiredLevel None -WhatIf: level unchanged" { (Get-FileColumnLevel) -eq "ApplicationRequired" };
+$fileLevelError = $null;
+try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_contract" -RequiredLevel None | Out-Null; } catch { $fileLevelError = $_.Exception.Message; }
+Assert-Test "-RequiredLevel None: applied $(if ($fileLevelError) { "($fileLevelError)" })" { $null -eq $fileLevelError -and (Get-FileColumnLevel) -eq "None" };
+
+# The platform keeps None on an image column, even through the Web API: the check stays for the other types
+$imageColumn = New-XrmImageColumn -LogicalName "${prefix}_photo" -SchemaName "${prefix}_Photo" -DisplayName "Photo";
+$Global:XrmClient | Add-XrmColumn -EntityLogicalName $tableName -Attribute $imageColumn | Out-Null;
+$imageError = $null;
+try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_photo" -RequiredLevel ApplicationRequired | Out-Null; } catch { $imageError = $_.Exception.Message; }
+Assert-Test "Image column -RequiredLevel: still refused before sending" { $imageError -like "*cannot be changed*" };
 
 # ============================================================
 # Relationships

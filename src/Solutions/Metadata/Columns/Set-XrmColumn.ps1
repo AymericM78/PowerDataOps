@@ -3,7 +3,7 @@
     Update a column in Microsoft Dataverse.
 
     .DESCRIPTION
-    Update an existing attribute / column metadata using UpdateAttributeRequest. The requirement level is set through the Web API (see RequiredLevel).
+    Update an existing attribute / column metadata using UpdateAttributeRequest. The requirement level is set through the Web API (see RequiredLevel). On a file column, any UpdateAttribute resets the requirement level to None: the level is read before the update and put back after it.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -33,10 +33,10 @@
     Hashtable of language code to description for multilingual labels. When provided, overrides the Description set on the AttributeMetadata.
 
     .PARAMETER LogicalName
-    Column logical name, instead of Attribute: a minimal metadata of the column type is sent, carrying only the given settings (the platform validates every property the request carries).
+    Column logical name, instead of Attribute: a minimal metadata of the column type is sent, carrying only the given settings (the platform validates every property the request carries). The other settings are kept. UpdateAttribute would clear the default value of a choice or yes / no column that the metadata does not carry: the current one (DefaultFormValue, DefaultValue) is read through the Web API (strong consistency) and sent back.
 
     .PARAMETER RequiredLevel
-    Requirement level: None, Recommended, ApplicationRequired. The organization service accepts it on an existing column without applying it: after the update of the other settings, the column definition is read through the Web API (strong consistency, past the metadata cache) and sent back with the new level (PUT), then read again. Raises an error when the column does not allow it to change (RequiredLevel.CanBeChanged), and when the level read back is not the one asked.
+    Requirement level: None, Recommended, ApplicationRequired. The organization service accepts it on an existing column without applying it: after the update of the other settings, the column definition is read through the Web API (strong consistency, past the metadata cache) and sent back with the new level (PUT), then read again. Raises an error when the column does not allow it to change (RequiredLevel.CanBeChanged), and when the level read back is not the one asked. A file column is the exception: its CanBeChanged is always false, but the Web API changes its level. An image column never holds one.
 
     .PARAMETER MinValue
     Minimum value of a whole number, decimal, float or currency column. The other bound is kept when not given.
@@ -134,22 +134,46 @@ function Set-XrmColumn {
         # The current definition is read when a check needs it, or to build a minimal metadata of the same type
         $mergeLabelsClientSide = $MergeLabels -and ($PSBoundParameters.ContainsKey('DisplayNameLabels') -or $PSBoundParameters.ContainsKey('DescriptionLabels'));
         $needsCurrent = $mergeLabelsClientSide -or $PSBoundParameters.ContainsKey('LogicalName') -or $PSBoundParameters.ContainsKey('RequiredLevel') -or $PSBoundParameters.ContainsKey('MinValue') -or $PSBoundParameters.ContainsKey('MaxValue');
+        $columnName = $(if ($PSBoundParameters.ContainsKey('LogicalName')) { $LogicalName } else { $Attribute.LogicalName });
         $current = $null;
         if ($needsCurrent) {
-            $columnName = $(if ($PSBoundParameters.ContainsKey('LogicalName')) { $LogicalName } else { $Attribute.LogicalName });
             $current = Get-XrmColumn -XrmClient $XrmClient -EntityLogicalName $EntityLogicalName -LogicalName $columnName -IfExists;
             if (-not $current) {
                 throw "Column '$columnName' not found on table '$EntityLogicalName'.";
             }
+            $columnName = $current.LogicalName;
         }
+
+        # Typed Web API path of the definition. Every read of it asks for strong consistency: the metadata cache answers the
+        # previous definition for a while after a change, and a value copied from it would undo that change.
+        $columnType = $(if ($current) { $current.GetType() } else { $Attribute.GetType() });
+        $definitionPath = "EntityDefinitions(LogicalName='$EntityLogicalName')/Attributes(LogicalName='$columnName')/Microsoft.Dynamics.CRM.$($columnType.Name)";
+
         if (-not $PSBoundParameters.ContainsKey('Attribute')) {
-            $Attribute = [Activator]::CreateInstance($current.GetType());
+            $Attribute = [Activator]::CreateInstance($columnType);
             $Attribute.LogicalName = $current.LogicalName;
             $Attribute.SchemaName = $current.SchemaName;
+
+            # UpdateAttribute keeps the properties the metadata does not carry, except the default value of choice and
+            # yes / no columns, which it clears (known issue K19): the current one is sent back
+            $defaultProperty = $(if ($current -is [Microsoft.Xrm.Sdk.Metadata.EnumAttributeMetadata]) { "DefaultFormValue" } elseif ($current -is [Microsoft.Xrm.Sdk.Metadata.BooleanAttributeMetadata]) { "DefaultValue" });
+            if ($defaultProperty) {
+                $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
+                $Attribute.$defaultProperty = $definition.SelectToken($defaultProperty).Value;
+            }
+        }
+
+        # Any UpdateAttribute on a file column resets its requirement level to None (known issue K20): the level is read first and put back after
+        $isFileColumn = $columnType -eq [Microsoft.Xrm.Sdk.Metadata.FileAttributeMetadata];
+        $expectedLevel = $(if ($PSBoundParameters.ContainsKey('RequiredLevel')) { $RequiredLevel.ToString() });
+        if ($isFileColumn -and -not $expectedLevel) {
+            $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
+            $expectedLevel = $definition.SelectToken("RequiredLevel.Value").ToString();
         }
 
         if ($PSBoundParameters.ContainsKey('RequiredLevel')) {
-            if ($null -ne $current.RequiredLevel -and -not $current.RequiredLevel.CanBeChanged -and $current.RequiredLevel.Value -ne $RequiredLevel) {
+            # A file column always answers CanBeChanged false, but the Web API changes its level
+            if (-not $isFileColumn -and $null -ne $current.RequiredLevel -and -not $current.RequiredLevel.CanBeChanged -and $current.RequiredLevel.Value -ne $RequiredLevel) {
                 throw "The requirement level of column '$($current.LogicalName)' cannot be changed (RequiredLevel.CanBeChanged is false).";
             }
             $Attribute.RequiredLevel = [Microsoft.Xrm.Sdk.Metadata.AttributeRequiredLevelManagedProperty]::new($RequiredLevel);
@@ -218,14 +242,12 @@ function Set-XrmColumn {
         $response = Invoke-XrmRequest -XrmClient $XrmClient -Request $request;
 
         # UpdateAttribute accepts the requirement level of an existing column and ignores it (known issue K17): a Web API PUT
-        # of the column definition sets it. Both reads ask for strong consistency: the metadata cache answers the previous
-        # definition for a while, and a PUT built from it would undo the update above.
-        if ($null -ne $response -and $PSBoundParameters.ContainsKey('RequiredLevel')) {
-            $definitionPath = "EntityDefinitions(LogicalName='$EntityLogicalName')/Attributes(LogicalName='$($current.LogicalName)')/Microsoft.Dynamics.CRM.$($current.GetType().Name)";
+        # of the column definition sets it, and puts back the one a file column lost (K20).
+        if ($null -ne $response -and $expectedLevel) {
             $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
             $level = $definition.SelectToken("RequiredLevel.Value");
-            if ($level.ToString() -ne $RequiredLevel.ToString()) {
-                $level.Value = $RequiredLevel.ToString();
+            if ($level.ToString() -ne $expectedLevel) {
+                $level.Value = $expectedLevel;
                 $headers = @{ "MSCRM.MergeLabels" = "true" };
                 if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
                     $headers["MSCRM.SolutionUniqueName"] = $SolutionUniqueName;
@@ -234,8 +256,8 @@ function Set-XrmColumn {
 
                 $updated = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
                 $heldLevel = $updated.SelectToken("RequiredLevel.Value").ToString();
-                if ($heldLevel -ne $RequiredLevel.ToString()) {
-                    throw "The platform accepted the requirement level of column '$($current.LogicalName)' but kept $heldLevel (asked: $RequiredLevel).";
+                if ($heldLevel -ne $expectedLevel) {
+                    throw "The platform accepted the requirement level of column '$columnName' but kept $heldLevel (asked: $expectedLevel).";
                 }
             }
         }
