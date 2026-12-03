@@ -6,6 +6,7 @@
     Extract entity attribute value from record / table row.
     The record can be an Entity or a row returned by Get-XrmRecord / Get-XrmMultipleRecords (its Record property is read, so the value is the typed one, not the display label).
     A missing column, or a $null record, gives $null.
+    The value is returned as ONE object, never unrolled: a multiple choice column gives its OptionSetValueCollection, an image column its byte[]. Assign it to a variable before looping on it.
     Alias: Get-XrmRowValue. The alias always runs this command, even in a script that defines its own Get-XrmRowValue or Get-XrmAttributeValue function (PowerShell resolves an alias before a function).
 
     .PARAMETER Record
@@ -115,7 +116,8 @@ function Get-XrmAttributeValue {
 
         $value = $entity[$Name];
         if (-not $Raw -and -not $AsId) {
-            return $value;
+            # Never unrolled: an OptionSetValueCollection or a byte[] keeps its type
+            return , $value;
         }
 
         while ($value -is [Microsoft.Xrm.Sdk.AliasedValue]) {
@@ -147,7 +149,7 @@ function Get-XrmAttributeValue {
         if ($value -is [Microsoft.Xrm.Sdk.BooleanManagedProperty]) {
             return $value.Value;
         }
-        return $value;
+        return , $value;
     }
     end {
         $StopWatch.Stop();

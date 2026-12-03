@@ -72,6 +72,7 @@ $allTests = @(
     @{ Category = "AppModule";     File = "AppModule\AppComponent.Tests.ps1" },
     @{ Category = "AppModule";     File = "AppModule\AppModuleLifecycle.Tests.ps1" },
     @{ Category = "Customization"; File = "Customization\ViewsAndRibbons.Tests.ps1" },
+    @{ Category = "Views";         File = "Views\TestView.Tests.ps1" },
     @{ Category = "Views";         File = "Views\Export-XrmViewToExcel.Tests.ps1" },
     @{ Category = "Client";        File = "Client\Sync-XrmRecords.Tests.ps1" }
 );

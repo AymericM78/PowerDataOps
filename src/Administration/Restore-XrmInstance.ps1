@@ -88,7 +88,7 @@ function Restore-XrmInstance {
             $targetInstance = $sourceInstance;
         }
 
-        if ($PSBoundParameters.TargetInstancNewDisplayName) {
+        if ($PSBoundParameters.TargetInstanceNewDisplayName) {
             $restoreRequest | Add-Member -MemberType NoteProperty -Name "TargetEnvironmentName" -Value $TargetInstanceNewDisplayName;
         }
         else {

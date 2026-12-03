@@ -3,6 +3,7 @@
 ## Description
 
 **Validate a saved query (view) in Microsoft Dataverse.** : Check if a saved query (view) definition is valid using the ValidateSavedQuery SDK action.
+The FetchXml and the type of the view are read first, unpublished changes included. An invalid definition, or an unknown view, raises an error.
 
 ## Inputs
 

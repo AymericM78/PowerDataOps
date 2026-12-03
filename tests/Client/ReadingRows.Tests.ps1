@@ -74,6 +74,12 @@ Assert-Test "Caller's FetchExpression unchanged" { $fetchExpression.Query -eq $f
 $topFetch = New-XrmFetchExpression -FetchXml $fetchXml.Replace("<fetch>", "<fetch top='2'>");
 Assert-Test "Fetch with top: one call, top rows only" { (Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $topFetch -PageSize 1 -AsArray).Count -eq 2 };
 
+$countFetch = New-XrmFetchExpression -FetchXml $fetchXml.Replace("<fetch>", "<fetch count='2'>");
+Assert-Test "Fetch with count: these rows only (H20)" { (Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $countFetch -AsArray).Count -eq 2 };
+$pageFetch = New-XrmFetchExpression -FetchXml $fetchXml.Replace("<fetch>", "<fetch count='2' page='2'>");
+$pageRows = Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $pageFetch -AsArray;
+Assert-Test "Fetch with count and page: this page only (H20)" { $pageRows.Count -eq 1 -and $pageRows[0].name -eq "$prefix-3" };
+
 $aggregateFetch = New-XrmFetchExpression -FetchXml "<fetch aggregate='true'><entity name='account'><attribute name='accountid' alias='total' aggregate='count' /><filter><condition attribute='name' operator='begins-with' value='$prefix' /></filter></entity></fetch>";
 $aggregateRows = Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $aggregateFetch -AsEntity -AsArray;
 Assert-Test "Aggregate fetch: one row, read in one call" { $aggregateRows.Count -eq 1 -and $aggregateRows[0]["total"].Value -eq 3 };
@@ -91,6 +97,16 @@ Assert-Test "-Raw: OptionSetValue => int" { ($row1 | Get-XrmAttributeValue -Name
 Assert-Test "-Raw: Money => decimal" { ($row1 | Get-XrmAttributeValue -Name "creditlimit" -Raw) -eq [decimal]100 };
 Assert-Test "-FormattedValue: label" { ($row1 | Get-XrmAttributeValue -Name "industrycode" -FormattedValue) -is [string] };
 Assert-Test "-AsId: lookup Guid" { ($row2 | Get-XrmAttributeValue -Name "parentaccountid" -AsId) -eq $account1.Id };
+foreach ($optionCount in 0, 1, 2) {
+    $options = [Microsoft.Xrm.Sdk.OptionSetValueCollection]::new();
+    for ($i = 1; $i -le $optionCount; $i++) { $options.Add((New-XrmOptionSetValue -Value $i)); }
+    $choiceValue = Get-XrmAttributeValue -Record (New-XrmEntity -LogicalName "account" -Attributes @{ new_choices = $options }) -Name "new_choices";
+    Assert-Test "Multiple choice with $optionCount value(s): OptionSetValueCollection, not unrolled (M14)" { $choiceValue -is [Microsoft.Xrm.Sdk.OptionSetValueCollection] -and $choiceValue.Count -eq $optionCount };
+}
+$imageEntity = New-XrmEntity -LogicalName "account" -Attributes @{ entityimage = [byte[]](1, 2, 3) };
+$imageValue = Get-XrmAttributeValue -Record $imageEntity -Name "entityimage";
+$imageRawValue = Get-XrmAttributeValue -Record $imageEntity -Name "entityimage" -Raw;
+Assert-Test "Image column: byte[], not unrolled, -Raw included (M14)" { $imageValue -is [byte[]] -and $imageRawValue -is [byte[]] };
 Assert-Test "Missing column gives `$null" { $null -eq ($row2 | Get-XrmAttributeValue -Name "telephone1") };
 Assert-Test "`$null record gives `$null" { $null -eq (Get-XrmAttributeValue -Record $null -Name "name") };
 
@@ -129,6 +145,9 @@ try { $accountMetadata | Get-XrmMetadataValue -Property "LogicalName" -CanBeChan
 Assert-Test "-CanBeChanged on a plain property raises an error" { $canBeChangedError -like "*not a managed property*" };
 
 $nameColumn = $Global:XrmClient | Get-XrmColumn -EntityLogicalName "account" -LogicalName "name";
+$lookupColumn = $Global:XrmClient | Get-XrmColumn -EntityLogicalName "account" -LogicalName "primarycontactid";
+$targets = $lookupColumn | Get-XrmMetadataValue -Property "Targets";
+Assert-Test "Collection of one: string[], not unrolled (M14)" { $targets -is [string[]] -and $targets[0] -eq "contact" };
 Assert-Test "AttributeRequiredLevelManagedProperty => enum value" { ($nameColumn | Get-XrmMetadataValue -Property "RequiredLevel") -is [Microsoft.Xrm.Sdk.Metadata.AttributeRequiredLevel] };
 
 # ============================================================

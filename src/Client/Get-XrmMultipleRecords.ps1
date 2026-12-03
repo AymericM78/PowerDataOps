@@ -12,7 +12,7 @@
 
     .PARAMETER Query
     Query that select and filter data from Microsoft Dataverse table: QueryExpression, QueryByAttribute or FetchExpression (QueryBase).
-    A FetchExpression (e.g. New-XrmFetchExpression) is paged through its page, count and paging-cookie attributes; a fetch with top, or an aggregate fetch, is read in one call.
+    A FetchExpression (e.g. New-XrmFetchExpression) is read page by page until the last row, unless it sets its own limit: a fetch with top, count or page returns the rows it asks for, in one call (count="5000" stops at 5,000 rows). An aggregate fetch is read in one call too.
 
     .PARAMETER PageSize
     Specify row count per page to pull. (Default: 1000)

@@ -106,6 +106,14 @@ Assert-Test "Add-XrmSolutionComponents - web resource added with the default" {
     $batchResults.Count -eq 1 -and $batchResults[0].Success -eq $true;
 };
 
+$hashtableResults = @($Global:XrmClient | Add-XrmSolutionComponents -SolutionUniqueName $solutionUniqueName -Components @(
+        @{ ComponentId = $webResources[0].Id; ComponentType = 61 },
+        [ordered]@{ ComponentId = $webResources[1].Id; ComponentType = 61 }
+    ));
+Assert-Test "Descriptors given as hashtables are accepted (H16)" {
+    $hashtableResults.Count -eq 2 -and @($hashtableResults | Where-Object { -not $_.Success }).Count -eq 0;
+};
+
 $addErrorMessage = $null;
 try {
     $Global:XrmClient | Add-XrmSolutionComponent -SolutionUniqueName "pdomissing$randomSuffix" -ComponentId $webResources[0].Id -ComponentType 61 | Out-Null;

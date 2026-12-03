@@ -45,6 +45,18 @@ Assert-Test "Updated with -PassThru: Changed = true" {
     $updatedResult.Id -eq $webResourceId -and $updatedResult.Changed -eq $true;
 };
 
+# "var a" and "vaX a" differ by the case of one base64 character only (dmFyIGE= / dmFYIGE=)
+Set-Content -Path $scriptPath -Value "var a" -NoNewline;
+$Global:XrmClient | Upsert-XrmWebResource -FilePath $scriptPath -SolutionUniqueName $solutionUniqueName | Out-Null;
+# The content is compared with the published one
+Publish-XrmComponent -XrmClient $Global:XrmClient -ComponentName "webresource" -ComponentId "$webResourceId" | Out-Null;
+Set-Content -Path $scriptPath -Value "vaX a" -NoNewline;
+$caseResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $scriptPath -SolutionUniqueName $solutionUniqueName -PassThru;
+$caseRecord = Get-XrmMultipleComponents -XrmClient $Global:XrmClient -Query (New-XrmQueryExpression -LogicalName "webresource" -Columns "content" | Add-XrmQueryCondition -Field "name" -Condition Equal -Values $expectedName) -Unpublished;
+Assert-Test "Base64 differing by case only: updated (H17)" {
+    $caseResult.Changed -eq $true -and $caseRecord.content -ceq (Get-XrmBase64 -FilePath $scriptPath);
+};
+
 $otherPath = Join-Path $folder "other$randomSuffix.js";
 Set-Content -Path $otherPath -Value "// no prefix" -NoNewline;
 $skippedResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $otherPath -SolutionUniqueName $solutionUniqueName -PassThru;

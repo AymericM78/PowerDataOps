@@ -4,6 +4,7 @@
 
     .DESCRIPTION
     Check if a saved query (view) definition is valid using the ValidateSavedQuery SDK action.
+    The FetchXml and the type of the view are read first, unpublished changes included. An invalid definition, or an unknown view, raises an error.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -39,15 +40,16 @@ function Test-XrmView {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        $viewQuery = New-XrmQueryExpression -LogicalName "savedquery" -Columns "fetchxml", "querytype";
+        $viewQuery = $viewQuery | Add-XrmQueryCondition -Field "savedqueryid" -Condition Equal -Values $ViewId;
+        $view = $XrmClient | Get-XrmMultipleComponents -Query $viewQuery -Unpublished;
+        if (-not $view) {
+            throw "View '$ViewId' not found.";
+        }
+
         $request = New-XrmRequest -Name "ValidateSavedQuery";
-
-        $viewEntityCollection = New-XrmEntityCollection;
-        $viewEntity = New-XrmEntity -LogicalName "savedquery";
-        $viewEntity.Id = $ViewId;
-        $viewEntityCollection.Entities.Add($viewEntity);
-
-        $request | Add-XrmRequestParameter -Name "FetchXml" -Value "" | Out-Null;
-        $request | Add-XrmRequestParameter -Name "QueryType" -Value 0 | Out-Null;
+        $request | Add-XrmRequestParameter -Name "FetchXml" -Value ($view | Get-XrmAttributeValue -Name "fetchxml") | Out-Null;
+        $request | Add-XrmRequestParameter -Name "QueryType" -Value ($view | Get-XrmAttributeValue -Name "querytype") | Out-Null;
 
         $response = $XrmClient | Invoke-XrmRequest -Request $request;
         $response;

@@ -20,10 +20,11 @@ Assert-Test "SiteMap created" { $null -ne $siteMapRef };
 
 $view = @($Global:XrmClient | Get-XrmViews -EntityLogicalName "account" -Columns "name")[0];
 
+# EntityReference and hashtable descriptors (H16)
 Write-Section "Add components to the unpublished app";
 $components = @(
     (New-XrmEntityReference -LogicalName "sitemap" -Id $siteMapRef.Id),
-    (New-XrmEntityReference -LogicalName "savedquery" -Id $view.Id)
+    @{ ComponentId = $view.Id; ComponentEntityLogicalName = "savedquery" }
 );
 $Global:XrmClient | Add-XrmAppComponents -AppModuleId $appRef.Id -Components $components | Out-Null;
 
@@ -52,7 +53,7 @@ Assert-Test "After publish, RetrieveAppComponents returns the sitemap and the vi
 };
 
 Write-Section "Remove Component";
-$Global:XrmClient | Remove-XrmAppComponents -AppModuleId $appRef.Id -Components @((New-XrmEntityReference -LogicalName "savedquery" -Id $view.Id)) | Out-Null;
+$Global:XrmClient | Remove-XrmAppComponents -AppModuleId $appRef.Id -Components @(@{ ComponentId = $view.Id; ComponentEntityLogicalName = "savedquery" }) | Out-Null;
 $afterRemove = $Global:XrmClient | Get-XrmAppComponents -AppModuleId $appRef.Id -Unpublished;
 $afterRemoveTypes = @($afterRemove.Entities | ForEach-Object { $_["componenttype"].Value });
 Assert-Test "Component removed (view gone, sitemap kept)" {

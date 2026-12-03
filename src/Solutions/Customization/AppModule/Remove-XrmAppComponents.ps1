@@ -62,6 +62,11 @@ function Remove-XrmAppComponents {
                 continue;
             }
 
+            # The keys of a dictionary are not properties: read it as an object
+            if ($component -is [System.Collections.IDictionary]) {
+                $component = New-Object -TypeName PSObject -Property $component;
+            }
+
             $componentId = $null;
             $logicalName = $null;
 

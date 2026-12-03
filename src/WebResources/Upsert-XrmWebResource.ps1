@@ -176,7 +176,8 @@ function Upsert-XrmWebResource {
         }
         else {
             $webresourceRecord.Id = $existingWebResource.Id;
-            if ($webResourceContent -ne $existingWebResource.content) {
+            # Base64 is case sensitive
+            if ($webResourceContent -cne $existingWebResource.content) {
                 $ignore = $false;
                 $XrmClient | Update-XrmRecord -Record $webresourceRecord;
             }

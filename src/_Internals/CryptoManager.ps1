@@ -102,13 +102,16 @@ function Unprotect-XrmToolBoxPassword {
     $cryptoStreamMode = [System.Security.Cryptography.CryptoStreamMode]::Read;
     $cryptoStream = new-object "System.Security.Cryptography.CryptoStream" -ArgumentList $memoryStream, $decryptor, $cryptoStreamMode;
     
-    $decryptedBytes = New-Object "System.Byte[]" -ArgumentList $cipherBytes.Length;
-    $decryptedBytesLength = $cryptoStream.Read($decryptedBytes, 0, $decryptedBytes.Length);
-    
+    # Read to the end: since .NET 6, one Read call may return a part of the content only
+    $clearTextStream = new-object "System.IO.MemoryStream";
+    $cryptoStream.CopyTo($clearTextStream);
+    $clearTextBytes = $clearTextStream.ToArray();
+
+    $clearTextStream.Close() | Out-Null;
     $memoryStream.Close() | Out-Null;
     $cryptoStream.Close() | Out-Null;
 
-    $cipherText = [System.Text.Encoding]::UTF8.GetString($decryptedBytes, 0, $decryptedBytesLength);
+    $clearText = [System.Text.Encoding]::UTF8.GetString($clearTextBytes);
 
-    return $cipherText;
+    return $clearText;
 }

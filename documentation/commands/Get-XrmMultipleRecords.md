@@ -12,7 +12,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 Query|QueryBase|2|true||Query that select and filter data from Microsoft Dataverse table: QueryExpression, QueryByAttribute or FetchExpression (QueryBase).
-A FetchExpression (e.g. New-XrmFetchExpression) is paged through its page, count and paging-cookie attributes; a fetch with top, or an aggregate fetch, is read in one call.
+A FetchExpression (e.g. New-XrmFetchExpression) is read page by page until the last row, unless it sets its own limit: a fetch with top, count or page returns the rows it asks for, in one call (count="5000" stops at 5,000 rows). An aggregate fetch is read in one call too.
 PageSize|Int32|3|false|1000|Specify row count per page to pull. (Default: 1000)
 ShowProgress|SwitchParameter|named|false|False|Display a progress bar while pages are retrieved.
 AsArray|SwitchParameter|named|false|False|Return the rows as one array, never unrolled: an empty array when nothing matches, an array of one row for a single match.

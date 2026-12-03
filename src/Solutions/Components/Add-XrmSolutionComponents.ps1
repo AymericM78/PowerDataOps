@@ -83,6 +83,11 @@ function Add-XrmSolutionComponents {
         ForEach-ObjectWithProgress -Collection $Components -OperationName "Adding components to $SolutionUniqueName" -ScriptBlock {
             param($component)
 
+            # The keys of a dictionary are not properties: read it as an object
+            if ($component -is [System.Collections.IDictionary]) {
+                $component = New-Object -TypeName PSObject -Property $component;
+            }
+
             $componentId = [Guid]::Empty;
             $componentType = $null;
             $response = $null;

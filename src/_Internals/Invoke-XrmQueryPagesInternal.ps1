@@ -1,8 +1,8 @@
 <#
     Run a query (QueryExpression, QueryByAttribute or FetchExpression) page by page and pass each page (EntityCollection) to OnPage.
     Paging is enabled when the query has no TopCount. The query PageInfo is overwritten, as Get-XrmMultipleRecords always did.
-    A FetchExpression is paged through its page, count and paging-cookie attributes, on a copy of its XML (count becomes PageSize);
-    a fetch with top, or an aggregate fetch, is read in one call.
+    A FetchExpression is paged through its page, count and paging-cookie attributes, on a copy of its XML (PageSize rows per page);
+    a fetch with top, count or page (the rows it asks for, no more), or an aggregate fetch, is read in one call.
     A failed page stops the loop (the error is written as before, with what was read so far).
     OnPage runs in a child scope: accumulate into a reference type (list, hashset, hashtable).
 #>
@@ -33,7 +33,7 @@ function Invoke-XrmQueryPagesInternal {
     if ($isFetch) {
         [xml]$fetchDocument = $Query.Query;
         $fetchNode = $fetchDocument.DocumentElement;
-        $enablePaging = -not ($fetchNode.HasAttribute("top") -or $fetchNode.GetAttribute("aggregate") -eq "true");
+        $enablePaging = -not ($fetchNode.HasAttribute("top") -or $fetchNode.HasAttribute("count") -or $fetchNode.HasAttribute("page") -or $fetchNode.GetAttribute("aggregate") -eq "true");
     }
     else {
         $enablePaging = ($null -eq $Query.TopCount);

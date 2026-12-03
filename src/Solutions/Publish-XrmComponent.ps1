@@ -72,7 +72,9 @@ function Publish-XrmComponent {
     }
     process {
         $elements = ($ComponentId | ForEach-Object { "<${ComponentName}>$_</${ComponentName}>" }) -join "";
-        $xml = "<importexportxml><${ComponentName}s>$elements</${ComponentName}s></importexportxml>";
+        # entity => entities, any other component type takes an s
+        $collectionName = "${ComponentName}s" -replace 'ys$', 'ies';
+        $xml = "<importexportxml><$collectionName>$elements</$collectionName></importexportxml>";
         $request = New-XrmRequest -Name "PublishXml";
         $request | Add-XrmRequestParameter -Name "ParameterXml" -Value $xml | Out-Null;
 

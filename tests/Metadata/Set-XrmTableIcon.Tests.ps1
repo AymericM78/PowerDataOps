@@ -58,6 +58,21 @@ Assert-Test 'Table IconVectorName updated' {
     $refreshedMetadata.IconVectorName -eq $webResourceName;
 };
 
+Write-Section 'Publish the table only';
+
+# The table metadata is read with its unpublished changes: a form of the table tells whether PublishXml did something
+# (<entitys> instead of <entities> was accepted without error and published nothing)
+$formQuery = New-XrmQueryExpression -LogicalName 'systemform' -Columns 'name' | Add-XrmQueryCondition -Field 'objecttypecode' -Condition Equal -Values $tableName;
+$form = (Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $formQuery -AsArray)[0];
+$newFormName = "PDO form $(Get-Random)";
+$Global:XrmClient | Update-XrmRecord -Record (New-XrmEntity -LogicalName 'systemform' -Id $form.Id -Attributes @{ name = $newFormName }) | Out-Null;
+$nameBefore = (Get-XrmRecord -XrmClient $Global:XrmClient -LogicalName 'systemform' -Id $form.Id -Columns 'name').name;
+Publish-XrmComponent -XrmClient $Global:XrmClient -ComponentName 'entity' -ComponentId $tableName | Out-Null;
+$nameAfter = (Get-XrmRecord -XrmClient $Global:XrmClient -LogicalName 'systemform' -Id $form.Id -Columns 'name').name;
+Assert-Test "Publish-XrmComponent entity publishes the form change (H6)" {
+    $nameBefore -eq $form.name -and $nameAfter -eq $newFormName;
+};
+
 Write-Section 'Table not customizable';
 
 $systemTable = 'privilege';

@@ -67,6 +67,24 @@ else {
 }
 
 # ============================================================
+# Encrypted connection strings (XrmToolBox format), H8
+# ============================================================
+Write-Section "Encrypted connection string";
+
+$module = Get-Module PowerDataOps;
+$wrongLengths = @(1, 15, 16, 17, 31, 32, 33, 40, 64, 100 | Where-Object {
+        $clearText = "aB3~é-".PadRight($_, "x").Substring(0, $_);
+        $roundTrip = & $module { param($text) Unprotect-XrmToolBoxPassword -EncryptedPassword (Protect-XrmToolBoxPassword -Password $text) } $clearText;
+        $roundTrip -cne $clearText;
+    });
+Assert-Test "Secrets of 1 to 100 characters decrypted whole (wrong: $($wrongLengths -join ', '))" { $wrongLengths.Count -eq 0 };
+
+$clearSecret = "0123456789abcdefghijklmnopqrstuvwxyz~-._";
+$encryptedSecret = & $module { param($text) Protect-XrmToolBoxPassword -Password $text } $clearSecret;
+$repaired = & $module { param($text) Repair-XrbConnectionString -ConnectionString $text } "AuthType=ClientSecret;Url=https://x.crm.dynamics.com;ClientId=$([Guid]::Empty);ClientSecret=$encryptedSecret";
+Assert-Test "ClientSecret of 40 characters restored in the connection string" { $repaired.EndsWith("ClientSecret=$clearSecret") };
+
+# ============================================================
 # Write-HostAndLog -LogFilePath
 # ============================================================
 Write-Section "Write-HostAndLog -LogFilePath";

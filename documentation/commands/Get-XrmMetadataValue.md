@@ -6,6 +6,7 @@
 A managed property (BooleanManagedProperty, AttributeRequiredLevelManagedProperty...) gives its Value, or its CanBeChanged flag with CanBeChanged.
 A Label gives the text for LanguageCode, or the user label when LanguageCode is not given.
 Property accepts a dotted path (e.g. "OptionSet.Name"). A missing intermediate value gives $null.
+A collection (e.g. "Targets", "OptionSet.Options", "Attributes") is returned as ONE object, never unrolled: assign it to a variable before filtering it or looping on it.
 
 ## Inputs
 
