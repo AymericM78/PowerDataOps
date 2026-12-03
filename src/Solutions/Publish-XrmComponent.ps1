@@ -78,25 +78,11 @@ function Publish-XrmComponent {
         $request = New-XrmRequest -Name "PublishXml";
         $request | Add-XrmRequestParameter -Name "ParameterXml" -Value $xml | Out-Null;
 
-        if (-not $PSBoundParameters.ContainsKey('TimeoutInMinutes')) {
-            return ($XrmClient | Invoke-XrmRequest -Request $request);
+        $requestOptions = @{};
+        if ($PSBoundParameters.ContainsKey('TimeoutInMinutes')) {
+            $requestOptions["TimeoutInMinutes"] = $TimeoutInMinutes;
         }
-
-        # The timeout of a ServiceClient is fixed when it connects: a clone made after raising the
-        # static MaxConnectionTimeout gets the longer one, the caller's client keeps its own
-        $previousTimeout = [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout;
-        $publishClient = $null;
-        try {
-            [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = [TimeSpan]::FromMinutes($TimeoutInMinutes);
-            $publishClient = $XrmClient.Clone();
-            Invoke-XrmRequest -XrmClient $publishClient -Request $request;
-        }
-        finally {
-            [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = $previousTimeout;
-            if ($publishClient) {
-                $publishClient.Dispose();
-            }
-        }
+        $XrmClient | Invoke-XrmRequest -Request $request @requestOptions;
     }
     end {
         $StopWatch.Stop();

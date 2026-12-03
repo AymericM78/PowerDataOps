@@ -3,7 +3,7 @@
 ## Description
 
 **Create or update webresource.** : Check if webresource exists or not. If not exists create it and add it to specified solution.
-If webresource exists, compare content and update it if different.
+If webresource exists, compare content and update it if different from the published content or from the draft: content updated but not published yet is sent (and reported) again.
 By default, returns the webresource id only when it was created or updated (to build a publish request), and skips silently a file whose name does not start with the prefix.
 With PassThru, always returns an object: Id, Name, Changed, Skipped.
 

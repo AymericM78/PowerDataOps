@@ -13,7 +13,7 @@
     Publish only the components described by this importexportxml (PublishXml message). (Default: publish all)
 
     .PARAMETER TimeOutInMinutes
-    Specify timeout duration in minute. (Default : 5 min)
+    Maximum wait for the publish, in minutes: for the system job (Default: 5), or for the response of a synchronous publish, ParameterXml or Async = false (Default: the timeout of the connection).
 
     .PARAMETER Async
     Publish all with PublishAllXmlAsync and wait for the system job. Ignored when ParameterXml is given. (Default: true)
@@ -69,7 +69,12 @@ function Publish-XrmCustomizations {
             $publishRequest | Add-XrmRequestParameter -Name "ParameterXml" -Value $ParameterXml | Out-Null;
         }
         
-        $response = $XrmClient | Invoke-XrmRequest -Request $publishRequest;
+        # Synchronous publish: the wait is the one of the request itself
+        $requestOptions = @{};
+        if ($PSBoundParameters.ContainsKey('TimeOutInMinutes') -and ($ParameterXml -or -not $Async)) {
+            $requestOptions["TimeoutInMinutes"] = $TimeOutInMinutes;
+        }
+        $response = $XrmClient | Invoke-XrmRequest -Request $publishRequest @requestOptions;
         if ($WhatIfPreference -and $null -eq $response) { return; }
 
         if ($Async -and -not $ParameterXml) {

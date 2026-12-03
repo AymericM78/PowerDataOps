@@ -5,6 +5,7 @@
     Used where the organization service ignores a setting: the requirement level of an existing column (known issue K17).
     GET always runs; any other method writes and asks ShouldProcess, as Invoke-XrmRequest does for the SDK requests.
     StrongConsistency adds "Consistency: Strong": metadata read past the cache, which answers the previous definition for a while after a change.
+    NotFoundRetryInSeconds repeats a GET that answers 404 during that time: a definition can be missing from the Web API for a moment when the organization service already holds it (known issue M38).
     A failure raises an error naming the method, the path, the status and the message of the service.
 #>
 function Invoke-XrmWebApiRequestInternal {
@@ -38,7 +39,11 @@ function Invoke-XrmWebApiRequestInternal {
 
         [Parameter(Mandatory = $false)]
         [switch]
-        $AsJson
+        $AsJson,
+
+        [Parameter(Mandatory = $false)]
+        [int]
+        $NotFoundRetryInSeconds = 0
     )
 
     if ($Method -ne "GET" -and -not $PSCmdlet.ShouldProcess($Path, "Web API $Method")) {
@@ -57,26 +62,36 @@ function Invoke-XrmWebApiRequestInternal {
     }
     $content = $(if ($PSBoundParameters.ContainsKey('Body')) { $Body } else { $null });
 
-    try {
-        $response = Protect-XrmCommand -ScriptBlock { $XrmClient.ExecuteWebRequest([System.Net.Http.HttpMethod]::new($Method), $Path, $content, $customHeaders, "application/json", [System.Threading.CancellationToken]::None) };
-    }
-    catch {
-        # HttpOperationException: the message of the service is in the body of the response
-        $failure = $_.Exception;
-        while ($null -ne $failure -and -not ($failure.PSObject.Properties["Response"] -and $null -ne $failure.Response -and $failure.Response.PSObject.Properties["StatusCode"])) {
-            $failure = $failure.InnerException;
-        }
-        if ($null -eq $failure) {
-            throw;
-        }
-        $serviceMessage = [string]$failure.Response.Content;
+    $retryUntil = [DateTime]::UtcNow.AddSeconds($NotFoundRetryInSeconds);
+    while ($true) {
         try {
-            $serviceMessage = ($serviceMessage | ConvertFrom-Json).error.message;
+            # The client adds its Cookie header to the dictionary it is given, and fails when it is already there: one copy per request
+            $sentHeaders = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[string]]]::new($customHeaders);
+            $response = Protect-XrmCommand -ScriptBlock { $XrmClient.ExecuteWebRequest([System.Net.Http.HttpMethod]::new($Method), $Path, $content, $sentHeaders, "application/json", [System.Threading.CancellationToken]::None) };
+            break;
         }
         catch {
-            # Not a Web API error body: keep it as is
+            # HttpOperationException: the message of the service is in the body of the response
+            $failure = $_.Exception;
+            while ($null -ne $failure -and -not ($failure.PSObject.Properties["Response"] -and $null -ne $failure.Response -and $failure.Response.PSObject.Properties["StatusCode"])) {
+                $failure = $failure.InnerException;
+            }
+            if ($null -eq $failure) {
+                throw;
+            }
+            if ($Method -eq "GET" -and [int]$failure.Response.StatusCode -eq 404 -and [DateTime]::UtcNow -lt $retryUntil) {
+                Start-Sleep -Milliseconds 500;
+                continue;
+            }
+            $serviceMessage = [string]$failure.Response.Content;
+            try {
+                $serviceMessage = ($serviceMessage | ConvertFrom-Json).error.message;
+            }
+            catch {
+                # Not a Web API error body: keep it as is
+            }
+            throw [System.InvalidOperationException]::new("Web API $Method $Path failed ($([int]$failure.Response.StatusCode) $($failure.Response.StatusCode)): $serviceMessage", $failure);
         }
-        throw [System.InvalidOperationException]::new("Web API $Method $Path failed ($([int]$failure.Response.StatusCode) $($failure.Response.StatusCode)): $serviceMessage", $failure);
     }
     if ($null -eq $response) {
         throw "Web API $Method $Path failed: no response ($($XrmClient.LastError)).";

@@ -51,7 +51,7 @@
     Specify if solution should be exported synchronously. (Default: false)
 
     .PARAMETER TimeoutInMinutes
-    Maximum wait for the asynchronous export. (Default: 10)
+    Maximum wait for the export, in minutes: for the system job (Default: 10), or for the response with ForceSyncExport (Default: the timeout of the connection).
 
     .PARAMETER Unpack
     Extract the solution file into a folder and return the folder path instead of the file path.
@@ -195,9 +195,13 @@ function Export-XrmSolution {
         $exportSolutionRequest | Add-XrmRequestParameter -Name "ExportMarketingSettings" -Value $ExportMarketingSettings | Out-Null;
         $exportSolutionRequest | Add-XrmRequestParameter -Name "ExportRelationshipRoles" -Value $ExportRelationshipRoles | Out-Null;
 
-        # Run request
+        # Run request (synchronous export: the wait is the one of the request itself)
+        $requestOptions = @{};
+        if ($ForceSyncExport -and $PSBoundParameters.ContainsKey('TimeoutInMinutes')) {
+            $requestOptions["TimeoutInMinutes"] = $TimeoutInMinutes;
+        }
         try {
-            $exportSolutionResponse = $XrmClient | Invoke-XrmRequest -Request $exportSolutionRequest;
+            $exportSolutionResponse = $XrmClient | Invoke-XrmRequest -Request $exportSolutionRequest @requestOptions;
         }
         catch {
             throw $_.Exception.Message;

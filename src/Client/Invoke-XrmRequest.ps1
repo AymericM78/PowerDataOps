@@ -16,11 +16,18 @@
     .PARAMETER Async
     Indicates if request should be run in background. Request must supports asynchronous execution. (Default: false = run synchronously)
 
+    .PARAMETER TimeoutInMinutes
+    Maximum wait for the response, for a long synchronous request. The request is sent through a clone of the connection created with this timeout (a ServiceClient keeps the timeout it was created with). Prefer the asynchronous message when the platform has one (ProvisionLanguageAsync, PublishAllXmlAsync...), with Watch-XrmAsynchOperation. (Default: the timeout of the connection, 4 minutes unless New-XrmClient or Set-XrmClientTimeout changed it)
+
     .OUTPUTS
     Microsoft.Xrm.Sdk.OrganizationResponse. The response ($null when a write is skipped by -WhatIf).
 
     .EXAMPLE
     $response = $xrmClient | Invoke-XrmRequest -Request (New-XrmRequest -Name "WhoAmI");
+
+    .EXAMPLE
+    # Long synchronous request
+    $response = $xrmClient | Invoke-XrmRequest -Request $request -TimeoutInMinutes 30;
 
     .EXAMPLE
     # Show what would be written, without writing
@@ -44,7 +51,12 @@ function Invoke-XrmRequest {
 
         [Parameter(Mandatory = $false)]
         [Switch]
-        $Async
+        $Async,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 1440)]
+        [int]
+        $TimeoutInMinutes
     )
     begin {
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
@@ -81,8 +93,34 @@ function Invoke-XrmRequest {
             }
         }
 
-        $response = Protect-XrmCommand -ScriptBlock { $XrmClient.Execute($Request) };
-        $response;
+        # The timeout of a ServiceClient is fixed when it connects: a clone made after raising the
+        # static MaxConnectionTimeout gets the longer one, the caller's client keeps its own
+        $requestClient = $XrmClient;
+        $longTimeoutClient = $null;
+        if ($PSBoundParameters.ContainsKey('TimeoutInMinutes')) {
+            $previousTimeout = [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout;
+            try {
+                [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = [TimeSpan]::FromMinutes($TimeoutInMinutes);
+                $longTimeoutClient = $XrmClient.Clone();
+                $requestClient = $longTimeoutClient;
+            }
+            catch {
+                throw "Cannot open the connection with a timeout of $TimeoutInMinutes minute(s), request $($Request.RequestName) not sent: $($_.Exception.Message)";
+            }
+            finally {
+                [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = $previousTimeout;
+            }
+        }
+
+        try {
+            $response = Protect-XrmCommand -ScriptBlock { $requestClient.Execute($Request) };
+            $response;
+        }
+        finally {
+            if ($longTimeoutClient) {
+                $longTimeoutClient.Dispose();
+            }
+        }
     }
     end {
         $StopWatch.Stop();

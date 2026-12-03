@@ -16,6 +16,7 @@ SolutionUniqueName|String|2|true||Solution unique name to uninstall.
 PassThru|SwitchParameter|named|false|False|Return the status of the uninstall system job (see Watch-XrmAsynchOperation). (Default: nothing is returned)
 OnlyIfEmpty|SwitchParameter|named|false|False|Keep the solution, without error, when it still has components (an unmanaged solution used as a container).
 IfExists|SwitchParameter|named|false|False|Do nothing, without error, when the solution does not exist.
+TimeoutInMinutes|Int32|3|false|60|Maximum wait for the uninstall system job. (Default: 60)
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
@@ -25,7 +26,7 @@ PSCustomObject. With PassThru only: Id, StatusCode, Status, Message, FriendlyMes
 ## Usage
 
 ```Powershell 
-Uninstall-XrmSolution [[-XrmClient] <ServiceClient>] [-SolutionUniqueName] <String> [-PassThru] [-OnlyIfEmpty] [-IfExists] [-WhatIf] [-Confirm] [<CommonParameters>]
+Uninstall-XrmSolution [[-XrmClient] <ServiceClient>] [-SolutionUniqueName] <String> [-PassThru] [-OnlyIfEmpty] [-IfExists] [[-TimeoutInMinutes] <Int32>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
 
 ## Examples

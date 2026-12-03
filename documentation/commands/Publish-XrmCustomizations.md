@@ -11,7 +11,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 ParameterXml|String|2|false||Publish only the components described by this importexportxml (PublishXml message). (Default: publish all)
-TimeOutInMinutes|Int32|3|false|5|Specify timeout duration in minute. (Default : 5 min)
+TimeOutInMinutes|Int32|3|false|5|Maximum wait for the publish, in minutes: for the system job (Default: 5), or for the response of a synchronous publish, ParameterXml or Async = false (Default: the timeout of the connection).
 Async|Boolean|4|false|True|Publish all with PublishAllXmlAsync and wait for the system job. Ignored when ParameterXml is given. (Default: true)
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||

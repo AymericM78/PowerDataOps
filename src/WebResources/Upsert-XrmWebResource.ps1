@@ -4,7 +4,7 @@
 
     .DESCRIPTION
     Check if webresource exists or not. If not exists create it and add it to specified solution.
-    If webresource exists, compare content and update it if different.
+    If webresource exists, compare content and update it if different from the published content or from the draft: content updated but not published yet is sent (and reported) again.
     By default, returns the webresource id only when it was created or updated (to build a publish request), and skips silently a file whose name does not start with the prefix.
     With PassThru, always returns an object: Id, Name, Changed, Skipped.
 
@@ -176,8 +176,16 @@ function Upsert-XrmWebResource {
         }
         else {
             $webresourceRecord.Id = $existingWebResource.Id;
-            # Base64 is case sensitive
-            if ($webResourceContent -cne $existingWebResource.content) {
+            # Base64 is case sensitive. The content read above is the published one: a draft left by an earlier update
+            # is checked too. A draft equal to the file but not published is still a change, to be published
+            $isUpToDate = ($webResourceContent -ceq $existingWebResource.content);
+            if ($isUpToDate) {
+                $draftQuery = New-XrmQueryExpression -LogicalName "webresource" -Columns "content";
+                $draftQuery = $draftQuery | Add-XrmQueryCondition -Field "webresourceid" -Condition Equal -Values $existingWebResource.Id;
+                $draft = $XrmClient | Get-XrmMultipleComponents -Query $draftQuery -Unpublished;
+                $isUpToDate = ($webResourceContent -ceq $draft.content);
+            }
+            if (-not $isUpToDate) {
                 $ignore = $false;
                 $XrmClient | Update-XrmRecord -Record $webresourceRecord;
             }

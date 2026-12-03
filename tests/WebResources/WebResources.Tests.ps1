@@ -57,6 +57,19 @@ Assert-Test "Base64 differing by case only: updated (H17)" {
     $caseResult.Changed -eq $true -and $caseRecord.content -ceq (Get-XrmBase64 -FilePath $scriptPath);
 };
 
+# Published content: "var a". Draft: "vaX a"
+$draftQuery = New-XrmQueryExpression -LogicalName "webresource" -Columns "content" | Add-XrmQueryCondition -Field "name" -Condition Equal -Values $expectedName;
+$draftResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $scriptPath -SolutionUniqueName $solutionUniqueName -PassThru;
+Assert-Test "File equal to the draft, not published yet: Changed = true, so that it gets published" { $draftResult.Changed -eq $true };
+Set-Content -Path $scriptPath -Value "var a" -NoNewline;
+$revertResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $scriptPath -SolutionUniqueName $solutionUniqueName -PassThru;
+$revertRecord = Get-XrmMultipleComponents -XrmClient $Global:XrmClient -Query $draftQuery -Unpublished;
+Assert-Test "File equal to the published content, other draft: the draft is updated (M37)" {
+    $revertResult.Changed -eq $true -and $revertRecord.content -ceq (Get-XrmBase64 -FilePath $scriptPath);
+};
+$sameResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $scriptPath -SolutionUniqueName $solutionUniqueName -PassThru;
+Assert-Test "File equal to the published content and to the draft: Changed = false" { $sameResult.Changed -eq $false };
+
 $otherPath = Join-Path $folder "other$randomSuffix.js";
 Set-Content -Path $otherPath -Value "// no prefix" -NoNewline;
 $skippedResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $otherPath -SolutionUniqueName $solutionUniqueName -PassThru;

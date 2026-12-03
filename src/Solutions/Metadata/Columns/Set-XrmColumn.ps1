@@ -148,6 +148,8 @@ function Set-XrmColumn {
         # previous definition for a while after a change, and a value copied from it would undo that change.
         $columnType = $(if ($current) { $current.GetType() } else { $Attribute.GetType() });
         $definitionPath = "EntityDefinitions(LogicalName='$EntityLogicalName')/Attributes(LogicalName='$columnName')/Microsoft.Dynamics.CRM.$($columnType.Name)";
+        # A column the organization service already holds can still answer 404 there for a moment (known issue M38): the read is repeated
+        $notFoundRetry = 30;
 
         if (-not $PSBoundParameters.ContainsKey('Attribute')) {
             $Attribute = [Activator]::CreateInstance($columnType);
@@ -158,7 +160,7 @@ function Set-XrmColumn {
             # yes / no columns, which it clears (known issue K19): the current one is sent back
             $defaultProperty = $(if ($current -is [Microsoft.Xrm.Sdk.Metadata.EnumAttributeMetadata]) { "DefaultFormValue" } elseif ($current -is [Microsoft.Xrm.Sdk.Metadata.BooleanAttributeMetadata]) { "DefaultValue" });
             if ($defaultProperty) {
-                $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
+                $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson -NotFoundRetryInSeconds $notFoundRetry;
                 $Attribute.$defaultProperty = $definition.SelectToken($defaultProperty).Value;
             }
         }
@@ -167,7 +169,8 @@ function Set-XrmColumn {
         $isFileColumn = $columnType -eq [Microsoft.Xrm.Sdk.Metadata.FileAttributeMetadata];
         $expectedLevel = $(if ($PSBoundParameters.ContainsKey('RequiredLevel')) { $RequiredLevel.ToString() });
         if ($isFileColumn -and -not $expectedLevel) {
-            $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
+            # Without $current, nothing tells that the column exists: a 404 is then an error at once
+            $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson -NotFoundRetryInSeconds $(if ($current) { $notFoundRetry } else { 0 });
             $expectedLevel = $definition.SelectToken("RequiredLevel.Value").ToString();
         }
 
@@ -244,17 +247,23 @@ function Set-XrmColumn {
         # UpdateAttribute accepts the requirement level of an existing column and ignores it (known issue K17): a Web API PUT
         # of the column definition sets it, and puts back the one a file column lost (K20).
         if ($null -ne $response -and $expectedLevel) {
-            $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
+            $definition = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson -NotFoundRetryInSeconds $notFoundRetry;
             $level = $definition.SelectToken("RequiredLevel.Value");
             if ($level.ToString() -ne $expectedLevel) {
                 $level.Value = $expectedLevel;
+                # The PUT sends the whole definition: the range this call has just set is written into it, so that an older read cannot undo it (M38)
+                if ($PSBoundParameters.ContainsKey('MinValue') -or $PSBoundParameters.ContainsKey('MaxValue')) {
+                    foreach ($bound in "MinValue", "MaxValue") {
+                        if ($null -ne $Attribute.$bound) { $definition[$bound] = [Newtonsoft.Json.Linq.JToken]::FromObject($Attribute.$bound); }
+                    }
+                }
                 $headers = @{ "MSCRM.MergeLabels" = "true" };
                 if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
                     $headers["MSCRM.SolutionUniqueName"] = $SolutionUniqueName;
                 }
                 Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method PUT -Path $definitionPath -Body $definition.ToString([Newtonsoft.Json.Formatting]::None) -Headers $headers | Out-Null;
 
-                $updated = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson;
+                $updated = Invoke-XrmWebApiRequestInternal -XrmClient $XrmClient -Method GET -Path $definitionPath -StrongConsistency -AsJson -NotFoundRetryInSeconds $notFoundRetry;
                 $heldLevel = $updated.SelectToken("RequiredLevel.Value").ToString();
                 if ($heldLevel -ne $expectedLevel) {
                     throw "The platform accepted the requirement level of column '$columnName' but kept $heldLevel (asked: $expectedLevel).";

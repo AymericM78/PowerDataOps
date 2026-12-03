@@ -23,7 +23,7 @@ ExportMarketingSettings|Boolean|12|false|False|Specify if exported solution shou
 ExportRelationshipRoles|Boolean|13|false|False|Specify if exported solution should include RelationshipRoles (Default: false)
 AddVersionToFileName|Boolean|14|false|False|Specify if solution version number should be added to file name. (Default: false)
 ForceSyncExport|SwitchParameter|named|false|False|Specify if solution should be exported synchronously. (Default: false)
-TimeoutInMinutes|Int32|15|false|10|Maximum wait for the asynchronous export. (Default: 10)
+TimeoutInMinutes|Int32|15|false|10|Maximum wait for the export, in minutes: for the system job (Default: 10), or for the response with ForceSyncExport (Default: the timeout of the connection).
 Unpack|SwitchParameter|named|false|False|Extract the solution file into a folder and return the folder path instead of the file path.
 UnpackPath|String|16|false||Folder to extract into, with Unpack. Files already there are overwritten. (Default: the solution file path without the .zip extension)
 

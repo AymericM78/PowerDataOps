@@ -95,7 +95,31 @@ $levelError = $null;
 try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_score" -RequiredLevel ApplicationRequired -MaxValue 150 | Out-Null; } catch { $levelError = $_.Exception.Message; }
 $score = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_score";
 Assert-Test "RequiredLevel ApplicationRequired: applied $(if ($levelError) { "($levelError)" })" { $null -eq $levelError -and $score.RequiredLevel.Value -eq [Microsoft.Xrm.Sdk.Metadata.AttributeRequiredLevel]::ApplicationRequired };
-Assert-Test "MaxValue of the same call kept by the PUT, MinValue untouched" { $score.MinValue -eq 0 -and $score.MaxValue -eq 150 };
+# Failed twice on 2026-12-03 without a known cause (M38): the strong read tells a late cache from a value lost by the PUT.
+# It may answer 404 for a moment, even when Set-XrmColumn has just succeeded: it must not stop the file
+$scorePath = "EntityDefinitions(LogicalName='$tableName')/Attributes(LogicalName='${prefix}_score')/Microsoft.Dynamics.CRM.IntegerAttributeMetadata";
+$scoreStrong = $null;
+try { $scoreStrong = & (Get-Module PowerDataOps) { param($client, $path) Invoke-XrmWebApiRequestInternal -XrmClient $client -Method GET -Path $path -StrongConsistency -NotFoundRetryInSeconds 30 } $Global:XrmClient $scorePath | ConvertFrom-Json; } catch { Write-Host "  Strong read: $($_.Exception.Message)"; }
+Assert-Test "MaxValue of the same call kept by the PUT, MinValue untouched (read: $($score.MinValue)..$($score.MaxValue), strong read: $($scoreStrong.MinValue)..$($scoreStrong.MaxValue))" { $score.MinValue -eq 0 -and $score.MaxValue -eq 150 };
+
+# M38: a definition missing from the Web API for a moment. A column created by another thread while the read waits stands for it
+$readLate = { param($client, $path, $seconds) Invoke-XrmWebApiRequestInternal -XrmClient $client -Method GET -Path $path -StrongConsistency -NotFoundRetryInSeconds $seconds };
+$latePath = "EntityDefinitions(LogicalName='$tableName')/Attributes(LogicalName='${prefix}_late')/Microsoft.Dynamics.CRM.IntegerAttributeMetadata";
+$lateError = $null; $lateWatch = [System.Diagnostics.Stopwatch]::StartNew();
+try { & (Get-Module PowerDataOps) $readLate $Global:XrmClient $latePath 2 | Out-Null; } catch { $lateError = $_.Exception.Message; }
+Assert-Test "Definition still missing after the retry time: 404 raised ($([int]$lateWatch.ElapsedMilliseconds) ms)" { $lateError -like "*404*" -and $lateWatch.ElapsedMilliseconds -ge 2000 };
+
+$lateRequest = [Microsoft.Xrm.Sdk.Messages.CreateAttributeRequest]::new();
+$lateRequest.EntityName = $tableName;
+$lateRequest.Attribute = New-XrmIntegerColumn -LogicalName "${prefix}_late" -SchemaName "${prefix}_Late" -DisplayName "Late" -MinValue 0 -MaxValue 10;
+$lateClient = $Global:XrmClient.Clone();
+$lateShell = [powershell]::Create();
+$null = $lateShell.AddScript({ param($client, $request) Start-Sleep -Seconds 2; $client.Execute($request) }).AddArgument($lateClient).AddArgument($lateRequest);
+$lateJob = $lateShell.BeginInvoke();
+$lateDefinition = $null; $lateError = $null; $lateWatch = [System.Diagnostics.Stopwatch]::StartNew();
+try { $lateDefinition = & (Get-Module PowerDataOps) $readLate $Global:XrmClient $latePath 60 | ConvertFrom-Json; } catch { $lateError = $_.Exception.Message; }
+Assert-Test "Definition that appears during the retry time: read ($([int]$lateWatch.ElapsedMilliseconds) ms) $lateError" { $lateDefinition.MaxValue -eq 10 -and $lateWatch.ElapsedMilliseconds -ge 2000 };
+try { $null = $lateShell.EndInvoke($lateJob); } finally { $lateShell.Dispose(); $lateClient.Dispose(); }
 
 $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_score" -RequiredLevel Recommended -WhatIf | Out-Null;
 $score = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_score";

@@ -13,7 +13,7 @@
     Connection String to Microsoft Dataverse instance (https://docs.microsoft.com/fr-fr/powerapps/developer/common-data-service/xrm-tooling/use-connection-strings-xrm-tooling-connect)
     
     .PARAMETER MaxCrmConnectionTimeOutMinutes
-    Specify timeout duration in minutes.
+    Timeout of the connection, in minutes: maximum wait for the response of each request sent with this client. A clone of the client gets the default value. See also Set-XrmClientTimeout (existing client) and Invoke-XrmRequest -TimeoutInMinutes (one request). (Default: the SDK value, 4 minutes)
 
     .PARAMETER IsEncrypted
     Specify if password or secret are encrypted.
@@ -62,8 +62,9 @@ function New-XrmClient {
         $ConnectionString,
 
         [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 1440)]
         [int]
-        $MaxCrmConnectionTimeOutMinutes = 2,
+        $MaxCrmConnectionTimeOutMinutes,
 
         [Parameter(Mandatory = $false)]
         [bool]
@@ -133,7 +134,12 @@ function New-XrmClient {
         [System.Net.ServicePointManager]::DefaultConnectionLimit = 1000;
         [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12;
 
-        #[Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = [System.TimeSpan]::new(0, $MaxCrmConnectionTimeOutMinutes, 0);
+        # Static value read by the client when it is created: put back right after, the other clients keep theirs
+        $previousTimeout = [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout;
+        $connectionTimeout = $previousTimeout;
+        if ($PSBoundParameters.ContainsKey('MaxCrmConnectionTimeOutMinutes')) {
+            $connectionTimeout = [TimeSpan]::FromMinutes($MaxCrmConnectionTimeOutMinutes);
+        }
 
         # Initialize CRM Client	
         if ($PSBoundParameters.ContainsKey('ConnectionString')) {
@@ -150,6 +156,7 @@ function New-XrmClient {
             $StopWatchXrmClient = [System.Diagnostics.Stopwatch]::StartNew(); 
             Trace-XrmFunction -Name 'NewDataverseServiceClient' -Stage Start; 
             try {
+                [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = $connectionTimeout;
                 $XrmClient = [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::new($ConnectionString); 
             }
             catch {
@@ -158,6 +165,9 @@ function New-XrmClient {
                 }
                 $connectionFailure = Get-XrmClientFailureInternal -Exception $_.Exception;
                 throw [System.Exception]::new($connectionFailure.Message, $connectionFailure.Exception);
+            }
+            finally {
+                [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = $previousTimeout;
             }
             $StopWatchXrmClient.Stop();
             Trace-XrmFunction -Name 'NewDataverseServiceClient' -Stage Stop -StopWatch $StopWatchXrmClient;
@@ -186,6 +196,7 @@ function New-XrmClient {
             $StopWatchXrmClient = [System.Diagnostics.Stopwatch]::StartNew();
             Trace-XrmFunction -Name 'NewDataverseServiceClient' -Stage Start;
             try {
+                [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = $connectionTimeout;
                 $XrmClient = [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::new($instanceUri, $tokenProvider.ToFunc(), $true, $null);
             }
             catch {
@@ -194,6 +205,9 @@ function New-XrmClient {
                 }
                 $connectionFailure = Get-XrmClientFailureInternal -Exception $_.Exception;
                 throw [System.Exception]::new($connectionFailure.Message, $connectionFailure.Exception);
+            }
+            finally {
+                [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = $previousTimeout;
             }
             $StopWatchXrmClient.Stop();
             Trace-XrmFunction -Name 'NewDataverseServiceClient' -Stage Stop -StopWatch $StopWatchXrmClient;

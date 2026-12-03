@@ -23,6 +23,9 @@
     .PARAMETER IfExists
     Do nothing, without error, when the solution does not exist.
 
+    .PARAMETER TimeoutInMinutes
+    Maximum wait for the uninstall system job. (Default: 60)
+
     .OUTPUTS
     PSCustomObject. With PassThru only: Id, StatusCode, Status, Message, FriendlyMessage of the uninstall system job.
 
@@ -63,7 +66,12 @@ function Uninstall-XrmSolution {
 
         [Parameter(Mandatory = $false)]
         [switch]
-        $IfExists
+        $IfExists,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 1440)]
+        [int]
+        $TimeoutInMinutes = 60
     )
     begin {
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
@@ -92,7 +100,7 @@ function Uninstall-XrmSolution {
             $response = $XrmClient | Invoke-XrmRequest -Request $uninstallRequest;
             if ($WhatIfPreference -and $null -eq $response) { return; }
             $asyncOperationId = $response.Results["AsyncOperationId"];
-            $uninstallStatus = $XrmClient | Watch-XrmAsynchOperation -AsyncOperationId $asyncOperationId -MissingMeansSucceeded -ThrowOnFailure -ScriptBlock {
+            $uninstallStatus = $XrmClient | Watch-XrmAsynchOperation -AsyncOperationId $asyncOperationId -TimeoutInMinutes $TimeoutInMinutes -MissingMeansSucceeded -ThrowOnFailure -ScriptBlock {
                 param($asyncOperation)
 
                 Write-HostAndLog " > Uninstalling '$SolutionUniqueName' solution : Asyncoperation $($asyncOperation.Id) | Status = $($asyncOperation.statuscode)" -ForegroundColor Cyan;

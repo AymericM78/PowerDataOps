@@ -33,6 +33,7 @@ $allTests = @(
     @{ Category = "Client";        File = "Client\ReadingRows.Tests.ps1" },
     @{ Category = "Client";        File = "Client\ScriptBlockScope.Tests.ps1" },
     @{ Category = "Client";        File = "Client\RequestOptions.Tests.ps1" },
+    @{ Category = "Client";        File = "Client\Timeouts.Tests.ps1" },
     @{ Category = "Client";        File = "Client\ParallelRequests.Tests.ps1" },
     @{ Category = "Client";        File = "Client\ShouldProcess.Tests.ps1" },
     @{ Category = "Client";        File = "Client\WhatIf.Tests.ps1" },
