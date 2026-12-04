@@ -1,6 +1,15 @@
-# SDK assemblies of the running edition: Assemblies\Core (PowerShell 7.4+) or Assemblies\Desktop (Windows PowerShell 5.1).
+# SDK assemblies of the running edition: Assemblies\Core (PowerShell 7.6+) or Assemblies\Desktop (Windows PowerShell 5.1).
 # Dot-sourced once by PowerDataOps.psm1, before the function files.
 # Paths are combined, not written with "\": .NET does not read it as a separator on Linux and macOS.
+
+# Core does not ship the DLLs PowerShell 7.6 provides in a version at least as recent as the SDK asks (2.0.0.79, package size):
+# WCF (System.ServiceModel.Http / .Primitives 10.0, 4.10 in PowerShell 7.4 and 7.5, too old for the SDK), Newtonsoft.Json,
+# System.Configuration.ConfigurationManager, System.Security.Cryptography.*, Microsoft.Extensions.ObjectPool.
+# Major and minor compared as [version]: [semver] does not exist in Windows PowerShell 5.1.
+if ($PSVersionTable.PSEdition -eq "Core" -and [version]"$($PSVersionTable.PSVersion.Major).$($PSVersionTable.PSVersion.Minor)" -lt [version]"7.6") {
+    throw "PowerDataOps requires PowerShell 7.6 or later, or Windows PowerShell 5.1. This session runs PowerShell $($PSVersionTable.PSVersion): install PowerShell 7.6 LTS (https://aka.ms/powershell-release?tag=lts).";
+}
+
 $Global:PowerDataOpsAssemblyPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($PSScriptRoot, "..", "Assemblies", $PSVersionTable.PSEdition));
 
 # Core is a portable build: a DLL that has a platform build also has it in runtimes\win or runtimes\unix, which replaces the one of the folder
@@ -23,6 +32,19 @@ foreach ($assemblyFile in $assemblyFiles.Values) {
     }
     catch {
         Write-Warning "PowerDataOps: cannot load '$($assemblyFile.FullName)'. Reason = '$($_.Exception.Message)'";
+    }
+}
+
+# Assemblies of PowerShell that the module names in type literals ([Newtonsoft.Json.Linq.JObject], [System.ServiceModel.IContextChannel]):
+# a type literal only resolves in an assembly already loaded, and the SDK may not have loaded them yet.
+if ($PSVersionTable.PSEdition -eq "Core") {
+    foreach ($assemblyName in "Newtonsoft.Json", "System.ServiceModel.Primitives") {
+        try {
+            $null = [System.Reflection.Assembly]::Load($assemblyName);
+        }
+        catch {
+            Write-Warning "PowerDataOps: cannot load '$assemblyName' from PowerShell. Reason = '$($_.Exception.Message)'";
+        }
     }
 }
 

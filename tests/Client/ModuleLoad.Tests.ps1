@@ -5,7 +5,10 @@
     Microsoft.PowerApps.Administration.PowerShell is no longer loaded (nor installed) at import: it loads on demand, without the warning of its nested module (K06).
     Assembly loader (2.0.0.67), in PowerShell 7 and Windows PowerShell 5.1: it runs once per import, a DLL that cannot load gives a warning, and its
     resolver answers with the module's own DLLs (even when another copy was loaded first), never for an assembly the module does not ship.
-    Each case runs in a child process with its own APPDATA folder; no Dataverse call.
+    Package size (2.0.0.79, lot 16): Core no longer ships the DLLs PowerShell 7.6 provides; the loader refuses PowerShell 7.0 to 7.5 and loads from
+    PowerShell the assemblies the module names in type literals (Newtonsoft.Json, System.ServiceModel.Primitives).
+    Each case runs in a child process with its own APPDATA folder, with the PowerShell 7 that runs this file (run it with pwsh 7.6 to check 7.6);
+    no Dataverse call.
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
 
@@ -15,7 +18,20 @@ New-Item -ItemType Directory -Path $workFolder | Out-Null;
 $probePath = Join-Path $workFolder "probe.ps1";
 Set-Content -Path $probePath -Value @'
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$ModulePath, [switch]$LoadAdmin, [string]$PreloadCopy)
+param([string]$ModulePath, [switch]$LoadAdmin, [string]$PreloadCopy, [string]$FakeVersion)
+# An older PowerShell 7, as the loader sees it: the import must fail before any DLL is loaded
+if ($FakeVersion) {
+    $PSVersionTable.PSVersion = [System.Management.Automation.SemanticVersion]$FakeVersion;
+    try {
+        Import-Module $ModulePath -Force -DisableNameChecking -ErrorAction Stop 6>$null;
+        $importError = $null;
+    }
+    catch {
+        $importError = $_.Exception.Message;
+    }
+    "PDO-RESULT:" + ([ordered]@{ ImportError = $importError; ModuleLoaded = [bool](Get-Module -Name PowerDataOps); SdkLoaded = [bool]("Microsoft.Xrm.Sdk.Entity" -as [type]) } | ConvertTo-Json -Compress);
+    return;
+}
 # A copy of one of the module's DLLs loaded first, as another module shipping the same dependency would
 if ($PreloadCopy) {
     $null = [System.Reflection.Assembly]::LoadFile($PreloadCopy);
@@ -38,6 +54,10 @@ $result = [ordered]@{
     AdminModuleLoaded = [bool](Get-Module -Name Microsoft.PowerApps.Administration.PowerShell);
     ImportWarnings    = @($importOutput | Where-Object { $_ -is [System.Management.Automation.WarningRecord] } | ForEach-Object { $_.Message });
     LoadedFrom        = @([System.AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { -not $_.IsDynamic -and $_.Location -like "$($Global:PowerDataOpsAssemblyPath)*" } | ForEach-Object { $_.Location });
+    PSHome            = $PSHOME;
+    # Type literals of the module (Set-XrmColumn, Invoke-XrmWebApiRequestInternal, Set-XrmClientTimeout), resolved right after the import
+    JObjectFrom       = $(try { ("Newtonsoft.Json.Linq.JObject" -as [type]).Assembly.Location } catch { $null });
+    ContextChannelFrom = $(try { ("System.ServiceModel.IContextChannel" -as [type]).Assembly.Location } catch { $null });
 };
 Write-HostAndLog -Message "pdo-probe-marker" 6>$null;
 $result.LogWritten = (Test-Path -Path $Global:LogFilePath) -and ((Get-Content -Path $Global:LogFilePath -Raw) -match "pdo-probe-marker");
@@ -72,9 +92,12 @@ if ($LoadAdmin) {
 "PDO-RESULT:" + ($result | ConvertTo-Json -Compress);
 '@;
 
+# The PowerShell 7 running this file (not the pwsh of the PATH): run the file with pwsh 7.6 to check 7.6
+$pwshPath = [System.Diagnostics.Process]::GetCurrentProcess().MainModule.FileName;
+
 # Runs the probe in a child process (pwsh, or powershell.exe for Windows PowerShell 5.1) whose APPDATA is a new folder, and returns its result
 function Invoke-ModuleProbe {
-    param([string]$Name, [string[]]$Arguments = @(), [string]$Shell = "pwsh")
+    param([string]$Name, [string[]]$Arguments = @(), [string]$Shell = $pwshPath)
     $appData = Join-Path $workFolder $Name;
     New-Item -ItemType Directory -Path $appData | Out-Null;
     $previousAppData = $env:APPDATA;
@@ -132,7 +155,7 @@ Set-Content -Path "$brokenRoot\Assemblies\Core\Broken.dll", "$brokenRoot\Assembl
 $brokenProbePath = Join-Path $workFolder "broken-probe.ps1";
 Set-Content -Path $brokenProbePath -Value 'param([string]$LoaderPath) . $LoaderPath 3>&1 | ForEach-Object { "PDO-WARNING:$_" }';
 
-$shells = @("pwsh");
+$shells = @($pwshPath);
 if (Get-Command -Name powershell.exe -ErrorAction SilentlyContinue) {
     $shells += "powershell.exe";
 }
@@ -140,7 +163,7 @@ else {
     Write-Host "  [SKIP] Windows PowerShell 5.1 not installed: Assemblies\Desktop not checked" -ForegroundColor Yellow;
 }
 foreach ($shell in $shells) {
-    $edition = if ($shell -eq "pwsh") { "Core" } else { "Desktop" };
+    $edition = if ($shell -eq $pwshPath) { "Core" } else { "Desktop" };
 
     $loader = Invoke-ModuleProbe -Name "loader-$edition" -Shell $shell;
     Assert-Test "$($edition): the loader runs once per import (it also ran from the function file loop until 2.0.0.66)" { $null -ne $loader -and $loader.LoaderRuns -eq 1 };
@@ -150,13 +173,28 @@ foreach ($shell in $shells) {
     # Core is a portable build (2.0.0.69): the Windows build of a DLL (runtimes\win) replaces the portable one of the folder
     if ($null -ne $loader) {
         $platformBuilds = @(Get-ChildItem -LiteralPath ([System.IO.Path]::Combine($loader.AssemblyFolder, "runtimes", "win")) -Filter "*.dll" -ErrorAction SilentlyContinue);
-        if ($edition -eq "Core") {
+        if ($edition -eq "Core" -and $platformBuilds.Count -gt 0) {
             Assert-Test "Core: the Windows builds of runtimes\win are loaded ($($platformBuilds.Count) DLLs), not the portable ones of the folder" {
-                $platformBuilds.Count -gt 0 -and @($platformBuilds | Where-Object { $loader.LoadedFrom -contains $_.FullName -and $loader.LoadedFrom -notcontains (Join-Path $loader.AssemblyFolder $_.Name) }).Count -eq $platformBuilds.Count;
+                @($platformBuilds | Where-Object { $loader.LoadedFrom -contains $_.FullName -and $loader.LoadedFrom -notcontains (Join-Path $loader.AssemblyFolder $_.Name) }).Count -eq $platformBuilds.Count;
             };
+        }
+        elseif ($edition -eq "Core") {
+            # 2.0.0.79: every DLL with a platform build was either unused or provided by PowerShell 7.6. The loader still reads runtimes for a later SDK.
+            Write-Host "  [SKIP] Core ships no platform build (runtimes\win) since 2.0.0.79: runtimes not checked" -ForegroundColor Yellow;
         }
         else {
             Assert-Test "Desktop: a .NET Framework build, without runtimes folder" { $platformBuilds.Count -eq 0 -and @($loader.LoadedFrom).Count -gt 0 };
+        }
+        # Newtonsoft.Json and System.ServiceModel.Primitives: PowerShell's copies in Core (the module no longer ships them), the module's and the GAC's in Desktop
+        if ($edition -eq "Core") {
+            Assert-Test "Core: [Newtonsoft.Json.Linq.JObject] and [System.ServiceModel.IContextChannel] resolve right after the import, from PowerShell's folder" {
+                $loader.JObjectFrom -like "$($loader.PSHome)\*" -and $loader.ContextChannelFrom -like "$($loader.PSHome)\*";
+            };
+        }
+        else {
+            Assert-Test "Desktop: [Newtonsoft.Json.Linq.JObject] from the module, [System.ServiceModel.IContextChannel] from the .NET Framework" {
+                $loader.JObjectFrom -like "$($loader.AssemblyFolder)\*" -and $loader.ContextChannelFrom -like "*\GAC_MSIL\System.ServiceModel\*";
+            };
         }
     }
 
@@ -170,6 +208,27 @@ foreach ($shell in $shells) {
     $brokenOutput = & $shell -NoProfile -ExecutionPolicy Bypass -File $brokenProbePath -LoaderPath "$brokenRoot\_Internals\AssemblyLoader.ps1" 2>&1;
     Assert-Test "$($edition): a DLL that cannot load gives a warning naming it" { @($brokenOutput | Where-Object { "$_" -like "PDO-WARNING:*cannot load*Broken.dll*" }).Count -eq 1 };
 }
+
+# ============================================================
+# Package size (2.0.0.79): PowerShell 7.6 minimum, DLLs provided by PowerShell not shipped
+# ============================================================
+Write-Section "PowerShell 7.6 minimum";
+
+$oldPwsh = Invoke-ModuleProbe -Name "pwsh75" -Arguments @("-FakeVersion", "7.5.4");
+Assert-Test "PowerShell 7.5 (simulated): the import fails with a message naming 7.6, before any SDK DLL is loaded" {
+    $null -ne $oldPwsh -and $oldPwsh.ImportError -like "*requires PowerShell 7.6 or later*7.5.4*" -and -not $oldPwsh.ModuleLoaded -and -not $oldPwsh.SdkLoaded;
+};
+$newPwsh = Invoke-ModuleProbe -Name "pwsh76" -Arguments @("-FakeVersion", "7.6.0");
+Assert-Test "PowerShell 7.6.0 (simulated): the import succeeds" { $null -ne $newPwsh -and $null -eq $newPwsh.ImportError -and $newPwsh.ModuleLoaded };
+
+$corePath = [System.IO.Path]::Combine((Split-Path $modulePath), "src", "Assemblies", "Core");
+# Provided by PowerShell 7.6 in a version at least as recent as the SDK asks (Build-Assemblies.ps1 removes them after an SDK update)
+$providedByPwsh = @(
+    "Newtonsoft.Json", "System.Configuration.ConfigurationManager", "System.Security.Cryptography.Pkcs", "System.Security.Cryptography.ProtectedData",
+    "System.Security.Cryptography.Xml", "System.ServiceModel.Http", "System.ServiceModel.Primitives", "Microsoft.Extensions.ObjectPool"
+);
+$shippedProvided = @(Get-ChildItem -LiteralPath $corePath -Recurse -File -Filter "*.dll" | Where-Object { $providedByPwsh -contains $_.BaseName } | ForEach-Object { $_.Name });
+Assert-Test "Core ships none of the DLLs PowerShell 7.6 provides" { $shippedProvided.Count -eq 0 };
 
 # ============================================================
 # Cleanup

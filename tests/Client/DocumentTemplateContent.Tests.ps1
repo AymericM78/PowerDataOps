@@ -52,8 +52,9 @@ Assert-Test "Get-XrmDocumentTemplate resolves by name" {
 $templateFilePath = Join-Path $env:TEMP "$(Get-TestName -Prefix 'TemplateExport').docx";
 $exportedPath = Export-XrmDocumentTemplate -XrmClient $Global:XrmClient -TemplateReference $template.Reference -OutputPath $templateFilePath;
 
+# Compared as files: since 2.0.0.77 (M25) the returned path is resolved, so a short 8.3 TEMP folder (AYMERI~1) comes back in its long form
 Assert-Test "Export-XrmDocumentTemplate returns the output path" {
-    $exportedPath -eq $templateFilePath;
+    $exportedPath -and (Get-Item -LiteralPath $exportedPath).FullName -eq (Get-Item -LiteralPath $templateFilePath).FullName;
 };
 Assert-Test "Export-XrmDocumentTemplate creates a non-empty file" {
     (Test-Path $templateFilePath) -and ([System.IO.FileInfo]::new($templateFilePath).Length -gt 0);

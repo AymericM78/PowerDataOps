@@ -4,6 +4,8 @@
 
     .DESCRIPTION
     Pack or unpack given solution file with Solution Packager.
+    The telemetry of Solution Packager is turned off (PP_TOOLS_TELEMETRY_OPTOUT) unless the session already sets PP_TOOLS_TELEMETRY_OPTOUT.
+    The configuration files shipped with Solution Packager do not write telemetry logs in the module folder, which is read-only when the module is installed for all users.
 
     .PARAMETER SolutionFilePath
     Full path to solution file (.zip).
@@ -90,12 +92,28 @@ function Invoke-XrmSolutionPackager {
     process {
         Assert-XrmWindowsInternal -Feature "SolutionPackager.exe (.NET Framework)" -Alternative "Use the Power Platform CLI instead: pac solution unpack / pac solution pack.";
 
-        $solutionPackagerOuput = "";
-        if ($Action -eq "Extract") {
-            $solutionPackagerOuput = & "$SolutionPackagerExeFilePath" /action:$Action /zipfile:"$SolutionFilePath" /folder:"$FolderPath" /clobber /allowWrite:Yes /allowDelete:Yes /errorlevel:$ErrorLevel /nologo;
+        # SolutionPackager records its telemetry under %LOCALAPPDATA%\Microsoft\PowerAppsCli\telemetry-cache, then starts pacTelemetryUpload.exe to send it
+        # (always, opted out or not), whose upload the service refused, logged next to it: in the module folder (B43). The opt-out stops the recording;
+        # the trace switches of SolutionPackager.exe.config and pacTelemetryUpload.exe.config are set to Off (2.0.0.79) for the logs.
+        # The variable is set for the child process only, and left as the caller set it.
+        # Through $env: : in PowerShell 7, [Environment]::SetEnvironmentVariable(name, $null) receives "" and leaves an empty variable.
+        $telemetryOptOutSet = Test-Path -Path "Env:PP_TOOLS_TELEMETRY_OPTOUT";
+        try {
+            if (-not $telemetryOptOutSet) {
+                $env:PP_TOOLS_TELEMETRY_OPTOUT = "true";
+            }
+            $solutionPackagerOuput = "";
+            if ($Action -eq "Extract") {
+                $solutionPackagerOuput = & "$SolutionPackagerExeFilePath" /action:$Action /zipfile:"$SolutionFilePath" /folder:"$FolderPath" /clobber /allowWrite:Yes /allowDelete:Yes /errorlevel:$ErrorLevel /nologo;
+            }
+            elseif ($Action -eq "Pack") {
+                $solutionPackagerOuput = & "$SolutionPackagerExeFilePath" /action:$Action /zipfile:"$SolutionFilePath" /folder:"$FolderPath" /packagetype:$PackageType /errorlevel:$ErrorLevel /log:$LogFilePath /nologo;
+            }
         }
-        elseif ($Action -eq "Pack") {
-            $solutionPackagerOuput = & "$SolutionPackagerExeFilePath" /action:$Action /zipfile:"$SolutionFilePath" /folder:"$FolderPath" /packagetype:$PackageType /errorlevel:$ErrorLevel /log:$LogFilePath /nologo;
+        finally {
+            if (-not $telemetryOptOutSet) {
+                $env:PP_TOOLS_TELEMETRY_OPTOUT = $null;
+            }
         }
         $solutionPackagerOuput;
     }

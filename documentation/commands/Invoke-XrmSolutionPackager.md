@@ -3,6 +3,8 @@
 ## Description
 
 **Run solution packager tool.** : Pack or unpack given solution file with Solution Packager.
+The telemetry of Solution Packager is turned off (PP_TOOLS_TELEMETRY_OPTOUT) unless the session already sets PP_TOOLS_TELEMETRY_OPTOUT.
+The configuration files shipped with Solution Packager do not write telemetry logs in the module folder, which is read-only when the module is installed for all users.
 
 ## Inputs
 
