@@ -31,6 +31,13 @@ jobs:
       - name: Publish to PSGallery
         shell: pwsh
         run: |
-          Publish-Module -Path "./" -NuGetApiKey "${{ secrets.PS_GALLERY_KEY }}" -SkipAutomaticTags -Verbose
+          # Publish only what the module loads (manifest, loader, src) plus LICENSE and README:
+          # documentation and tests stay on GitHub. The whole folder (9.6 MB package) was refused with 413 (Payload Too Large).
+          # A new file needed at runtime outside src must be added to this list.
+          $stagingPath = Join-Path $env:RUNNER_TEMP "PowerDataOps";
+          New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null;
+          Copy-Item -Path "./PowerDataOps.psd1", "./PowerDataOps.psm1", "./LICENSE", "./README.md" -Destination $stagingPath;
+          Copy-Item -Path "./src" -Destination $stagingPath -Recurse;
+          Publish-Module -Path $stagingPath -NuGetApiKey $env:PS_GALLERY_KEY -SkipAutomaticTags -Verbose
         env:
           PS_GALLERY_KEY: ${{ secrets.PS_GALLERY_KEY }}
