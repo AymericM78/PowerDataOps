@@ -12,25 +12,25 @@
     EntityReference of the appaction to update.
 
     .PARAMETER Name
-    Updated command display name.
+    Ignored, with a warning: the platform does not update the name of a command after its creation. Change the text shown to users with -ButtonLabelText.
 
     .PARAMETER Labels
-    Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code). -Name takes precedence if both are provided. Note: the button text shown to users is -ButtonLabelText.
+    Ignored, with a warning, as -Name.
 
     .PARAMETER LanguageCode
-    Language code used to pick the stored 'name' from -Labels. Default: 1033.
+    Ignored, as -Labels.
 
     .PARAMETER ButtonLabelText
     Updated button label text.
 
     .PARAMETER TooltipTitle
-    Updated tooltip title text.
+    Updated tooltip title text (buttontooltiptitle).
 
     .PARAMETER Hidden
     Updated hidden state.
 
     .PARAMETER SolutionUniqueName
-    Unmanaged solution unique name. When provided, the updated command is automatically added to this solution.
+    Unmanaged solution unique name. When provided, the updated command is automatically added to this solution (component type read from the organization, see Get-XrmSolutionComponentType).
 
     .OUTPUTS
     Microsoft.Xrm.Sdk.EntityReference. Reference to the updated appaction record.
@@ -38,6 +38,9 @@
     .EXAMPLE
     Set-XrmCommand -CommandReference $cmdRef -ButtonLabelText "Approve Request";
     Set-XrmCommand -CommandReference $cmdRef -ButtonLabelText "Approve Request" -SolutionUniqueName "MySolution";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmCommand.md
 #>
 function Set-XrmCommand {
     [CmdletBinding(SupportsShouldProcess)]
@@ -88,26 +91,27 @@ function Set-XrmCommand {
     process {
         $record = New-XrmEntity -LogicalName "appaction" -Id $CommandReference.Id;
 
-        if ($PSBoundParameters.ContainsKey('Name')) {
-            $record.Attributes["name"] = $Name;
-        }
-        elseif ($PSBoundParameters.ContainsKey('Labels')) {
-            $record.Attributes["name"] = Get-XrmLabelText -Labels $Labels -LanguageCode $LanguageCode;
+        if ($PSBoundParameters.ContainsKey('Name') -or $PSBoundParameters.ContainsKey('Labels')) {
+            # name is not valid for update: the platform ignores it without error
+            Write-Warning "The name of a command cannot be changed after its creation: -Name / -Labels ignored. Use -ButtonLabelText for the text shown to users.";
         }
         if ($PSBoundParameters.ContainsKey('ButtonLabelText')) {
             $record.Attributes["buttonlabeltext"] = $ButtonLabelText;
         }
         if ($PSBoundParameters.ContainsKey('TooltipTitle')) {
-            $record.Attributes["tooltiptitle"] = $TooltipTitle;
+            $record.Attributes["buttontooltiptitle"] = $TooltipTitle;
         }
         if ($PSBoundParameters.ContainsKey('Hidden')) {
             $record.Attributes["hidden"] = $Hidden;
         }
 
-        Update-XrmRecord -XrmClient $XrmClient -Record $record;
+        if ($record.Attributes.Count -gt 0) {
+            Update-XrmRecord -XrmClient $XrmClient -Record $record;
+        }
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
-            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $CommandReference.Id -ComponentType 300 -DoNotIncludeSubcomponents $false | Out-Null;
+            $componentType = Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "appaction";
+            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $CommandReference.Id -ComponentType $componentType -DoNotIncludeSubcomponents $false | Out-Null;
         }
 
         $CommandReference;

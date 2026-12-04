@@ -28,4 +28,8 @@ Remove-XrmCommand [[-XrmClient] <ServiceClient>] [-CommandReference] <EntityRefe
 Remove-XrmCommand -CommandReference $cmdRef;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmCommand.md
+
 

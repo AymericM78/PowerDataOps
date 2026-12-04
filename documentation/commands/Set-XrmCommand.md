@@ -10,13 +10,13 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 CommandReference|EntityReference|2|true||EntityReference of the appaction to update.
-Name|String|3|false||Updated command display name.
-Labels|Hashtable|4|false||Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code). -Name takes precedence if both are provided. Note: the button text shown to users is -ButtonLabelText.
-LanguageCode|Int32|5|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
+Name|String|3|false||Ignored, with a warning: the platform does not update the name of a command after its creation. Change the text shown to users with -ButtonLabelText.
+Labels|Hashtable|4|false||Ignored, with a warning, as -Name.
+LanguageCode|Int32|5|false|1033|Ignored, as -Labels.
 ButtonLabelText|String|6|false||Updated button label text.
-TooltipTitle|String|7|false||Updated tooltip title text.
+TooltipTitle|String|7|false||Updated tooltip title text (buttontooltiptitle).
 Hidden|Boolean|8|false|False|Updated hidden state.
-SolutionUniqueName|String|9|false||Unmanaged solution unique name. When provided, the updated command is automatically added to this solution.
+SolutionUniqueName|String|9|false||Unmanaged solution unique name. When provided, the updated command is automatically added to this solution (component type read from the organization, see Get-XrmSolutionComponentType).
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
@@ -35,5 +35,9 @@ Set-XrmCommand [[-XrmClient] <ServiceClient>] [-CommandReference] <EntityReferen
 Set-XrmCommand -CommandReference $cmdRef -ButtonLabelText "Approve Request";
 Set-XrmCommand -CommandReference $cmdRef -ButtonLabelText "Approve Request" -SolutionUniqueName "MySolution";
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmCommand.md
 
 

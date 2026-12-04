@@ -55,6 +55,7 @@ $allTests = @(
     @{ Category = "Customization"; File = "Customization\Customization.Tests.ps1" },
     @{ Category = "Customization"; File = "Customization\Ribbon.Tests.ps1" },
     @{ Category = "Customization"; File = "Customization\PCF.Tests.ps1" },
+    @{ Category = "Customization"; File = "Customization\Commands.Tests.ps1" },
     @{ Category = "Metadata";      File = "Metadata\MetadataCrud.Tests.ps1" },
     @{ Category = "Metadata";      File = "Metadata\ColumnTypes.Tests.ps1" },
     @{ Category = "Metadata";      File = "Metadata\OptionSetValues.Tests.ps1" },

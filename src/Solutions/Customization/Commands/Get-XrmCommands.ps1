@@ -3,21 +3,17 @@
     Retrieve command records from Microsoft Dataverse.
 
     .DESCRIPTION
-    Get appaction records (command bar buttons) optionally filtered by entity context.
-    Use -Unpublished to also retrieve commands that are in draft state.
+    Get appaction records (command bar buttons) optionally filtered by table.
+    Commands have no draft: every command is returned, published or not.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER EntityLogicalName
-    Table / Entity logical name to filter commands by context entity. Optional.
+    Table / Entity logical name to filter commands by context (contextvalue). Optional.
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : all columns)
-
-    .PARAMETER Unpublished
-    When specified, uses RetrieveUnpublishedMultiple to include commands in draft (unpublished) state.
-    Without this switch only published commands are returned.
 
     .OUTPUTS
     PSCustomObject[]. Array of appaction records (XrmObject).
@@ -26,9 +22,8 @@
     $commands = Get-XrmCommands;
     $accountCommands = Get-XrmCommands -EntityLogicalName "account";
 
-    .EXAMPLE
-    # Include unpublished drafts
-    $allCommands = Get-XrmCommands -Unpublished;
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmCommands.md
 #>
 function Get-XrmCommands {
     [CmdletBinding()]
@@ -46,11 +41,7 @@ function Get-XrmCommands {
         [Parameter(Mandatory = $false)]
         [ValidateNotNullOrEmpty()]
         [string[]]
-        $Columns = @("*"),
-
-        [Parameter(Mandatory = $false)]
-        [switch]
-        $Unpublished
+        $Columns = @("*")
     )
     begin {
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
@@ -60,10 +51,11 @@ function Get-XrmCommands {
         $query = New-XrmQueryExpression -LogicalName "appaction" -Columns $Columns;
 
         if ($PSBoundParameters.ContainsKey('EntityLogicalName')) {
-            $query = $query | Add-XrmQueryCondition -Field "contextentity" -Condition Equal -Values $EntityLogicalName;
+            # contextentity is a lookup to the entity table; contextvalue holds the table logical name (required by the platform with Context 1)
+            $query = $query | Add-XrmQueryCondition -Field "contextvalue" -Condition Equal -Values $EntityLogicalName;
         }
 
-        $XrmClient | Get-XrmMultipleComponents -Query $query -Unpublished:$Unpublished;
+        $XrmClient | Get-XrmMultipleRecords -Query $query;
     }
     end {
         $StopWatch.Stop();
@@ -72,3 +64,9 @@ function Get-XrmCommands {
 }
 
 Export-ModuleMember -Function Get-XrmCommands -Alias *;
+
+Register-ArgumentCompleter -CommandName Get-XrmCommands -ParameterName "EntityLogicalName" -ScriptBlock {
+    param($CommandName, $ParameterName, $WordToComplete, $CommandAst, $FakeBoundParameters)
+    $validLogicalNames = Get-XrmEntitiesLogicalName;
+    return $validLogicalNames | Where-Object { $_ -like "$wordToComplete*" };
+}

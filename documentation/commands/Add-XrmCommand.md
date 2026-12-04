@@ -16,12 +16,12 @@ UniqueName|String|named|true||Unique name for the command.
 Type|Int32|named|true|0|Action type (0=Standard, 1=Dropdown, 2=SplitButton, 3=Group).
 Context|Int32|named|true|0|Context (0=All, 1=Entity).
 Location|Int32|named|true|0|Location of the Command bar associated with the Modern Command. (0=Form, 1=Main Grid, 2=Sub Grid, 3=Associated Grid, 4=Quick Form, 5=Global Header, 6=Dashboard).
-ContextEntity|String|named|false||Entity logical name when context is Entity.
-ContextValue|String|named|false||Context value string.
+ContextEntity|String|named|false||Table logical name when context is Entity (Context 1). Sets the contextentity lookup and, unless -ContextValue is given, contextvalue.
+ContextValue|String|named|false||Context value (contextvalue). With Context 1 it is the table logical name, which the platform requires: -ContextEntity sets it.
 ButtonLabelText|String|named|false||Button label text.
-TooltipTitle|String|named|false||Tooltip title text.
+TooltipTitle|String|named|false||Tooltip title text (buttontooltiptitle).
 Hidden|Boolean|named|false|False|Whether the command is hidden. Default: false.
-SolutionUniqueName|String|named|false||Unmanaged solution unique name. When provided, the created command is automatically added to this solution.
+SolutionUniqueName|String|named|false||Unmanaged solution unique name. When provided, the created command is automatically added to this solution (component type read from the organization, see Get-XrmSolutionComponentType).
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
@@ -39,13 +39,17 @@ Add-XrmCommand [-XrmClient <ServiceClient>] -Labels <Hashtable> [-LanguageCode <
 ## Examples
 
 ```Powershell 
-$ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -ContextEntity "account" -ButtonLabelText "Approve";
-$ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ButtonLabelText "Approve" -SolutionUniqueName "MySolution";
+$ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ContextEntity "account" -ButtonLabelText "Approve" -TooltipTitle "Approve the account";
+$ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ContextEntity "account" -ButtonLabelText "Approve" -SolutionUniqueName "MySolution";
 ``` 
 
 
 ```Powershell 
-$ref = Add-XrmCommand -Labels @{ 1033 = "Approve"; 1036 = "Approuver" } -LanguageCode 1036 -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ButtonLabelText "Approuver";
+$ref = Add-XrmCommand -Labels @{ 1033 = "Approve"; 1036 = "Approuver" } -LanguageCode 1036 -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ContextEntity "account" -ButtonLabelText "Approuver";
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmCommand.md
 
 

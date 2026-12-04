@@ -30,32 +30,35 @@
     Location of the Command bar associated with the Modern Command. (0=Form, 1=Main Grid, 2=Sub Grid, 3=Associated Grid, 4=Quick Form, 5=Global Header, 6=Dashboard).
 
     .PARAMETER ContextEntity
-    Entity logical name when context is Entity.
+    Table logical name when context is Entity (Context 1). Sets the contextentity lookup and, unless -ContextValue is given, contextvalue.
 
     .PARAMETER ContextValue
-    Context value string.
+    Context value (contextvalue). With Context 1 it is the table logical name, which the platform requires: -ContextEntity sets it.
 
     .PARAMETER ButtonLabelText
     Button label text.
 
     .PARAMETER TooltipTitle
-    Tooltip title text.
+    Tooltip title text (buttontooltiptitle).
 
     .PARAMETER Hidden
     Whether the command is hidden. Default: false.
 
     .PARAMETER SolutionUniqueName
-    Unmanaged solution unique name. When provided, the created command is automatically added to this solution.
+    Unmanaged solution unique name. When provided, the created command is automatically added to this solution (component type read from the organization, see Get-XrmSolutionComponentType).
 
     .OUTPUTS
     Microsoft.Xrm.Sdk.EntityReference. Reference to the created appaction record.
 
     .EXAMPLE
-    $ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -ContextEntity "account" -ButtonLabelText "Approve";
-    $ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ButtonLabelText "Approve" -SolutionUniqueName "MySolution";
+    $ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ContextEntity "account" -ButtonLabelText "Approve" -TooltipTitle "Approve the account";
+    $ref = Add-XrmCommand -Name "Approve" -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ContextEntity "account" -ButtonLabelText "Approve" -SolutionUniqueName "MySolution";
 
     .EXAMPLE
-    $ref = Add-XrmCommand -Labels @{ 1033 = "Approve"; 1036 = "Approuver" } -LanguageCode 1036 -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ButtonLabelText "Approuver";
+    $ref = Add-XrmCommand -Labels @{ 1033 = "Approve"; 1036 = "Approuver" } -LanguageCode 1036 -UniqueName "new_approve" -Type 0 -Context 1 -Location 0 -ContextEntity "account" -ButtonLabelText "Approuver";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmCommand.md
 #>
 function Add-XrmCommand {
     [CmdletBinding(DefaultParameterSetName = "ByName", SupportsShouldProcess)]
@@ -129,6 +132,9 @@ function Add-XrmCommand {
         if ($PSCmdlet.ParameterSetName -eq "ByLabels") {
             $Name = Get-XrmLabelText -Labels $Labels -LanguageCode $LanguageCode;
         }
+        if ($Context -eq 1 -and -not $PSBoundParameters.ContainsKey('ContextEntity') -and -not $PSBoundParameters.ContainsKey('ContextValue')) {
+            throw "Context 1 (Entity) requires the table: pass -ContextEntity <table logical name>.";
+        }
 
         $record = New-XrmEntity -LogicalName "appaction" -Attributes @{
             "name"       = $Name;
@@ -136,11 +142,17 @@ function Add-XrmCommand {
             "type"       = (New-XrmOptionSetValue -Value $Type);
             "context"    = (New-XrmOptionSetValue -Value $Context);
             "hidden"     = $Hidden;
-            "location"       = (New-XrmOptionSetValue -Value $Location);
+            "location"   = (New-XrmOptionSetValue -Value $Location);
         };
 
         if ($PSBoundParameters.ContainsKey('ContextEntity')) {
-            $record.Attributes["contextentity"] = $ContextEntity;
+            # contextentity is a lookup to the entity table, whose id is the MetadataId of the table
+            $entityMetadata = $XrmClient | Get-XrmEntityMetadata -LogicalName $ContextEntity -Filter ([Microsoft.Xrm.Sdk.Metadata.EntityFilters]::Entity) -IfExists;
+            if (-not $entityMetadata) {
+                throw "Table '$ContextEntity' not found (-ContextEntity).";
+            }
+            $record.Attributes["contextentity"] = New-XrmEntityReference -LogicalName "entity" -Id $entityMetadata.MetadataId;
+            $record.Attributes["contextvalue"] = $entityMetadata.LogicalName;
         }
         if ($PSBoundParameters.ContainsKey('ContextValue')) {
             $record.Attributes["contextvalue"] = $ContextValue;
@@ -149,13 +161,17 @@ function Add-XrmCommand {
             $record.Attributes["buttonlabeltext"] = $ButtonLabelText;
         }
         if ($PSBoundParameters.ContainsKey('TooltipTitle')) {
-            $record.Attributes["tooltiptitle"] = $TooltipTitle;
+            $record.Attributes["buttontooltiptitle"] = $TooltipTitle;
         }
 
         $id = Add-XrmRecord -XrmClient $XrmClient -Record $record;
+        if (-not $id) {
+            return;
+        }
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
-            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $id -ComponentType 300 -DoNotIncludeSubcomponents $false | Out-Null;
+            $componentType = Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "appaction";
+            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $id -ComponentType $componentType -DoNotIncludeSubcomponents $false | Out-Null;
         }
 
         New-XrmEntityReference -LogicalName "appaction" -Id $id;
@@ -167,3 +183,9 @@ function Add-XrmCommand {
 }
 
 Export-ModuleMember -Function Add-XrmCommand -Alias *;
+
+Register-ArgumentCompleter -CommandName Add-XrmCommand -ParameterName "ContextEntity" -ScriptBlock {
+    param($CommandName, $ParameterName, $WordToComplete, $CommandAst, $FakeBoundParameters)
+    $validLogicalNames = Get-XrmEntitiesLogicalName;
+    return $validLogicalNames | Where-Object { $_ -like "$wordToComplete*" };
+}

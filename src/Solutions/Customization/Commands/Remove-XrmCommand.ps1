@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmCommand -CommandReference $cmdRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmCommand.md
 #>
 function Remove-XrmCommand {
     [CmdletBinding(SupportsShouldProcess)]
