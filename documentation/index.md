@@ -525,6 +525,7 @@ Command|Synopsis
 [Add-XrmFilterConditionInternal](https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmFilterConditionInternal.md)|<br/>
 [Assert-XrmWindowsInternal](https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Assert-XrmWindowsInternal.md)|<br/>
 [ConvertTo-XrmSdkValueInternal](https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/ConvertTo-XrmSdkValueInternal.md)|<br/>
+[ConvertTo-XrmSyncRecordInternal](https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/ConvertTo-XrmSyncRecordInternal.md)|<br/>
 [ConvertTo-XrmUniqueNameInternal](https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/ConvertTo-XrmUniqueNameInternal.md)|<br/>
 [Get-XrmAppDataPathInternal](https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAppDataPathInternal.md)|<br/>
 [Get-XrmEnvironmentVariablesInternal](https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmEnvironmentVariablesInternal.md)|<br/>

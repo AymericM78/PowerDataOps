@@ -19,7 +19,7 @@
     Columns to retrieve from source entities. Default: *
 
     .PARAMETER ExcludedAttributes
-    Attribute logical names excluded from synchronization.
+    Attribute logical names excluded from synchronization. statecode, statuscode and createdon are governed by StateHandling and PreserveCreatedOn, even when listed here (the default list holds them because they cannot be written with the other columns). (Default: createdon, modifiedon, createdby, modifiedby, createdonbehalfby, modifiedonbehalfby, ownerid, owningbusinessunit, owninguser, owningteam, statecode, statuscode, transactioncurrencyid)
 
     .PARAMETER IncludeEntityReferences
     Include EntityReference attributes in synchronization.
@@ -29,7 +29,7 @@
     second pass includes them.
 
     .PARAMETER PreserveCreatedOn
-    Preserve source createdon value using overriddencreatedon when available.
+    Preserve source createdon value using overriddencreatedon when the target table has it. The platform only applies it when the record is created on the target: an existing record keeps its creation date. (Default: true)
 
     .PARAMETER StateHandling
     Controls state/status handling after upsert:
@@ -53,10 +53,13 @@
     Query order direction when OrderByField is provided.
 
     .OUTPUTS
-    PSCustomObject array.
+    PSCustomObject array. One row per table: LogicalName, ReadCount, UpsertedCount (records written by the last pass), FailedCount (records whose last pass failed, or the table when it could not be read), SkippedCount (records not written because of -WhatIf), Duration, Errors (messages, with the pass number).
 
     .EXAMPLE
     Sync-XrmRecords -SourceXrmClient $source -TargetXrmClient $target -LogicalNames @("account") -Columns @("name");
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Sync-XrmRecords.md
 #>
 function Sync-XrmRecords {
     [CmdletBinding(SupportsShouldProcess)]
@@ -146,14 +149,16 @@ function Sync-XrmRecords {
         # Read here: inside the ForEach-ObjectWithProgress scriptblocks, $PSBoundParameters is the scriptblock one
         $hasTopCount = $PSBoundParameters.ContainsKey("TopCount");
         $hasOrderByField = $PSBoundParameters.ContainsKey("OrderByField");
+        $isWhatIf = [bool]$WhatIfPreference;
 
         ForEach-ObjectWithProgress -Collection $LogicalNames -OperationName "Synchronizing entities" -ScriptBlock {
             param($logicalName)
 
             $entityStopWatch = [System.Diagnostics.Stopwatch]::StartNew();
             $readCount = 0;
-            # Counters in a hashtable: the nested scriptblock runs in a child scope
-            $counters = @{ Upserted = 0; Failed = 0 };
+            # Counters in a hashtable: the nested scriptblock runs in a child scope.
+            # Counted once per record, on the last pass; Aborted: a record error already counted before ContinueOnError stops the table
+            $counters = @{ Upserted = 0; Failed = 0; Skipped = 0; Aborted = $false };
             [System.Collections.ArrayList]$errorMessages = @();
 
             try {
@@ -186,7 +191,6 @@ function Sync-XrmRecords {
                     }
                 }
 
-                $hasOverriddenCreatedOn = $targetAttributeSet.Contains("overriddencreatedon");
                 $hasStateCode = $targetAttributeSet.Contains("statecode");
                 $hasStatusCode = $targetAttributeSet.Contains("statuscode");
 
@@ -227,64 +231,14 @@ function Sync-XrmRecords {
 
                         try {
                             $sourceEntity = $sourceRecord.Record;
-                            $stateCodeValue = $null;
-                            $statusCodeValue = $null;
+                            $converted = ConvertTo-XrmSyncRecordInternal -SourceEntity $sourceEntity -ExcludedAttributes $ExcludedAttributes -TargetAttributes $targetAttributeSet -UpdatableAttributes $updatableAttributeSet -IncludeEntityReferences $includeEntityReferencesForPass -PreserveCreatedOn $PreserveCreatedOn;
+                            $stateCodeValue = $converted.StateCode;
+                            $statusCodeValue = $converted.StatusCode;
 
-                            $attributes = @{};
-                            foreach ($sourceAttribute in $sourceEntity.Attributes.GetEnumerator()) {
-                                $attributeName = [string]$sourceAttribute.Key;
-                                $attributeValue = $sourceAttribute.Value;
+                            # -ErrorAction Stop: a failed write must reach the catch, not be counted as upserted
+                            $response = $TargetXrmClient | Upsert-XrmRecord -Record $converted.Record -BypassCustomPluginExecution:$BypassCustomPluginExecution -ErrorAction Stop;
 
-                                if ($ExcludedAttributes -contains $attributeName) {
-                                    continue;
-                                }
-
-                                if ($attributeName -eq "statecode") {
-                                    if ($attributeValue) {
-                                        $stateCodeValue = $attributeValue.Value;
-                                    }
-                                    continue;
-                                }
-
-                                if ($attributeName -eq "statuscode") {
-                                    if ($attributeValue) {
-                                        $statusCodeValue = $attributeValue.Value;
-                                    }
-                                    continue;
-                                }
-
-                                if ($attributeName -eq "createdon") {
-                                    if ($PreserveCreatedOn -and $hasOverriddenCreatedOn) {
-                                        if ($updatableAttributeSet.Contains("overriddencreatedon")) {
-                                            $attributes["overriddencreatedon"] = $attributeValue;
-                                        }
-                                    }
-                                    continue;
-                                }
-
-                                if ($attributeValue -is [Microsoft.Xrm.Sdk.EntityReference] -and -not $includeEntityReferencesForPass) {
-                                    continue;
-                                }
-
-                                if (-not $targetAttributeSet.Contains($attributeName)) {
-                                    continue;
-                                }
-
-                                if (-not $updatableAttributeSet.Contains($attributeName)) {
-                                    continue;
-                                }
-
-                                $attributes[$attributeName] = $attributeValue;
-                            }
-
-                            $targetRecord = New-XrmEntity -LogicalName $logicalName -Id $sourceEntity.Id -Attributes $attributes;
-                            $TargetXrmClient | Upsert-XrmRecord -Record $targetRecord -BypassCustomPluginExecution:$BypassCustomPluginExecution | Out-Null;
-
-                            if ($passIndex -eq $passCount) {
-                                $counters.Upserted++;
-                            }
-
-                            if ($passIndex -eq $passCount -and $StateHandling -ne "Ignore" -and $hasStateCode) {
+                            if ($passIndex -eq $passCount -and $StateHandling -ne "Ignore" -and $hasStateCode -and $null -ne $response) {
                                 if ($StateHandling -eq "ApplyStateCode") {
                                     if ($null -ne $stateCodeValue) {
                                         $stateRecord = New-XrmEntity -LogicalName $logicalName -Id $sourceEntity.Id -Attributes @{
@@ -295,21 +249,34 @@ function Sync-XrmRecords {
                                             $stateRecord.Attributes["statuscode"] = New-XrmOptionSetValue -Value $statusCodeValue;
                                         }
 
-                                        $TargetXrmClient | Update-XrmRecord -Record $stateRecord | Out-Null;
+                                        $TargetXrmClient | Update-XrmRecord -Record $stateRecord -ErrorAction Stop | Out-Null;
                                     }
                                 }
                                 elseif ($StateHandling -eq "ApplyStateAndStatus") {
                                     if ($null -ne $stateCodeValue -and $null -ne $statusCodeValue -and $hasStatusCode) {
                                         $recordReference = New-XrmEntityReference -LogicalName $logicalName -Id $sourceEntity.Id;
-                                        $TargetXrmClient | Set-XrmRecordState -RecordReference $recordReference -StateCode $stateCodeValue -StatusCode $statusCodeValue | Out-Null;
+                                        $TargetXrmClient | Set-XrmRecordState -RecordReference $recordReference -StateCode $stateCodeValue -StatusCode $statusCodeValue -ErrorAction Stop | Out-Null;
                                     }
+                                }
+                            }
+
+                            if ($passIndex -eq $passCount) {
+                                if ($null -ne $response) {
+                                    $counters.Upserted++;
+                                }
+                                elseif ($isWhatIf) {
+                                    $counters.Skipped++;
                                 }
                             }
                         }
                         catch {
-                            $counters.Failed++;
-                            $errorMessages.Add($_.Exception.Message) | Out-Null;
+                            $errorMessages.Add("Pass $passIndex, $($sourceEntity.Id): $($_.Exception.Message)") | Out-Null;
+                            # A record that fails a first pass is retried by the last one: only the last pass counts it
+                            if ($passIndex -eq $passCount -or -not $ContinueOnError) {
+                                $counters.Failed++;
+                            }
                             if (-not $ContinueOnError) {
+                                $counters.Aborted = $true;
                                 throw $_.Exception;
                             }
                         }
@@ -317,8 +284,10 @@ function Sync-XrmRecords {
                 }
             }
             catch {
-                $counters.Failed++;
-                $errorMessages.Add($_.Exception.Message) | Out-Null;
+                if (-not $counters.Aborted) {
+                    $counters.Failed++;
+                    $errorMessages.Add($_.Exception.Message) | Out-Null;
+                }
                 if (-not $ContinueOnError) {
                     throw $_.Exception;
                 }
@@ -330,6 +299,7 @@ function Sync-XrmRecords {
                     "ReadCount"     = $readCount;
                     "UpsertedCount" = $counters.Upserted;
                     "FailedCount"   = $counters.Failed;
+                    "SkippedCount"  = $counters.Skipped;
                     "Duration"      = $entityStopWatch.Elapsed;
                     "Errors"        = @($errorMessages);
                 };

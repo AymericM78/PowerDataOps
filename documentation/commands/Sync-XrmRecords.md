@@ -27,11 +27,11 @@ ExcludedAttributes|String[]|5|false|@(
             "statecode",
             "statuscode",
             "transactioncurrencyid"
-        )|Attribute logical names excluded from synchronization.
+        )|Attribute logical names excluded from synchronization. statecode, statuscode and createdon are governed by StateHandling and PreserveCreatedOn, even when listed here (the default list holds them because they cannot be written with the other columns). (Default: createdon, modifiedon, createdby, modifiedby, createdonbehalfby, modifiedonbehalfby, ownerid, owningbusinessunit, owninguser, owningteam, statecode, statuscode, transactioncurrencyid)
 IncludeEntityReferences|Boolean|6|false|False|Include EntityReference attributes in synchronization.
 TwoPassDependencies|Boolean|7|false|False|Run sync in 2 passes. First pass excludes EntityReference attributes,
 second pass includes them.
-PreserveCreatedOn|Boolean|8|false|True|Preserve source createdon value using overriddencreatedon when available.
+PreserveCreatedOn|Boolean|8|false|True|Preserve source createdon value using overriddencreatedon when the target table has it. The platform only applies it when the record is created on the target: an existing record keeps its creation date. (Default: true)
 StateHandling|String|9|false|Ignore|Controls state/status handling after upsert:
 - Ignore
 - ApplyStateCode
@@ -45,7 +45,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-PSCustomObject array.
+PSCustomObject array. One row per table: LogicalName, ReadCount, UpsertedCount (records written by the last pass), FailedCount (records whose last pass failed, or the table when it could not be read), SkippedCount (records not written because of -WhatIf), Duration, Errors (messages, with the pass number).
 
 ## Usage
 
@@ -58,5 +58,9 @@ Sync-XrmRecords [-SourceXrmClient] <ServiceClient> [-TargetXrmClient] <ServiceCl
 ```Powershell 
 Sync-XrmRecords -SourceXrmClient $source -TargetXrmClient $target -LogicalNames @("account") -Columns @("name");
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Sync-XrmRecords.md
 
 
