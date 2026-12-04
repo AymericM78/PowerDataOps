@@ -19,7 +19,7 @@
     Path to file on the OS file system. A relative path is read from the PowerShell location.
 
     .OUTPUTS
-    System.Void.
+    Microsoft.Xrm.Sdk.OrganizationResponse. The CommitFileBlocksUpload response: FileId and FileSizeInBytes of the stored file.
 
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
@@ -36,7 +36,7 @@
 function Update-XrmRecordFileUpload
 {
     [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([System.Void])]
+    [OutputType([Microsoft.Xrm.Sdk.OrganizationResponse])]
     param (
         [Parameter(Mandatory = $false, ValueFromPipeline)]
         [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]
@@ -81,8 +81,6 @@ function Update-XrmRecordFileUpload
         $fileInfo = New-Object System.IO.FileInfo($FilePath)
         $totalFileBlocks = [int]($fileInfo.Length / $blockSizeByteLimit) + 1
 
-        #Read the file and one chunk at a time
-        $fileReader = [System.IO.File]::OpenRead($FilePath)
         $fileBlockCounter = 0
         $fileBuffer = New-Object Byte[] $blockSizeByteLimit
         $fileHasMoreData = $true
@@ -98,45 +96,58 @@ function Update-XrmRecordFileUpload
         $initFileBlocksUploadRequest.Target = $Record.ToEntityReference()
 
         $initResponse = $XrmClient | Invoke-XrmRequest -Request $initFileBlocksUploadRequest
+        if (-not $initResponse) {
+            # Skipped by -WhatIf: no upload started (B15: the blocks were sent with an empty token)
+            if ($WhatIfPreference) {
+                return;
+            }
+            throw "The upload of '$fileName' to '$FileAttributeLogicalName' could not be started (see the previous error).";
+        }
         $fileContinuationToken = $initResponse.FileContinuationToken
 
-        # Read file blocks until there is no more data
-        while ($fileHasMoreData) 
-        {
-            # read a chuck of data form the file
-            $fileBytesRead = $fileReader.Read($fileBuffer, 0, $fileBuffer.Length)
-            $fileDataBlock = $fileBuffer
-
-            # check if we read less than a full block of data from the file
-            if($fileBytesRead -ne $fileBuffer.Length)
+        # Read the file one chunk at a time; the reader is closed even when a block fails (B15)
+        $fileReader = [System.IO.File]::OpenRead($FilePath)
+        try {
+            # Read file blocks until there is no more data
+            while ($fileHasMoreData)
             {
-                # If yes, then there is no more file data to read
-                $fileHasMoreData = $false
-                # truncate the output arrat to the number of bytes read
-                $fileDataBlock = New-Object Byte[] $fileBytesRead
-                [System.Array]::Copy($fileBuffer, $fileDataBlock, $fileBytesRead)
+                # read a chuck of data form the file
+                $fileBytesRead = $fileReader.Read($fileBuffer, 0, $fileBuffer.Length)
+                $fileDataBlock = $fileBuffer
+
+                # check if we read less than a full block of data from the file
+                if($fileBytesRead -ne $fileBuffer.Length)
+                {
+                    # If yes, then there is no more file data to read
+                    $fileHasMoreData = $false
+                    # truncate the output arrat to the number of bytes read
+                    $fileDataBlock = New-Object Byte[] $fileBytesRead
+                    [System.Array]::Copy($fileBuffer, $fileDataBlock, $fileBytesRead)
+                }
+
+                # Save the file block to the Dataverse entitie's file attribute
+
+                # Generate a new random blockId and add it to the list of blockIds
+                $blockId = [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes([System.Guid]::NewGuid().ToString()))
+                $blockIds.Add($blockId)
+
+                # TODO : Use Web API Function => https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/uploadblock?view=dataverse-latest
+                $uploadBlockRequest = [Microsoft.Crm.Sdk.Messages.UploadBlockRequest]@{
+                    FileContinuationToken = $fileContinuationToken
+                    BlockId = $blockId
+                    BlockData = $fileDataBlock
+                }
+
+                # Upload a block: a failed block stops the upload (the commit would store a partial file)
+                $uploadBlockResponse = $XrmClient | Invoke-XrmRequest -Request $uploadBlockRequest -ErrorAction Stop
+
+                $fileBlockCounter = $fileBlockCounter + 1
             }
-
-            # Save the file block to the Dataverse entitie's file attribute
-
-            # Generate a new random blockId and add it to the list of blockIds
-            $blockId = [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes([System.Guid]::NewGuid().ToString()))
-            $blockIds.Add($blockId)
-
-            # TODO : Use Web API Function => https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/uploadblock?view=dataverse-latest
-            $uploadBlockRequest = [Microsoft.Crm.Sdk.Messages.UploadBlockRequest]@{
-                FileContinuationToken = $fileContinuationToken
-                BlockId = $blockId
-                BlockData = $fileDataBlock
-            }
-
-            # Upload a block
-            $uploadBlockResponse = [Microsoft.Crm.Sdk.Messages.UploadBlockResponse]($XrmClient | Invoke-XrmRequest -Request $uploadBlockRequest)
-
-            $fileBlockCounter = $fileBlockCounter + 1
         }
-        # Finished reading from the file. Close the reader
-        $fileReader.Close()
+        finally {
+            # Finished reading from the file, or failed. Close the reader
+            $fileReader.Close()
+        }
 
         # Commit all file blocks
         # TODO : Use Web API Function => https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/commitfileblocksupload?view=dataverse-latest
@@ -146,9 +157,8 @@ function Update-XrmRecordFileUpload
             FileName = $fileName
             MimeType = $contentType
         }
-        $commitBlocksUploadResponse = [Microsoft.Crm.Sdk.Messages.CommitFileBlocksUploadResponse]($XrmClient | Invoke-XrmRequest -Request $commitBlocksUploadRequest)
-
-        #Write-Output "Xrm File upload complete. File name: $fileName, File size: $($fileInfo.Length), Blocks uploaded: $fileBlockCounter, FileId: $($commitBlocksUploadResponse.FileId)"
+        # The commit response holds the FileId and FileSizeInBytes of the stored file (B42)
+        $XrmClient | Invoke-XrmRequest -Request $commitBlocksUploadRequest
     }
 }
 

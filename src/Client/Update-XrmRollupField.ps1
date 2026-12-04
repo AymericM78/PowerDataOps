@@ -56,6 +56,10 @@ function Update-XrmRollupField {
         $request | Add-XrmRequestParameter -Name "FieldName" -Value $FieldName | Out-Null;
 
         $response = $XrmClient | Invoke-XrmRequest -Request $request;
+        # Skipped by -WhatIf, or failed (the error is already written)
+        if (-not $response) {
+            return;
+        }
         $response.Results["Entity"];
     }
     end {

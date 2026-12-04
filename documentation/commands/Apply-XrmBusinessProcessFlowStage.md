@@ -19,7 +19,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-System.Void.
+Microsoft.Xrm.Sdk.EntityReference. Reference of the business process flow instance updated or created.
 
 ## Usage
 

@@ -21,7 +21,7 @@
     Whether to publish customizations after updating. (Default: true)
 
     .OUTPUTS
-    System.Void.
+    Microsoft.Xrm.Sdk.OrganizationResponse. One UpdateOptionValue response per option.
 
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
@@ -33,7 +33,7 @@
 #>
 function Update-XrmOptionSetColors {
     [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([System.Void])]
+    [OutputType([Microsoft.Xrm.Sdk.OrganizationResponse])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]
@@ -73,7 +73,8 @@ function Update-XrmOptionSetColors {
             $request | Add-XrmRequestParameter -Name "Value" -Value ([int]$optionValue) | Out-Null;
             $request | Add-XrmRequestParameter -Name "Color" -Value $color | Out-Null;
             $request | Add-XrmRequestParameter -Name "MergeLabels" -Value $true | Out-Null;
-            Invoke-XrmRequest -XrmClient $XrmClient -Request $request | Out-Null;
+            # One UpdateOptionValue response per option (B42)
+            Invoke-XrmRequest -XrmClient $XrmClient -Request $request;
         };
 
         if ($PublishChanges) {

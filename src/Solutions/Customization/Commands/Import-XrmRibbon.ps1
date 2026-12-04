@@ -123,7 +123,14 @@ function Import-XrmRibbon {
                 }
                 $SolutionUniqueName = $tempSolutionName;
 
-                $XrmClient | Add-XrmSolution -DisplayName $tempSolutionName -UniqueName $tempSolutionName -PublisherReference $publisherRef | Out-Null;
+                $tempSolutionReference = $XrmClient | Add-XrmSolution -DisplayName $tempSolutionName -UniqueName $tempSolutionName -PublisherReference $publisherRef;
+                if (-not $tempSolutionReference) {
+                    # Skipped by -WhatIf: there is no solution to export the table from (M12)
+                    if ($WhatIfPreference) {
+                        return;
+                    }
+                    throw "Temporary solution '$tempSolutionName' could not be created (see the previous error).";
+                }
                 $tempSolutionCreated = $true;
 
                 $entityMetadata = $XrmClient | Get-XrmEntityMetadata -LogicalName $EntityLogicalName;

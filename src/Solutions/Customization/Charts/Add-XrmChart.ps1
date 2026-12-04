@@ -112,6 +112,10 @@ function Add-XrmChart {
         }
 
         $id = Add-XrmRecord -XrmClient $XrmClient -Record $record;
+        # Skipped by -WhatIf, or failed (the error is already written)
+        if (-not $id) {
+            return;
+        }
         $chartReference = New-XrmEntityReference -LogicalName "savedqueryvisualization" -Id $id;
 
         # Persist the multilingual name as real translations (SetLocLabels) so each language sees its own label.

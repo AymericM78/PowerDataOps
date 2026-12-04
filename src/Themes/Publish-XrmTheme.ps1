@@ -13,7 +13,7 @@
     Theme name to publish.
 
     .OUTPUTS
-    System.Void. The PublishTheme response is not returned.
+    Microsoft.Xrm.Sdk.OrganizationResponse. The PublishTheme response.
 
     .EXAMPLE
     Publish-XrmTheme -XrmClient $xrmClient -Name "Contoso";
@@ -23,7 +23,7 @@
 #>
 function Publish-XrmTheme {
     [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([System.Void])]
+    [OutputType([Microsoft.Xrm.Sdk.OrganizationResponse])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]
@@ -40,11 +40,14 @@ function Publish-XrmTheme {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
-        $theme = Get-XrmRecord -XrmClient $XrmClient -LogicalName "theme" -AttributeName "name" -Value $Name;        
+        $theme = Get-XrmRecord -XrmClient $XrmClient -LogicalName "theme" -AttributeName "name" -Value $Name;
+        if (-not $theme) {
+            throw "Theme '$Name' not found.";
+        }
 
         $publishThemeRequest = New-XrmRequest -Name "PublishTheme";
         $publishThemeRequest | Add-XrmRequestParameter -Name "Target" -Value $theme.Record.ToEntityReference() | Out-Null;
-        Invoke-XrmRequest -XrmClient $XrmClient -Request $publishThemeRequest | Out-Null;
+        Invoke-XrmRequest -XrmClient $XrmClient -Request $publishThemeRequest;
     }
     end {
         $StopWatch.Stop();

@@ -110,6 +110,10 @@ function Set-XrmTableIcon {
 
         $updateResponse = $XrmClient | Set-XrmTable @setTableParameters;
         if ($null -eq $updateResponse) {
+            # Skipped by -WhatIf: nothing to publish nor to read back
+            if ($WhatIfPreference) {
+                return;
+            }
             throw "Failed to update table '$EntityLogicalName' icon metadata.";
         }
 

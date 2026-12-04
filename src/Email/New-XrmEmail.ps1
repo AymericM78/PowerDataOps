@@ -44,7 +44,7 @@
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmEmail.md
 #>
 function New-XrmEmail {
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess)]
     [OutputType([Microsoft.Xrm.Sdk.EntityReference])]
     param
     (
@@ -116,7 +116,12 @@ function New-XrmEmail {
         }
 
         $id = Add-XrmRecord -XrmClient $XrmClient -Record $record;
-        New-XrmEntityReference -LogicalName "email" -Id $id;
+        # Skipped by -WhatIf, or failed (the error is already written)
+        if (-not $id) {
+            return;
+        }
+        $record.Id = $id;
+        $record.ToEntityReference();
     }
     end {
         $StopWatch.Stop();

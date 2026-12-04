@@ -25,7 +25,7 @@
     Maximum wait for the export system job of each solution, in minutes. (Default: 10)
 
     .OUTPUTS
-    System.String. Lines written by SolutionPackager for each unpacked solution; progress is written to the host and to the log.
+    System.String. Folder where each solution was unpacked, one per solution; progress and the SolutionPackager lines are written to the host and to the log.
 
     .EXAMPLE
     Backup-XrmSolutionsBuild -ConnectionString $connectionString -Solutions "contoso_core,contoso_sales" -UnpackPath "C:\src\contoso\solutions";
@@ -80,8 +80,10 @@ function Backup-XrmSolutionsBuild {
 
             Write-HostAndLog -Message "Unpacking solution $($_)" -Level INFO;   
             $solutionUnpackPath = [System.IO.Path]::Combine("$UnpackPath", $_);
-            Invoke-XrmSolutionPackager -Action Extract -SolutionFilePath $solutionFilePath -FolderPath $solutionUnpackPath;
+            # SolutionPackager lines go to the pipeline log, not to the output of the task (B38)
+            Invoke-XrmSolutionPackager -Action Extract -SolutionFilePath $solutionFilePath -FolderPath $solutionUnpackPath | Out-Host;
             Write-HostAndLog -Message "Solution $($_) successfully unpacked to '$solutionUnpackPath' !" -Level SUCCESS;
+            $solutionUnpackPath;
         }
     }
     end {

@@ -25,7 +25,7 @@
     Business process flow unique identifier (workflow id).
 
     .OUTPUTS
-    System.Void.
+    Microsoft.Xrm.Sdk.EntityReference. Reference of the business process flow instance updated or created.
 
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
@@ -37,7 +37,7 @@
 #>
 function Apply-XrmBusinessProcessFlowStage {
     [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([System.Void])]
+    [OutputType([Microsoft.Xrm.Sdk.EntityReference])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]
@@ -83,6 +83,7 @@ function Apply-XrmBusinessProcessFlowStage {
                 "traversedpath" = $traversedPath
             };
             Update-XrmRecord -XrmClient $XrmClient -Record $processRecordUpdate;
+            $processRecord.Reference;
         }
         else {
             $newProcessRecord = New-XrmEntity -LogicalName $BpfEntityLogicalName -Attributes @{
@@ -90,7 +91,13 @@ function Apply-XrmBusinessProcessFlowStage {
                 "activestageid"         = $targetStage.Reference
                 "traversedpath"         = "$($targetStage.Id)"
             };
-            Add-XrmRecord -XrmClient $XrmClient -Record $newProcessRecord | Out-Null;
+            $createdId = Add-XrmRecord -XrmClient $XrmClient -Record $newProcessRecord;
+            # Skipped by -WhatIf, or failed (the error is already written)
+            if (-not $createdId) {
+                return;
+            }
+            $newProcessRecord.Id = $createdId;
+            $newProcessRecord.ToEntityReference();
         };
     }
     end {

@@ -36,7 +36,7 @@
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function Export-XrmRecordToWord {
-    [CmdletBinding(DefaultParameterSetName = 'ByTemplateReference')]
+    [CmdletBinding(DefaultParameterSetName = 'ByTemplateReference', SupportsShouldProcess)]
     [OutputType([System.String])]
     param
     (
@@ -88,16 +88,29 @@ function Export-XrmRecordToWord {
             throw "TemplateReference logical name must be 'documenttemplate'.";
         }
 
+        # Document notes of the record before the generation: the generated one is the newest note not in this set (M11)
+        $queryExistingNotes = New-XrmQueryExpression -LogicalName 'annotation' -Columns 'annotationid';
+        $queryExistingNotes | Add-XrmQueryCondition -Field 'objectid' -Condition Equal -Values $RecordReference.Id | Out-Null;
+        $queryExistingNotes | Add-XrmQueryCondition -Field 'isdocument' -Condition Equal -Values $true | Out-Null;
+        $existingNoteIds = Get-XrmRecordIds -XrmClient $XrmClient -Query $queryExistingNotes;
+
         $request = New-XrmRequest -Name 'SetWordTemplate';
         $request | Add-XrmRequestParameter -Name 'Target' -Value $RecordReference | Out-Null;
         $request | Add-XrmRequestParameter -Name 'SelectedTemplate' -Value $TemplateReference | Out-Null;
-        $XrmClient | Invoke-XrmRequest -Request $request | Out-Null;
+        $response = $XrmClient | Invoke-XrmRequest -Request $request;
+        if (-not $response) {
+            # Skipped by -WhatIf: no document generated, no file written
+            if ($WhatIfPreference) {
+                return;
+            }
+            throw "The Word document could not be generated for record '$($RecordReference.LogicalName):$($RecordReference.Id)' (SetWordTemplate failed, see the previous error).";
+        }
 
-        $queryAnnotation = New-XrmQueryExpression -LogicalName 'annotation' -TopCount 1 -Columns 'documentbody', 'filename';
+        $queryAnnotation = New-XrmQueryExpression -LogicalName 'annotation' -TopCount 10 -Columns 'documentbody', 'filename';
         $queryAnnotation | Add-XrmQueryCondition -Field 'objectid' -Condition Equal -Values $RecordReference.Id | Out-Null;
         $queryAnnotation | Add-XrmQueryCondition -Field 'isdocument' -Condition Equal -Values $true | Out-Null;
         $queryAnnotation | Add-XrmQueryOrder -Field 'createdon' -OrderType Descending | Out-Null;
-        $annotation = ($XrmClient | Get-XrmMultipleRecords -Query $queryAnnotation | Select-Object -First 1);
+        $annotation = $XrmClient | Get-XrmMultipleRecords -Query $queryAnnotation | Where-Object { -not $existingNoteIds.Contains($_.Id) } | Select-Object -First 1;
 
         if ($null -eq $annotation -or [string]::IsNullOrWhiteSpace($annotation.documentbody)) {
             throw "No generated Word document was found for record '$($RecordReference.LogicalName):$($RecordReference.Id)'.";

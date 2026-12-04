@@ -172,7 +172,10 @@ Assert-Test "Local option set sync updates labels and removes missing values" {
 # ============================================================
 Write-Section "Update-XrmOptionSetColors";
 
-$Global:XrmClient | Update-XrmOptionSetColors -EntityLogicalName $tableName -AttributeLogicalName $localChoiceLogicalName -Colors @{ 100000002 = "#123456" };
+$colorResponses = @($Global:XrmClient | Update-XrmOptionSetColors -EntityLogicalName $tableName -AttributeLogicalName $localChoiceLogicalName -Colors @{ 100000002 = "#123456" });
+Assert-Test "Update-XrmOptionSetColors - one UpdateOptionValue response per option (B42)" {
+    $colorResponses.Count -eq 1 -and $colorResponses[0] -is [Microsoft.Xrm.Sdk.OrganizationResponse] -and $colorResponses[0].ResponseName -eq "UpdateOptionValue";
+};
 $colorCheck = $Global:XrmClient | Get-XrmColumn -EntityLogicalName $tableName -LogicalName $localChoiceLogicalName -MetadataType ([Microsoft.Xrm.Sdk.Metadata.PicklistAttributeMetadata]) -IfExists;
 $colorOption = $colorCheck.OptionSet.Options | Where-Object { $_.Value -eq 100000002 };
 $labelOption = $colorCheck.OptionSet.Options | Where-Object { $_.Value -eq 100000001 };

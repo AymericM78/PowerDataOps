@@ -66,8 +66,9 @@ function Upsert-XrmAssembly {
         # Relative to the PowerShell location, not to the folder of the process (M25)
         if ($AssemblyPath) { $AssemblyPath = Resolve-XrmPathInternal -Path $AssemblyPath; }
         
-        $assemblyFile = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($AssemblyPath));
-        $assemblyProperties = $assemblyFile.GetName().FullName.Split(",=".ToCharArray(), [StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { $_.Trim() };
+        # Name, version, culture and token read from the file without loading the assembly into the session (B24)
+        $assemblyName = [System.Reflection.AssemblyName]::GetAssemblyName($AssemblyPath);
+        $assemblyProperties = $assemblyName.FullName.Split(",=".ToCharArray(), [StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { $_.Trim() };
         $assemblyShortName = $assemblyProperties[0];
         $assemblyContent = Get-XrmBase64 -FilePath $AssemblyPath;
 
@@ -99,8 +100,10 @@ function Upsert-XrmAssembly {
             $XrmClient | Update-XrmRecord -Record $assemblyRecord;
         }
         if ($PSBoundParameters.SolutionUniqueName) {
-            Add-XrmSolutionComponent -XrmClient $XrmClient -ComponentId $assemblyRecord.Id -ComponentType 91 -SolutionUniqueName $SolutionUniqueName;
+            $componentType = Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "pluginassembly";
+            Add-XrmSolutionComponent -XrmClient $XrmClient -ComponentId $assemblyRecord.Id -ComponentType $componentType -SolutionUniqueName $SolutionUniqueName | Out-Null;
         }
+        $assemblyRecord.ToEntityReference();
     }
     end {
         $StopWatch.Stop();

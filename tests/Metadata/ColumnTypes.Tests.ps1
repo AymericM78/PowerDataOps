@@ -209,6 +209,36 @@ Assert-Test "Lookup metadata is rejected by Add-XrmColumn with guidance" {
     $lookupCreateBlocked;
 };
 
+Write-Section "Update-XrmRecordFileUpload returns the commit response (B42)";
+if ($createdColumns.Contains($fileAttribute.LogicalName)) {
+    $fileRecord = New-XrmEntity -LogicalName $tableName -Attributes @{ "${prefix}_name" = "file upload" };
+    $fileRecord.Id = $Global:XrmClient | Add-XrmRecord -Record $fileRecord;
+    $uploadPath = Join-Path ([System.IO.Path]::GetTempPath()) "pdo-upload-$suffix.txt";
+    Set-Content -Path $uploadPath -Value "PowerDataOps upload test" -NoNewline;
+    try {
+        $uploadResponse = $Global:XrmClient | Update-XrmRecordFileUpload -Record $fileRecord -FileAttributeLogicalName $fileAttribute.LogicalName -FilePath $uploadPath;
+        $storedFile = $Global:XrmClient | Get-XrmRecord -LogicalName $tableName -Id $fileRecord.Id -Columns $fileAttribute.LogicalName;
+        $storedFileId = $storedFile | Get-XrmRowValue -Name $fileAttribute.LogicalName;
+        Assert-Test "Commit response with the FileId stored in the column ($($uploadResponse.FileId) / $storedFileId)" {
+            $uploadResponse -is [Microsoft.Xrm.Sdk.OrganizationResponse] -and $uploadResponse.ResponseName -eq "CommitFileBlocksUpload" -and
+            $uploadResponse.FileId -ne [Guid]::Empty -and "$storedFileId" -eq "$($uploadResponse.FileId)"
+        };
+        Assert-Test "FileSizeInBytes of the commit response matches the file" { $uploadResponse.FileSizeInBytes -eq (Get-Item $uploadPath).Length };
+        $lockedFile = [System.IO.File]::Open($uploadPath, 'Open', 'ReadWrite', 'None');
+        $lockedFile.Close();
+        Assert-Test "File no longer opened by the upload" { $true };
+    }
+    catch {
+        Assert-Test "Update-XrmRecordFileUpload ran without error ($($_.Exception.Message))" { $false };
+    }
+    finally {
+        Remove-Item -Path $uploadPath -Force -ErrorAction SilentlyContinue;
+    }
+}
+else {
+    Write-Host "  [SKIP] No file column on the test table: upload not checked" -ForegroundColor Yellow;
+}
+
 Write-Section "Cleanup";
 
 for ($index = $createdColumns.Count - 1; $index -ge 0; $index--) {

@@ -17,7 +17,7 @@ DefaultExportPath|String|5|false|[System.IO.Path]::GetTempPath()|Folder path whe
 TimeoutInMinutes|Int32|6|false|10|Maximum wait for the export system job of each solution, in minutes. (Default: 10)
 
 ## Outputs
-System.String. Lines written by SolutionPackager for each unpacked solution; progress is written to the host and to the log.
+System.String. Folder where each solution was unpacked, one per solution; progress and the SolutionPackager lines are written to the host and to the log.
 
 ## Usage
 

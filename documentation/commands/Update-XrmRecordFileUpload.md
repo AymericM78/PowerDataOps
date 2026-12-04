@@ -17,7 +17,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-System.Void.
+Microsoft.Xrm.Sdk.OrganizationResponse. The CommitFileBlocksUpload response: FileId and FileSizeInBytes of the stored file.
 
 ## Usage
 

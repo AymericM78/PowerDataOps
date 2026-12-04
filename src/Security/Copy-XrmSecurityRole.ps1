@@ -81,6 +81,10 @@ function Copy-XrmSecurityRole {
             $newRoleParams["Description"] = $Description;
         }
         $newRoleRef = Add-XrmSecurityRole @newRoleParams;
+        # Skipped by -WhatIf, or failed (the error is already written)
+        if (-not $newRoleRef) {
+            return;
+        }
 
         # Step 3: Copy privileges to the new role
         Set-XrmSecurityRolePrivileges -XrmClient $XrmClient -RoleReference $newRoleRef -Privileges $sourcePrivileges | Out-Null;

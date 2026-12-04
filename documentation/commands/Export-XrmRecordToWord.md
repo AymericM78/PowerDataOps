@@ -14,6 +14,8 @@ TemplateReference|EntityReference|named|true||EntityReference of the Dataverse d
 TemplateName|String|named|true||Name of the Dataverse document template.
 AssociatedEntityLogicalName|String|named|false||Optional logical name of the entity associated with the document template. Defaults to the record logical name in the name-based parameter set.
 OutputPath|String|named|true||Full path where the generated Word document will be written.
+WhatIf|SwitchParameter|named|false||
+Confirm|SwitchParameter|named|false||
 
 ## Outputs
 System.String. The full path of the exported Word document.
@@ -21,9 +23,9 @@ System.String. The full path of the exported Word document.
 ## Usage
 
 ```Powershell 
-Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateReference <EntityReference> -OutputPath <String> [<CommonParameters>]
+Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateReference <EntityReference> -OutputPath <String> [-WhatIf] [-Confirm] [<CommonParameters>]
 
-Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateName <String> [-AssociatedEntityLogicalName <String>] -OutputPath <String> [<CommonParameters>]
+Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateName <String> [-AssociatedEntityLogicalName <String>] -OutputPath <String> [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
 
 ## Examples

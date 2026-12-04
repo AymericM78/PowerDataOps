@@ -17,7 +17,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-System.Void. The theme is updated.
+Microsoft.Xrm.Sdk.EntityReference. Reference of the updated theme.
 
 ## Usage
 

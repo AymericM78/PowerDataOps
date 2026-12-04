@@ -289,8 +289,9 @@ $existingAnnotationIds = @($Global:XrmClient | Get-XrmMultipleRecords -Query $an
 $wordFilePath = Join-Path $env:TEMP "$(Get-TestName -Prefix 'RecordWord').docx";
 $outputPath = Export-XrmRecordToWord -XrmClient $Global:XrmClient -RecordReference $record.Reference -TemplateReference $template.Reference -OutputPath $wordFilePath;
 
-Assert-Test "Export-XrmRecordToWord returns the output path" {
-    $outputPath -eq $wordFilePath;
+# The returned path is resolved (2.0.0.77, M25): a short 8.3 name of $env:TEMP comes back in its long form
+Assert-Test "Export-XrmRecordToWord returns the output path ($outputPath)" {
+    $outputPath -is [string] -and (Test-Path $outputPath) -and (Get-Item -LiteralPath $outputPath).FullName -eq (Get-Item -LiteralPath $wordFilePath).FullName;
 };
 Assert-Test "Export-XrmRecordToWord creates a non-empty document" {
     (Test-Path $wordFilePath) -and ([System.IO.FileInfo]::new($wordFilePath).Length -gt 0);

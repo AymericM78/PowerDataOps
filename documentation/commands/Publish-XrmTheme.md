@@ -15,7 +15,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-System.Void. The PublishTheme response is not returned.
+Microsoft.Xrm.Sdk.OrganizationResponse. The PublishTheme response.
 
 ## Usage
 

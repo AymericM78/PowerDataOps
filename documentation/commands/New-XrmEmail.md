@@ -17,6 +17,8 @@ Subject|String|6|true||Email subject.
 Body|String|7|false||Email body (HTML or plain text).
 RegardingObjectReference|EntityReference|8|false||Entity reference of the regarding object. Optional.
 DirectionCode|Boolean|9|false|True|True = outgoing, False = incoming. Default: true (outgoing).
+WhatIf|SwitchParameter|named|false||
+Confirm|SwitchParameter|named|false||
 
 ## Outputs
 Microsoft.Xrm.Sdk.EntityReference. Reference to the created email record.
@@ -24,7 +26,7 @@ Microsoft.Xrm.Sdk.EntityReference. Reference to the created email record.
 ## Usage
 
 ```Powershell 
-New-XrmEmail [[-XrmClient] <ServiceClient>] [-From] <Entity[]> [-To] <Entity[]> [[-Cc] <Entity[]>] [[-Bcc] <Entity[]>] [-Subject] <String> [[-Body] <String>] [[-RegardingObjectReference] <EntityReference>] [[-DirectionCode] <Boolean>] [<CommonParameters>]
+New-XrmEmail [[-XrmClient] <ServiceClient>] [-From] <Entity[]> [-To] <Entity[]> [[-Cc] <Entity[]>] [[-Bcc] <Entity[]>] [-Subject] <String> [[-Body] <String>] [[-RegardingObjectReference] <EntityReference>] [[-DirectionCode] <Boolean>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
 
 ## Examples

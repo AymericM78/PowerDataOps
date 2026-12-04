@@ -31,9 +31,20 @@ if (-not $assemblyPath) {
     Write-TestSummary;
     return;
 }
-$Global:XrmClient | Upsert-XrmAssembly -AssemblyPath $assemblyPath;
+$assemblyWhatIf = $Global:XrmClient | Upsert-XrmAssembly -AssemblyPath $assemblyPath -WhatIf -ErrorVariable assemblyWhatIfErrors;
+Assert-Test "Upsert-XrmAssembly -WhatIf: nothing returned, no error, assembly not loaded in the session (B24)" {
+    $null -eq $assemblyWhatIf -and $assemblyWhatIfErrors.Count -eq 0 -and
+    -not ([AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { $_.GetName().Name -eq $assemblyName })
+};
+$assemblyReference = $Global:XrmClient | Upsert-XrmAssembly -AssemblyPath $assemblyPath;
 $assembly = $Global:XrmClient | Get-XrmRecord -LogicalName "pluginassembly" -AttributeName "name" -Value $assemblyName -Columns "name";
 Assert-Test "Assembly registered" { $null -ne $assembly };
+Assert-Test "Upsert-XrmAssembly returns the reference of the assembly, only it (B24)" {
+    $assemblyReference -is [Microsoft.Xrm.Sdk.EntityReference] -and $assemblyReference.Id -eq $assembly.Id -and $assemblyReference.LogicalName -eq "pluginassembly"
+};
+$assemblyUpdateReference = $Global:XrmClient | Upsert-XrmAssembly -AssemblyPath $assemblyPath;
+Assert-Test "Upsert-XrmAssembly on an existing assembly returns its reference" { $assemblyUpdateReference -is [Microsoft.Xrm.Sdk.EntityReference] -and $assemblyUpdateReference.Id -eq $assembly.Id };
+Assert-Test "Assembly still not loaded in the session after two upserts (B24)" { -not ([AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { $_.GetName().Name -eq $assemblyName }) };
 
 $typeId = $Global:XrmClient | Add-XrmRecord -Record (New-XrmEntity -LogicalName "plugintype" -Attributes @{
         typename = "PdoTest.NoOpPlugin"; name = "PdoTest.NoOpPlugin"; friendlyname = "NoOpPlugin"; pluginassemblyid = $assembly.Reference
