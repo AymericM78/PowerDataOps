@@ -6,6 +6,7 @@
     Pack or unpack given solution file with Solution Packager.
     The telemetry of Solution Packager is turned off (PP_TOOLS_TELEMETRY_OPTOUT) unless the session already sets PP_TOOLS_TELEMETRY_OPTOUT.
     The configuration files shipped with Solution Packager do not write telemetry logs in the module folder, which is read-only when the module is installed for all users.
+    A failure of Solution Packager (exit code other than 0) raises an error with its output, so that a build stops there.
 
     .PARAMETER SolutionFilePath
     Full path to solution file (.zip).
@@ -32,7 +33,7 @@
     Indicates the level of logging information to output. (Default: Error)
 
     .PARAMETER LogFilePath
-    Full path to log file. If the file already exists, new logging information is appended to the file.
+    Full path to log file, for Extract and Pack. If the file already exists, new logging information is appended to the file.
 
     .OUTPUTS
     String[]. Console output of SolutionPackager, one line per string.
@@ -104,16 +105,22 @@ function Invoke-XrmSolutionPackager {
             }
             $solutionPackagerOuput = "";
             if ($Action -eq "Extract") {
-                $solutionPackagerOuput = & "$SolutionPackagerExeFilePath" /action:$Action /zipfile:"$SolutionFilePath" /folder:"$FolderPath" /clobber /allowWrite:Yes /allowDelete:Yes /errorlevel:$ErrorLevel /nologo;
+                $solutionPackagerOuput = & "$SolutionPackagerExeFilePath" /action:$Action /zipfile:"$SolutionFilePath" /folder:"$FolderPath" /clobber /allowWrite:Yes /allowDelete:Yes /errorlevel:$ErrorLevel /log:$LogFilePath /nologo;
             }
             elseif ($Action -eq "Pack") {
                 $solutionPackagerOuput = & "$SolutionPackagerExeFilePath" /action:$Action /zipfile:"$SolutionFilePath" /folder:"$FolderPath" /packagetype:$PackageType /errorlevel:$ErrorLevel /log:$LogFilePath /nologo;
             }
+            $exitCode = $LASTEXITCODE;
         }
         finally {
             if (-not $telemetryOptOutSet) {
                 $env:PP_TOOLS_TELEMETRY_OPTOUT = $null;
             }
+        }
+        # A failed extract or pack must stop the build that called it (M23)
+        if ($exitCode -ne 0) {
+            $details = (@($solutionPackagerOuput) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Select-Object -Last 20) -join [System.Environment]::NewLine;
+            throw "SolutionPackager $Action of '$SolutionFilePath' failed (exit code $exitCode, log '$LogFilePath'):$([System.Environment]::NewLine)$details";
         }
         $solutionPackagerOuput;
     }

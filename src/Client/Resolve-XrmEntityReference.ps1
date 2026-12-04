@@ -5,7 +5,7 @@
     .DESCRIPTION
     Find the one row of LogicalName whose columns match Attributes (AND) and return its EntityReference, e.g. to fill a lookup during a data import.
     No match raises an error (or returns $null with IfExists); several matches always raise an error.
-    With Cache, the resolutions (misses included) are stored in the caller's hashtable and reused: pass the same hashtable to every call of an import.
+    With Cache, the resolutions (misses included) are stored in the caller's hashtable and reused: pass the same hashtable to every call of an import. A failed query (throttling, unknown column) raises an error and is not stored.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -88,7 +88,13 @@ function Resolve-XrmEntityReference {
             $reference = $Cache[$cacheKey];
         }
         else {
-            $row = $XrmClient | Get-XrmRecord -LogicalName $LogicalName -Attributes $Attributes -Unique -AsEntity;
+            try {
+                $row = $XrmClient | Get-XrmRecord -LogicalName $LogicalName -Attributes $Attributes -Unique -AsEntity -ErrorAction Stop;
+            }
+            catch {
+                # Not cached: a failed query (throttling, wrong column) is not "no match" for the rows that follow (M17)
+                throw [System.InvalidOperationException]::new("Cannot resolve '$LogicalName' from $($criteria.Replace('|', ', ')): $($_.Exception.Message)", $_.Exception);
+            }
             if ($row) {
                 $reference = New-XrmEntityReference -LogicalName $LogicalName -Id $row.Id;
             }

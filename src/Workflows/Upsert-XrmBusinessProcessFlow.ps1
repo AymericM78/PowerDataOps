@@ -5,7 +5,7 @@
     .DESCRIPTION
     Upsert a workflow record (category=4, BPF) by its workflow Id. When the record already exists in Dataverse,
     the cmdlet updates xaml/name/processorder/... via Update-XrmRecord. Otherwise it creates a new workflow
-    using the provided Id (Add-XrmRecord).
+    using the provided Id (Add-XrmRecord). A failed create or update raises an error: the labels, the solution and the activation are left untouched.
 
     Localized names are persisted via the SetLocLabels message (workflow.name) when bilingual labels are
     supplied via -Labels.
@@ -236,21 +236,25 @@ function Upsert-XrmBusinessProcessFlow {
         # We don't use the Upsert SDK message here because activation (Set-XrmRecordState) of a
         # newly created BPF must come AFTER the row exists, and pulling the existing flag lets us
         # keep the Add/Update distinction symmetric with the rest of the Workflows folder.
-        $existing = $null;
+        # Only "not found" means a new process: any other error (throttling) stops here instead of trying a create (M34)
+        $existing = Get-XrmRecord -XrmClient $XrmClient -LogicalName "workflow" -Id $Id -Columns "workflowid" -IfExists -ErrorAction Stop;
+
+        # A failed write stops here: the solution, the labels and the activation are not touched (M34)
+        $record = New-XrmEntity -LogicalName "workflow" -Id $Id -Attributes $attributes;
         try {
-            $existing = Get-XrmRecord -XrmClient $XrmClient -LogicalName "workflow" -Value $Id -Columns "workflowid", "statecode";
+            if ($null -ne $existing) {
+                Update-XrmRecord -XrmClient $XrmClient -Record $record -ErrorAction Stop | Out-Null;
+            }
+            else {
+                $createdId = Add-XrmRecord -XrmClient $XrmClient -Record $record -ErrorAction Stop;
+                # Skipped by -WhatIf
+                if (-not $createdId) {
+                    return;
+                }
+            }
         }
         catch {
-            $existing = $null;
-        }
-
-        if ($null -ne $existing) {
-            $record = New-XrmEntity -LogicalName "workflow" -Id $Id -Attributes $attributes;
-            Update-XrmRecord -XrmClient $XrmClient -Record $record | Out-Null;
-        }
-        else {
-            $record = New-XrmEntity -LogicalName "workflow" -Id $Id -Attributes $attributes;
-            Add-XrmRecord -XrmClient $XrmClient -Record $record | Out-Null;
+            throw [System.InvalidOperationException]::new("Cannot $(if ($null -ne $existing) { 'update' } else { 'create' }) business process flow '$UniqueName' ($Id): $($_.Exception.Message)", $_.Exception);
         }
 
         $workflowReference = New-XrmEntityReference -LogicalName "workflow" -Id $Id;

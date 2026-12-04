@@ -3,6 +3,8 @@
 ## Description
 
 **Copy Solution Components.** : Add all components from source solution to target one.
+A table keeps its behavior: with all its subcomponents (rootcomponentbehavior 0) or without them (1 and 2: added without subcomponents). Root components are added before their subcomponents.
+A component that fails is reported and does not stop the others; one error then lists the failed components (TargetObject: ComponentId, ComponentType, Message per component).
 
 ## Inputs
 

@@ -4,7 +4,7 @@
 
 **Create or update a Business Process Flow (BPF) definition in Microsoft Dataverse.** : Upsert a workflow record (category=4, BPF) by its workflow Id. When the record already exists in Dataverse,
 the cmdlet updates xaml/name/processorder/... via Update-XrmRecord. Otherwise it creates a new workflow
-using the provided Id (Add-XrmRecord).
+using the provided Id (Add-XrmRecord). A failed create or update raises an error: the labels, the solution and the activation are left untouched.
 
 Localized names are persisted via the SetLocLabels message (workflow.name) when bilingual labels are
 supplied via -Labels.

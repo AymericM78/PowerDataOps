@@ -77,6 +77,27 @@ Assert-Test "File without the prefix: Skipped with -PassThru" {
     $null -ne $skippedResult -and $skippedResult.Skipped -eq $true -and $null -eq $skippedResult.Id;
 };
 
+Write-Section "Upsert-XrmWebResource: name from a folder named as the prefix (H18)";
+# Export-XrmWebResource writes pdw_/scripts/pdw_app.js as pdw_\scripts\pdw_app.js: the name must keep the folders
+$prefixedPath = Join-Path $scriptFolder "$($prefix)_named$randomSuffix.js";
+Set-Content -Path $prefixedPath -Value "// prefixed file name" -NoNewline;
+$prefixedResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $prefixedPath -SolutionUniqueName $solutionUniqueName -PassThru;
+Assert-Test "File name starting with the prefix, under the prefix folder: $($prefixedResult.Name)" { $prefixedResult.Name -eq "$($prefix)_/scripts/$($prefix)_named$randomSuffix.js" -and $prefixedResult.Changed };
+$namedResult = $Global:XrmClient | Upsert-XrmWebResource -FilePath $otherPath -SolutionUniqueName $solutionUniqueName -Name "$($prefix)_/explicit/named$randomSuffix.js" -PassThru;
+Assert-Test "-Name overrides the name taken from the path: $($namedResult.Name)" { $namedResult.Name -eq "$($prefix)_/explicit/named$randomSuffix.js" -and $namedResult.Changed };
+
+# A webresource created before 2.0.0.80 from this layout was named after the file alone: it is updated, not duplicated
+$legacyFileName = "$($prefix)_legacy$randomSuffix.js";
+$legacyPath = Join-Path $scriptFolder $legacyFileName;
+Set-Content -Path $legacyPath -Value "// legacy v1" -NoNewline;
+$legacyCreated = $Global:XrmClient | Upsert-XrmWebResource -FilePath $legacyPath -SolutionUniqueName $solutionUniqueName -Name $legacyFileName -PassThru;
+Set-Content -Path $legacyPath -Value "// legacy v2" -NoNewline;
+$legacyUpdated = $Global:XrmClient | Upsert-XrmWebResource -FilePath $legacyPath -SolutionUniqueName $solutionUniqueName -PassThru;
+$legacyDuplicate = $Global:XrmClient | Get-XrmRecord -LogicalName "webresource" -AttributeName "name" -Value "$($prefix)_/scripts/$legacyFileName" -Columns "name";
+Assert-Test "Existing webresource named after the file alone: updated, not duplicated ($($legacyUpdated.Name))" {
+    $legacyUpdated.Id -eq $legacyCreated.Id -and $legacyUpdated.Name -eq $legacyFileName -and $legacyUpdated.Changed -and $null -eq $legacyDuplicate;
+};
+
 Write-Section "Sync-XrmWebResources";
 
 $secondPath = Join-Path $scriptFolder "second$randomSuffix.js";
@@ -93,9 +114,22 @@ Assert-Test "Folder synchronized and published without error" { $null -eq $syncE
 $secondRecord = $Global:XrmClient | Get-XrmRecord -LogicalName "webresource" -AttributeName "name" -Value "$($prefix)_/scripts/second$randomSuffix.js" -Columns "name";
 Assert-Test "New file created by the synchronization" { $null -ne $secondRecord };
 
+Write-Section "Sync-XrmWebResources: a failing file (M24)";
+# A space is refused in a webresource name: this file fails, the next one is still created and published
+$badPath = Join-Path $scriptFolder "bad name$randomSuffix.js";
+Set-Content -Path $badPath -Value "// bad name" -NoNewline;
+$thirdPath = Join-Path $scriptFolder "third$randomSuffix.js";
+Set-Content -Path $thirdPath -Value "// third" -NoNewline;
+$Global:XrmClient | Sync-XrmWebResources -FolderPath $folder -SolutionUniqueName $solutionUniqueName -SynchronizationMode Full -ErrorVariable syncErrors -ErrorAction SilentlyContinue | Out-Null;
+$failedFiles = @($syncErrors | Where-Object { $_.TargetObject } | ForEach-Object { $_.TargetObject });
+Assert-Test "One error at the end, naming the failed file ($($syncErrors.Count) error, $($failedFiles.Count) file)" { $failedFiles.Count -eq 1 -and (Get-Item -LiteralPath $failedFiles[0].FilePath).FullName -eq (Get-Item -LiteralPath $badPath).FullName };
+$thirdRecord = $Global:XrmClient | Get-XrmRecord -LogicalName "webresource" -AttributeName "name" -Value "$($prefix)_/scripts/third$randomSuffix.js" -Columns "content";
+Assert-Test "The file after the failing one is created and published" { $null -ne $thirdRecord -and $thirdRecord.content -ceq (Get-XrmBase64 -FilePath $thirdPath) };
+
 Write-Section "Cleanup";
 
-foreach ($id in @($webResourceId, $secondRecord.Id)) {
+$extraRecords = @("$($prefix)_/scripts/$($prefix)_named$randomSuffix.js", "$($prefix)_/explicit/named$randomSuffix.js", "$($prefix)_legacy$randomSuffix.js") | ForEach-Object { $Global:XrmClient | Get-XrmRecord -LogicalName "webresource" -AttributeName "name" -Value $_ -Columns "name" };
+foreach ($id in @($webResourceId, $secondRecord.Id, $thirdRecord.Id) + @($extraRecords | ForEach-Object { $_.Id })) {
     if ($id) {
         try { $Global:XrmClient | Remove-XrmRecord -LogicalName "webresource" -Id $id; } catch { }
     }

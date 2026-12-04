@@ -3,6 +3,7 @@
 ## Description
 
 **Create or update a view in Microsoft Dataverse.** : Upsert a savedquery record (system view) by Id using the Upsert SDK message. If the record exists it is updated; otherwise it is created with the provided Id. Delegates to Upsert-XrmRecord.
+When the upsert fails (the error is written) or is skipped by -WhatIf, nothing else is done and nothing is returned: the other default views keep their flag.
 
 ## Inputs
 

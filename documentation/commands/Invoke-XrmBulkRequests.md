@@ -3,7 +3,7 @@
 ## Description
 
 **Split and Execute Multiple Organization Requests.** : Send requests to Microsoft Dataverse for bulk execution, in ExecuteMultiple batches of BatchSize requests.
-Without ContinueOnError, the first fault stops the processing and raises an error that names the faulted request (global index and request name); the requests before it were executed.
+Without ContinueOnError, the first fault stops the processing and raises an error that names the faulted request (global index and request name); the requests before it were executed. The error's TargetObject holds Index, Count, RequestName, Message and, with ReturnResponses, Responses: the responses of the requests executed before the fault, in request order.
 With ContinueOnError, every request is processed. The faults are reported at the end in one non-terminating error whose TargetObject holds one object per fault: Index (0-based, global to the Requests array), Count (1, or the batch size when a whole batch was refused), RequestName and Message. Capture them with -ErrorVariable.
 
 ## Inputs

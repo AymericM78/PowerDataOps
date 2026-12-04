@@ -125,7 +125,34 @@ Assert-Test "Refused addition raises an error naming the solution" {
     $addErrorMessage -like "*pdomissing$randomSuffix*";
 };
 
+Write-Section "Copy-XrmSolutionComponents keeps the table behavior (M22)";
+
+# account is in the source without its subcomponents (default of a table); letter is added with them
+$letterMetadataId = (Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName "letter" -Filter Entity).MetadataId;
+$Global:XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $solutionUniqueName -ComponentId $letterMetadataId -ComponentType 1 -DoNotIncludeSubcomponents $false | Out-Null;
+$copyTargetName = "pdocopytarget$randomSuffix";
+$copyTargetRef = $Global:XrmClient | Add-XrmSolution -UniqueName $copyTargetName -DisplayName "PDO Copy target $randomSuffix" -PublisherReference $publisherRef -Version "1.0.0.0" -Description "Integration test solution";
+function Get-RootBehaviorInSolution([Guid]$SolutionId, [Guid]$ObjectId) {
+    $behaviorQuery = New-XrmQueryExpression -LogicalName "solutioncomponent" -Columns "rootcomponentbehavior" |
+        Add-XrmQueryCondition -Field "solutionid" -Condition Equal -Values $SolutionId |
+        Add-XrmQueryCondition -Field "objectid" -Condition Equal -Values $ObjectId;
+    $behaviorRows = Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $behaviorQuery -AsEntity -AsArray;
+    if ($behaviorRows.Count -eq 0) { return $null; }
+    return $behaviorRows[0] | Get-XrmRowValue -Name "rootcomponentbehavior" -Raw;
+}
+$copyOutput = @(Copy-XrmSolutionComponents -XrmClient $Global:XrmClient -SourceSolutionUniqueName $solutionUniqueName -TargetSolutionUniqueName $copyTargetName -ErrorVariable copyErrors);
+Assert-Test "Copied without error, nothing returned ($($copyErrors.Count) error, $($copyOutput.Count) output)" { $copyErrors.Count -eq 0 -and $copyOutput.Count -eq 0 };
+$sourceAccountBehavior = Get-RootBehaviorInSolution -SolutionId $solutionRef.Id -ObjectId $accountMetadataId;
+$targetAccountBehavior = Get-RootBehaviorInSolution -SolutionId $copyTargetRef.Id -ObjectId $accountMetadataId;
+$targetLetterBehavior = Get-RootBehaviorInSolution -SolutionId $copyTargetRef.Id -ObjectId $letterMetadataId;
+Assert-Test "Table without subcomponents copied as such (source $sourceAccountBehavior, target $targetAccountBehavior)" { $null -ne $targetAccountBehavior -and $targetAccountBehavior -eq $sourceAccountBehavior };
+Assert-Test "Table with all its subcomponents copied with them (target $targetLetterBehavior, was copied without)" { $targetLetterBehavior -eq 0 };
+Assert-Test "Web resources copied too" { @($webResources | Where-Object { Test-XrmSolutionComponent -XrmClient $Global:XrmClient -SolutionUniqueName $copyTargetName -ComponentId $_.Id -ComponentType 61 }).Count -eq $webResources.Count };
+
 Write-Section "Cleanup";
+
+try { $Global:XrmClient | Remove-XrmRecord -LogicalName "solution" -Id $copyTargetRef.Id; } catch { Write-Host "  Cleanup of the copy target: $($_.Exception.Message)" -ForegroundColor Yellow; }
+try { $Global:XrmClient | Remove-XrmSolutionComponent -SolutionUniqueName $solutionUniqueName -ComponentId $letterMetadataId -ComponentType 1; } catch { }
 
 foreach ($webResource in $webResources) {
     try {

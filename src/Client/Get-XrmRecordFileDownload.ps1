@@ -67,6 +67,10 @@ function Get-XrmRecordFileDownload {
         $initRequest | Add-XrmRequestParameter -Name "FileAttributeName" -Value $FileAttributeName | Out-Null;
 
         $initResponse = $XrmClient | Invoke-XrmRequest -Request $initRequest;
+        # Failed (the error is already written): no file to write
+        if (-not $initResponse) {
+            return;
+        }
         $fileContinuationToken = $initResponse.Results["FileContinuationToken"];
         $fileName = $initResponse.Results["FileName"];
         $fileSizeInBytes = $initResponse.Results["FileSizeInBytes"];
@@ -78,8 +82,9 @@ function Get-XrmRecordFileDownload {
         # Download blocks
         $fileStream = [System.IO.File]::Create($OutputPath);
         try {
-            $offset = 0;
-            $blockSize = 4 * 1024 * 1024; # 4 MB blocks
+            # DownloadBlockRequest.Offset and BlockLength are Int64: an Int32 value does not match the message (M19)
+            [long]$offset = 0;
+            [long]$blockSize = 4 * 1024 * 1024; # 4 MB blocks
 
             while ($offset -lt $fileSizeInBytes) {
                 $downloadRequest = New-XrmRequest -Name "DownloadBlock";
@@ -88,11 +93,20 @@ function Get-XrmRecordFileDownload {
                 $downloadRequest | Add-XrmRequestParameter -Name "Offset" -Value $offset | Out-Null;
 
                 $downloadResponse = $XrmClient | Invoke-XrmRequest -Request $downloadRequest;
-                $data = $downloadResponse.Results["Data"];
+                $data = if ($downloadResponse) { [byte[]]$downloadResponse.Results["Data"] } else { $null };
+                if (-not $data -or $data.Length -eq 0) {
+                    throw "Download of '$FileAttributeName' stopped at byte $offset of $($fileSizeInBytes): no data returned.";
+                }
 
                 $fileStream.Write($data, 0, $data.Length);
                 $offset += $data.Length;
             }
+        }
+        catch {
+            # No partial file left behind
+            $fileStream.Dispose();
+            Remove-Item -LiteralPath $OutputPath -Force -WhatIf:$false -ErrorAction SilentlyContinue;
+            throw;
         }
         finally {
             $fileStream.Close();

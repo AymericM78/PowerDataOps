@@ -205,6 +205,13 @@ $accountIds.Remove($account3.Id) | Out-Null;
 $second = Resolve-XrmEntityReference -XrmClient $Global:XrmClient -LogicalName "account" -Attributes @{ name = "$PREFIX-3".ToUpperInvariant() } -Cache $cache;
 Assert-Test "-Cache: second resolution served from the caller's cache (case-insensitive key)" { $cache.Count -eq 1 -and $second.Id -eq $first.Id };
 
+# M17: a failed query (here an unknown column) is an error, even with -IfExists, and is not cached as "no match"
+$failedCache = @{};
+$failedResolveError = $null;
+try { Resolve-XrmEntityReference -XrmClient $Global:XrmClient -LogicalName "account" -Attributes @{ pdo_doesnotexist = "x" } -Cache $failedCache -IfExists | Out-Null; } catch { $failedResolveError = $_.Exception.Message; }
+Assert-Test "Failed query: error raised even with -IfExists (M17: $failedResolveError)" { $failedResolveError -like "Cannot resolve 'account'*" };
+Assert-Test "Failed query: nothing cached (M17)" { $failedCache.Count -eq 0 };
+
 # ============================================================
 # L08 Get-XrmRecordCount / Get-XrmTotalRecordCount
 # ============================================================
@@ -277,6 +284,21 @@ $otherError = $null;
 $reached = $false;
 try { $Global:XrmClient | Remove-XrmRecord -LogicalName "organization" -Id ([Guid]::NewGuid()) -IfExists; $reached = $true; } catch { $otherError = $_.Exception.Message; }
 Assert-Test "-IfExists: another error is raised ($otherError)" { $null -ne $otherError -and -not $reached };
+
+# M16: a wrong table name is not a missing row (fault code 0x80041102, not ObjectDoesNotExist 0x80040217)
+$typoRemoveError = $null;
+try { $Global:XrmClient | Remove-XrmRecord -LogicalName "acount" -Id ([Guid]::NewGuid()) -IfExists -ErrorAction Stop; } catch { $typoRemoveError = $_.Exception.Message; }
+Assert-Test "Remove-XrmRecord -IfExists: a table name typo is raised (M16)" { $typoRemoveError -like "*acount*" };
+$typoGetError = $null;
+try { $Global:XrmClient | Get-XrmRecord -LogicalName "acount" -Id ([Guid]::NewGuid()) -IfExists -ErrorAction Stop | Out-Null; } catch { $typoGetError = $_.Exception.Message; }
+Assert-Test "Get-XrmRecord -IfExists: a table name typo is raised (M16)" { $typoGetError -like "*acount*" };
+$moduleForNotFound = Get-Module PowerDataOps;
+Assert-Test "Test-XrmNotFoundError: missing table metadata (RetrieveEntity) is still 'not found'" {
+    $null -eq (Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName "acount" -IfExists);
+};
+Assert-Test "Test-XrmNotFoundError: no fault, 'MetadataCache' wording is not 'not found' (M16)" {
+    -not (& $moduleForNotFound { Test-XrmNotFoundError -ErrorRecord ([System.Management.Automation.ErrorRecord]::new([System.Exception]::new("The entity with a name = 'acount' was not found in the MetadataCache."), "x", "NotSpecified", $null)) });
+};
 
 # ============================================================
 # CLEANUP

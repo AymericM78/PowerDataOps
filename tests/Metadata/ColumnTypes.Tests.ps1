@@ -234,9 +234,31 @@ if ($createdColumns.Contains($fileAttribute.LogicalName)) {
     finally {
         Remove-Item -Path $uploadPath -Force -ErrorAction SilentlyContinue;
     }
+
+    Write-Section "Get-XrmRecordFileDownload reads every block (M19)";
+    # 5 MB: two blocks of 4 MB at most, so Offset and BlockLength are sent at least twice
+    $bigPath = Join-Path ([System.IO.Path]::GetTempPath()) "pdo-upload-big-$suffix.bin";
+    $downloadPath = Join-Path ([System.IO.Path]::GetTempPath()) "pdo-download-$suffix.bin";
+    $bytes = [byte[]]::new(5 * 1024 * 1024 + 17);
+    [System.Random]::new(42).NextBytes($bytes);
+    [System.IO.File]::WriteAllBytes($bigPath, $bytes);
+    try {
+        $null = $Global:XrmClient | Update-XrmRecordFileUpload -Record $fileRecord -FileAttributeLogicalName $fileAttribute.LogicalName -FilePath $bigPath;
+        $downloaded = $Global:XrmClient | Get-XrmRecordFileDownload -RecordReference $fileRecord.ToEntityReference() -FileAttributeName $fileAttribute.LogicalName -OutputPath $downloadPath -ErrorAction Stop;
+        Assert-Test "Downloaded path returned ($downloaded)" { $downloaded -and (Test-Path -LiteralPath $downloaded) };
+        $sourceHash = (Get-FileHash -LiteralPath $bigPath -Algorithm SHA256).Hash;
+        $downloadedHash = if ($downloaded -and (Test-Path -LiteralPath $downloaded)) { (Get-FileHash -LiteralPath $downloaded -Algorithm SHA256).Hash } else { "none" };
+        Assert-Test "Downloaded file identical to the uploaded one ($((Get-Item -LiteralPath $downloadPath -ErrorAction SilentlyContinue).Length) bytes)" { $downloadedHash -eq $sourceHash };
+    }
+    catch {
+        Assert-Test "Get-XrmRecordFileDownload ran without error ($($_.Exception.Message))" { $false };
+    }
+    finally {
+        Remove-Item -LiteralPath $bigPath, $downloadPath -Force -ErrorAction SilentlyContinue;
+    }
 }
 else {
-    Write-Host "  [SKIP] No file column on the test table: upload not checked" -ForegroundColor Yellow;
+    Write-Host "  [SKIP] No file column on the test table: upload and download not checked" -ForegroundColor Yellow;
 }
 
 Write-Section "Cleanup";

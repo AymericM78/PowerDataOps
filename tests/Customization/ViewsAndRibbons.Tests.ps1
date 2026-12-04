@@ -28,6 +28,40 @@ $defaultViews = @(Get-XrmViews -XrmClient $Global:XrmClient -EntityLogicalName $
 Assert-Test "The new view is the only default public view ($($defaultViews.Count) default)" { $defaultViews.Count -eq 1 -and $defaultViews[0].Id -eq $viewId };
 Assert-Test "One more public view" { @(Get-XrmViews -XrmClient $Global:XrmClient -EntityLogicalName $tableName -QueryType 0 -Columns "name").Count -eq $publicViews.Count + 1 };
 
+Write-Section "Upsert-XrmView -IsDefault that fails (M13)";
+# Column unknown to the table: the platform refuses the view, the current default view must keep its flag
+$badFetchXml = "<fetch><entity name='$tableName'><attribute name='new_doesnotexist' /></entity></fetch>";
+$failedView = $null;
+$failedViewError = $null;
+try {
+    $failedView = Upsert-XrmView -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -EntityLogicalName $tableName -Name "PDO failed $suffix" -FetchXml $badFetchXml -LayoutXml $layoutXml -IsDefault $true;
+}
+catch {
+    $failedViewError = $_.Exception.Message;
+}
+Assert-Test "Failed upsert: error raised, nothing returned" { $failedViewError -like "*new_doesnotexist*" -and $null -eq $failedView };
+$defaultViews = @(Get-XrmViews -XrmClient $Global:XrmClient -EntityLogicalName $tableName -QueryType 0 -IsDefault -Columns "name");
+Assert-Test "The default view is still the previous one ($($defaultViews.Count) default)" { $defaultViews.Count -eq 1 -and $defaultViews[0].Id -eq $viewId };
+
+Write-Section "Get-XrmMultipleComponents -Unpublished reads every page (M20)";
+$publishedViewCount = Get-XrmRecordCount -XrmClient $Global:XrmClient -Query (New-XrmQueryExpression -LogicalName "savedquery");
+$allViews = @(Get-XrmMultipleComponents -XrmClient $Global:XrmClient -Query (New-XrmQueryExpression -LogicalName "savedquery" -Columns "name") -Unpublished);
+$distinctViewCount = @($allViews | ForEach-Object { $_.Id } | Select-Object -Unique).Count;
+Assert-Test "Every view, drafts included: at least the published ones, no duplicate ($($allViews.Count) rows, $publishedViewCount published)" { $allViews.Count -ge $publishedViewCount -and $distinctViewCount -eq $allViews.Count };
+# Pages of 5 rows: the paging of RetrieveUnpublishedMultiple itself (cookie and page number)
+$accountViewQuery = New-XrmQueryExpression -LogicalName "savedquery" -Columns "name" | Add-XrmQueryCondition -Field "returnedtypecode" -Condition Equal -Values "account";
+$accountViewCount = Get-XrmRecordCount -XrmClient $Global:XrmClient -Query (New-XrmQueryExpression -LogicalName "savedquery" | Add-XrmQueryCondition -Field "returnedtypecode" -Condition Equal -Values "account");
+$smallPages = & (Get-Module PowerDataOps) {
+    param($client, $query)
+    $rows = [System.Collections.Generic.List[Microsoft.Xrm.Sdk.Entity]]::new();
+    $counters = @{ Pages = 0 };
+    Invoke-XrmQueryPagesInternal -XrmClient $client -Query $query -PageSize 5 -Unpublished -OnPage { param($page) $counters.Pages++; $rows.AddRange($page.Entities); };
+    [PSCustomObject]@{ Rows = $rows.Count; Pages = $counters.Pages; Distinct = @($rows | ForEach-Object { $_.Id } | Select-Object -Unique).Count };
+} $Global:XrmClient $accountViewQuery;
+Assert-Test "Pages of 5: every account view once ($($smallPages.Rows) rows in $($smallPages.Pages) pages, $accountViewCount published)" {
+    $smallPages.Pages -gt 1 -and $smallPages.Rows -ge $accountViewCount -and $smallPages.Distinct -eq $smallPages.Rows;
+};
+
 # ============================================================
 # Ribbons
 # ============================================================

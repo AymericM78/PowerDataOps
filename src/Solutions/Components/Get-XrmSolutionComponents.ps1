@@ -65,7 +65,7 @@ function Get-XrmSolutionComponents {
             return $null;
         }
         
-        $querySolutionComponents = New-XrmQueryExpression -LogicalName "solutioncomponent" -Columns "objectid", "componenttype";
+        $querySolutionComponents = New-XrmQueryExpression -LogicalName "solutioncomponent" -Columns "objectid", "componenttype", "rootcomponentbehavior", "rootsolutioncomponentid";
         $querySolutionComponents = $querySolutionComponents | Add-XrmQueryCondition -Field "solutionid" -Condition Equal -Values $solution.Id;
         if ($ComponentTypes.Count -gt 0) {
             $querySolutionComponents = $querySolutionComponents | Add-XrmQueryCondition -Field "componenttype" -Condition In -Values $ComponentTypes;

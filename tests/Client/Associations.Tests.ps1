@@ -97,6 +97,38 @@ catch {
 }
 
 # ============================================================
+# M18: -IgnoreExistings with one existing link among several (N:N teamroles_association)
+# ============================================================
+Write-Section "Join-XrmRecords -IgnoreExistings with an existing link (M18)";
+
+$rootBusinessUnit = Get-XrmRootBusinessUnit -XrmClient $Global:XrmClient;
+$team = New-XrmEntity -LogicalName "team" -Attributes @{ name = (Get-TestName -Prefix "JoinTeam"); businessunitid = $rootBusinessUnit.Reference; teamtype = (New-XrmOptionSetValue -Value 0) };
+$team.Id = $Global:XrmClient | Add-XrmRecord -Record $team;
+try {
+    $roleQuery = New-XrmQueryExpression -LogicalName "role" -Columns "name" -TopCount 3 | Add-XrmQueryCondition -Field "businessunitid" -Condition Equal -Values $rootBusinessUnit.Id;
+    $roleRefs = @((Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $roleQuery -AsArray) | ForEach-Object { $_.Reference });
+    function Get-TeamRoleIds {
+        $teamRoleQuery = New-XrmQueryExpression -LogicalName "teamroles" -Columns "roleid" | Add-XrmQueryCondition -Field "teamid" -Condition Equal -Values $team.Id;
+        return @((Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $teamRoleQuery -AsEntity -AsArray) | ForEach-Object { $_["roleid"] });
+    }
+    $Global:XrmClient | Join-XrmRecords -RecordReference $team.ToEntityReference() -RecordReferences @($roleRefs[0]) -RelationShipName "teamroles_association";
+    Assert-Test "First role linked" { (Get-TeamRoleIds).Count -eq 1 };
+    # The platform refuses the whole request when one link exists ("Cannot insert duplicate key"): the others were silently not linked
+    $joinError = $null;
+    try { $Global:XrmClient | Join-XrmRecords -RecordReference $team.ToEntityReference() -RecordReferences $roleRefs -RelationShipName "teamroles_association" -IgnoreExistings $true; } catch { $joinError = $_.Exception.Message; }
+    $linkedRoleIds = Get-TeamRoleIds;
+    Assert-Test "Existing link ignored, the $($roleRefs.Count - 1) other roles linked ($($linkedRoleIds.Count) linked, error: $joinError)" {
+        $null -eq $joinError -and $linkedRoleIds.Count -eq $roleRefs.Count;
+    };
+    $duplicateError = $null;
+    try { $Global:XrmClient | Join-XrmRecords -RecordReference $team.ToEntityReference() -RecordReferences $roleRefs -RelationShipName "teamroles_association" -IgnoreExistings $false; } catch { $duplicateError = $_.Exception.Message; }
+    Assert-Test "-IgnoreExistings `$false: the duplicate is raised" { $duplicateError -like "*duplicate key*" };
+}
+finally {
+    $Global:XrmClient | Remove-XrmRecord -LogicalName "team" -Id $team.Id;
+}
+
+# ============================================================
 # CLEANUP
 # ============================================================
 Write-Section "Cleanup";

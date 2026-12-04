@@ -4,6 +4,7 @@
 
     .DESCRIPTION
     Upsert a savedquery record (system view) by Id using the Upsert SDK message. If the record exists it is updated; otherwise it is created with the provided Id. Delegates to Upsert-XrmRecord.
+    When the upsert fails (the error is written) or is skipped by -WhatIf, nothing else is done and nothing is returned: the other default views keep their flag.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -137,7 +138,11 @@ function Upsert-XrmView {
 
         $record = New-XrmEntity -LogicalName "savedquery" -Id $Id -Attributes $attributes;
 
-        $XrmClient | Upsert-XrmRecord -Record $record | Out-Null;
+        $upsertResponse = $XrmClient | Upsert-XrmRecord -Record $record;
+        # Failed or skipped by -WhatIf: the previous default view must stay flagged, or the table is left without one (M13)
+        if (-not $upsertResponse) {
+            return;
+        }
         $viewReference = New-XrmEntityReference -LogicalName "savedquery" -Id $Id;
 
         # The platform keeps the previous default view flagged: clear it, one default per table and view type

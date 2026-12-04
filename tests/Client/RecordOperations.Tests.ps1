@@ -148,6 +148,27 @@ Assert-Test "Without ContinueOnError - the error names the faulted request" {
     $bulkErrorMessage -like "Request #2 (Update) failed:*";
 };
 
+# B16: fault in the second batch, after one request of that batch: the responses of requests 0 to 2 come with the error
+$lateFaultRequests = @();
+foreach ($id in @($bulkIds[0], $bulkIds[1], $bulkIds[2], [Guid]::NewGuid())) {
+    $updateEntity = New-XrmEntity -LogicalName "account" -Id $id -Attributes @{ "description" = "Bulk late fault test" };
+    $lateFaultRequests += (New-XrmRequest -Name "Update" | Add-XrmRequestParameter -Name "Target" -Value $updateEntity);
+}
+$lateFault = $null;
+try {
+    $Global:XrmClient | Invoke-XrmBulkRequests -Requests $lateFaultRequests -BatchSize 2 -ReturnResponses $true -Quiet | Out-Null;
+}
+catch {
+    $lateFault = $_;
+}
+Assert-Test "Without ContinueOnError - the error holds the fault (index 3) in TargetObject (B16)" {
+    $null -ne $lateFault -and $lateFault.TargetObject.Index -eq 3 -and $lateFault.TargetObject.RequestName -eq "Update" -and $lateFault.Exception.Message -like "Request #3 (Update) failed:*";
+};
+$executedResponses = if ($lateFault) { @($lateFault.TargetObject.Responses) } else { @() };
+Assert-Test "Without ContinueOnError - the responses of the 3 requests executed before the fault come with it (B16, actual: $($executedResponses.Count))" {
+    $executedResponses.Count -eq 3 -and @($executedResponses | Where-Object { $_ -isnot [Microsoft.Xrm.Sdk.OrganizationResponse] }).Count -eq 0;
+};
+
 $emptyResponses = @($Global:XrmClient | Invoke-XrmBulkRequests -Requests @() -Quiet);
 Assert-Test "Empty request list returns nothing" {
     $emptyResponses.Count -eq 0;

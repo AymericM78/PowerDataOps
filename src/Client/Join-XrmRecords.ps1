@@ -21,7 +21,7 @@
     Role of RecordReference when the relationship links a table to itself: Referencing or Referenced. (Default: Referencing)
 
     .PARAMETER IgnoreExistings
-    Prevent exceptions if record associations already exist (error => Cannot insert duplicate key).
+    Prevent exceptions if record associations already exist (error => Cannot insert duplicate key). When several references are given and one link already exists, the platform refuses the whole request: the references are then associated one by one, the existing links skipped. (Default: true)
 
     .OUTPUTS
     System.Void.
@@ -82,11 +82,26 @@ function Join-XrmRecords {
             $XrmClient | Invoke-XrmRequest -Request $associateRequest | Out-Null;
         }
         catch {
-            if ($IgnoreExistings -and $_.Exception.Message.Contains("Cannot insert duplicate key")) {
+            if (-not ($IgnoreExistings -and $_.Exception.Message.Contains("Cannot insert duplicate key"))) {
+                throw $_.Exception;
+            }
+            if ($RecordReferences.Count -le 1) {
                 return;
             }
-            else {
-                throw $_.Exception;
+            # One existing link cancels the whole request: associate the references one by one, skipping the existing links (M18)
+            foreach ($singleReference in $RecordReferences) {
+                try {
+                    $singleRequest = [Microsoft.Xrm.Sdk.Messages.AssociateRequest]::new();
+                    $singleRequest.Target = $RecordReference;
+                    $singleRequest.Relationship = $relationShip;
+                    $singleRequest.RelatedEntities = New-XrmEntityReferenceCollection -EntityReferences @($singleReference);
+                    $XrmClient | Invoke-XrmRequest -Request $singleRequest | Out-Null;
+                }
+                catch {
+                    if (-not $_.Exception.Message.Contains("Cannot insert duplicate key")) {
+                        throw $_.Exception;
+                    }
+                }
             }
         }
     }

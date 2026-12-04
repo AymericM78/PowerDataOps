@@ -4,7 +4,7 @@
 
 **Resolve a lookup from column values.** : Find the one row of LogicalName whose columns match Attributes (AND) and return its EntityReference, e.g. to fill a lookup during a data import.
 No match raises an error (or returns $null with IfExists); several matches always raise an error.
-With Cache, the resolutions (misses included) are stored in the caller's hashtable and reused: pass the same hashtable to every call of an import.
+With Cache, the resolutions (misses included) are stored in the caller's hashtable and reused: pass the same hashtable to every call of an import. A failed query (throttling, unknown column) raises an error and is not stored.
 
 ## Inputs
 

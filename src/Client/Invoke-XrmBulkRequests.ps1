@@ -4,7 +4,7 @@
 
     .Description
     Send requests to Microsoft Dataverse for bulk execution, in ExecuteMultiple batches of BatchSize requests.
-    Without ContinueOnError, the first fault stops the processing and raises an error that names the faulted request (global index and request name); the requests before it were executed.
+    Without ContinueOnError, the first fault stops the processing and raises an error that names the faulted request (global index and request name); the requests before it were executed. The error's TargetObject holds Index, Count, RequestName, Message and, with ReturnResponses, Responses: the responses of the requests executed before the fault, in request order.
     With ContinueOnError, every request is processed. The faults are reported at the end in one non-terminating error whose TargetObject holds one object per fault: Index (0-based, global to the Requests array), Count (1, or the batch size when a whole batch was refused), RequestName and Message. Capture them with -ErrorVariable.
 
     .PARAMETER XrmClient
@@ -148,16 +148,21 @@ function Invoke-XrmBulkRequests {
                 $batchResponse = Invoke-XrmBulkRequest -XrmClient $XrmClient -Requests $batch -ContinueOnError $ContinueOnError -ReturnResponses $ReturnResponses;
             }
             catch {
+                $fault = [PSCustomObject]@{
+                    Index       = $start;
+                    Count       = $batch.Count;
+                    RequestName = $null;
+                    Message     = $_.Exception.Message;
+                };
                 if (-not $ContinueOnError) {
                     Write-Progress -Activity "Processing requests" -Id 1051 -Completed;
-                    throw "Batch of requests #$start to #$end failed: $($_.Exception.Message)";
+                    if ($ReturnResponses) {
+                        $fault | Add-Member -NotePropertyName "Responses" -NotePropertyValue $responses.ToArray();
+                    }
+                    $exception = [System.InvalidOperationException]::new("Batch of requests #$start to #$end failed: $($fault.Message)", $_.Exception);
+                    throw [System.Management.Automation.ErrorRecord]::new($exception, "XrmBulkRequestsFault", [System.Management.Automation.ErrorCategory]::InvalidResult, $fault);
                 }
-                $faults.Add([PSCustomObject]@{
-                        Index       = $start;
-                        Count       = $batch.Count;
-                        RequestName = $null;
-                        Message     = $_.Exception.Message;
-                    });
+                $faults.Add($fault);
                 if ($ReturnResponses) {
                     $responses.AddRange([object[]]::new($batch.Count));
                 }
@@ -179,7 +184,15 @@ function Invoke-XrmBulkRequests {
                 };
                 if (-not $ContinueOnError) {
                     Write-Progress -Activity "Processing requests" -Id 1051 -Completed;
-                    throw "Request #$($fault.Index) ($($fault.RequestName)) failed: $($fault.Message)";
+                    # The responses of the requests executed before the fault (earlier batches, then this one) go with the error (B16)
+                    if ($ReturnResponses) {
+                        for ($index = 0; $index -lt $item.RequestIndex; $index++) {
+                            $responses.Add($batchResults[$index]) | Out-Null;
+                        }
+                        $fault | Add-Member -NotePropertyName "Responses" -NotePropertyValue $responses.ToArray();
+                    }
+                    $exception = [System.InvalidOperationException]::new("Request #$($fault.Index) ($($fault.RequestName)) failed: $($fault.Message)");
+                    throw [System.Management.Automation.ErrorRecord]::new($exception, "XrmBulkRequestsFault", [System.Management.Automation.ErrorCategory]::InvalidResult, $fault);
                 }
                 $faults.Add($fault);
             }

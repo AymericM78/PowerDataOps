@@ -4,6 +4,7 @@
     A FetchExpression is paged through its page, count and paging-cookie attributes, on a copy of its XML (PageSize rows per page);
     a fetch with top, count or page (the rows it asks for, no more), or an aggregate fetch, is read in one call.
     A failed page stops the loop (the error is written as before, with what was read so far).
+    Unpublished: pages are read with RetrieveUnpublishedMultiple (draft components), through Invoke-XrmRequest.
     OnPage runs in a child scope: accumulate into a reference type (list, hashset, hashtable).
 #>
 function Invoke-XrmQueryPagesInternal {
@@ -23,6 +24,10 @@ function Invoke-XrmQueryPagesInternal {
         [Parameter(Mandatory = $false)]
         [switch]
         $ShowProgress,
+
+        [Parameter(Mandatory = $false)]
+        [switch]
+        $Unpublished,
 
         [Parameter(Mandatory = $true)]
         [scriptblock]
@@ -60,7 +65,15 @@ function Invoke-XrmQueryPagesInternal {
             }
             $pageQuery = [Microsoft.Xrm.Sdk.Query.FetchExpression]::new($fetchDocument.OuterXml);
         }
-        $results = Protect-XrmCommand -ScriptBlock { $XrmClient.RetrieveMultiple($pageQuery) };
+        if ($Unpublished) {
+            $unpublishedRequest = New-XrmRequest -Name "RetrieveUnpublishedMultiple";
+            $unpublishedRequest | Add-XrmRequestParameter -Name "Query" -Value $pageQuery | Out-Null;
+            $unpublishedResponse = Invoke-XrmRequest -XrmClient $XrmClient -Request $unpublishedRequest;
+            $results = if ($unpublishedResponse) { $unpublishedResponse.Results["EntityCollection"] } else { $null };
+        }
+        else {
+            $results = Protect-XrmCommand -ScriptBlock { $XrmClient.RetrieveMultiple($pageQuery) };
+        }
         if ($null -eq $results) {
             break;
         }

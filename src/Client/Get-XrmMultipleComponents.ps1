@@ -5,8 +5,8 @@
     .DESCRIPTION
     Executes a QueryBase against Microsoft Dataverse. When -Unpublished is specified,
     uses RetrieveUnpublishedMultiple to include draft components (forms, views, commands,
-    charts, sitemaps, app modules, etc.); otherwise delegates to Get-XrmMultipleRecords
-    (with full pagination support).
+    charts, sitemaps, app modules, etc.); otherwise delegates to Get-XrmMultipleRecords.
+    Every page is read in both cases (a query with TopCount is read in one call).
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -54,10 +54,15 @@ function Get-XrmMultipleComponents {
     }
     process {
         if ($Unpublished) {
-            $request = New-XrmRequest -Name "RetrieveUnpublishedMultiple";
-            $request | Add-XrmRequestParameter -Name "Query" -Value $Query | Out-Null;
-            $response = $XrmClient | Invoke-XrmRequest -Request $request;
-            $response["EntityCollection"].Entities | ConvertTo-XrmObjects;
+            # Every page, not the first 5,000 rows only (M20)
+            $entities = [System.Collections.Generic.List[Microsoft.Xrm.Sdk.Entity]]::new();
+            Invoke-XrmQueryPagesInternal -XrmClient $XrmClient -Query $Query -Unpublished -OnPage {
+                param($page)
+                $entities.AddRange($page.Entities);
+            };
+            if ($entities.Count -gt 0) {
+                $entities | ConvertTo-XrmObjects;
+            }
         }
         else {
             $XrmClient | Get-XrmMultipleRecords -Query $Query;

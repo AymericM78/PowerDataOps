@@ -4,6 +4,7 @@
 
     .DESCRIPTION
     Create or update each webresource content based on local directory.
+    A file that fails is reported and does not stop the others; the webresources created or updated are published, then one error lists the failed files (TargetObject: FilePath, Message per file).
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -26,7 +27,7 @@
     Specify file extensions to handle in synchronization process. (Default : htm, html, css, js, xml, png, jpg, jpeg, gif, xap, xsl, ico, svg, resx)
 
     .OUTPUTS
-    System.Void. Each file is reported on the host; the updated webresources are published at the end.
+    System.Void. Each file is reported on the host; the updated webresources are published at the end, failures included.
 
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
@@ -83,6 +84,7 @@ function Sync-XrmWebResources {
                 
         # Collected through a reference type: the ForEach-ObjectWithProgress scriptblock runs in a child scope
         $changedWebResourceIds = [System.Collections.Generic.List[Guid]]::new();
+        $failures = [System.Collections.Generic.List[PSCustomObject]]::new();
 
         # Load last modified webresources and process files
         $fullSync = ($SynchronizationMode -eq "Full");
@@ -107,17 +109,29 @@ function Sync-XrmWebResources {
             Write-HostAndLog $webResourceName -NoNewline -NoTimeStamp -ForegroundColor Yellow;
             Write-HostAndLog " ..." -NoNewline -NoTimeStamp -ForegroundColor Gray;
             
-            $webresourceId = Upsert-XrmWebResource -XrmClient $XrmClient -FilePath $webResourcePath -SolutionUniqueName $SolutionUniqueName -Prefix $prefix;
+            # One failing file does not stop the others, nor the publish of those already updated (M24)
+            try {
+                $webresourceId = Upsert-XrmWebResource -XrmClient $XrmClient -FilePath $webResourcePath -SolutionUniqueName $SolutionUniqueName -Prefix $prefix -ErrorAction Stop;
+            }
+            catch {
+                Write-HostAndLog "[Error] $($_.Exception.Message)" -NoTimeStamp -ForegroundColor Red;
+                $failures.Add([PSCustomObject]@{ FilePath = $webResourcePath; Message = $_.Exception.Message; });
+                return;
+            }
             if ($webresourceId) {
                 Write-HostAndLog "[OK]" -NoTimeStamp -ForegroundColor Green;
                 $changedWebResourceIds.Add($webresourceId);
             }
             else {
                 Write-HostAndLog "[Skipped]" -NoTimeStamp -ForegroundColor DarkGray;
-            }            
+            }
         }
         if ($changedWebResourceIds.Count -gt 0) {
             Publish-XrmComponent -XrmClient $XrmClient -ComponentName "webresource" -ComponentId @($changedWebResourceIds | ForEach-Object { "$_" }) | Out-Null;
+        }
+        if ($failures.Count -gt 0) {
+            $details = ($failures | Select-Object -First 5 | ForEach-Object { "$($_.FilePath): $($_.Message)" }) -join " | ";
+            Write-Error -Message "$($failures.Count) webresource file(s) failed. $details" -TargetObject $failures.ToArray() -Category InvalidResult;
         }
     }
     end {

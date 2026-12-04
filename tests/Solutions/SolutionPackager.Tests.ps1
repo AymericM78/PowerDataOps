@@ -7,6 +7,8 @@
     for the child process only, and the shipped configuration files turn the telemetry logs off.
     The telemetry part runs on a copy of CoreTools whose uploader is a stub compiled here: nothing is sent, and the control run (telemetry on)
     does not write in the module folder; the items it records are removed.
+    Lot 12: a failure of SolutionPackager raises an error, -LogFilePath is used by Extract too (M23); Watch-XrmCurrentSolutionImport reads the result of
+    the import of the packed solution, and stops after its timeout on a job that never completes (H19).
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
 
@@ -62,7 +64,8 @@ try {
     Write-Section "Extract and pack";
 
     $extractFolder = Join-Path $workFolder "extracted";
-    $extractOutput = @(Invoke-XrmSolutionPackager -SolutionFilePath $zipPath -Action Extract -FolderPath $extractFolder -ErrorLevel Info);
+    $extractLogPath = Join-Path $workFolder "extract.log";
+    $extractOutput = @(Invoke-XrmSolutionPackager -SolutionFilePath $zipPath -Action Extract -FolderPath $extractFolder -ErrorLevel Info -LogFilePath $extractLogPath);
     $extractExitCode = $LASTEXITCODE;
     $extractedSolutionXml = Join-Path $extractFolder ([System.IO.Path]::Combine("Other", "Solution.xml"));
     $extractedScripts = @(Get-ChildItem -LiteralPath (Join-Path $extractFolder "WebResources") -Recurse -File -Filter "packager$randomSuffix.js*" -ErrorAction SilentlyContinue);
@@ -71,6 +74,7 @@ try {
         @($extractedScripts | Where-Object { $_.Extension -eq ".js" -and (Get-Content -LiteralPath $_.FullName -Raw) -eq $scriptContent }).Count -eq 1;
     };
     if ($extractExitCode -ne 0) { Write-Host ($extractOutput | Out-String) -ForegroundColor DarkGray; }
+    Assert-Test "Extract: -LogFilePath written (M23: Pack only before)" { Test-Path -LiteralPath $extractLogPath };
 
     $packedPath = Join-Path $workFolder "packed.zip";
     $packOutput = @(Invoke-XrmSolutionPackager -SolutionFilePath $packedPath -Action Pack -FolderPath $extractFolder -PackageType Unmanaged -LogFilePath (Join-Path $workFolder "pack.log"));
@@ -95,6 +99,41 @@ try {
     Assert-Test "Pack: same entries as the exported file ($($originalEntries.Count)), solution.xml names the solution" {
         $originalEntries.Count -gt 0 -and (Compare-Object $originalEntries $packedEntries).Count -eq 0 -and $packedUniqueName -eq $solutionUniqueName;
     };
+
+    # ============================================================
+    # M23: a failure of SolutionPackager raises an error
+    # ============================================================
+    Write-Section "Failure raises an error (M23)";
+    $notASolutionPath = Join-Path $workFolder "notasolution.zip";
+    Set-Content -Path $notASolutionPath -Value "not a solution" -NoNewline;
+    $packagerError = $null;
+    try {
+        Invoke-XrmSolutionPackager -SolutionFilePath $notASolutionPath -Action Extract -FolderPath (Join-Path $workFolder "notextracted") | Out-Null;
+    }
+    catch {
+        $packagerError = $_.Exception.Message;
+    }
+    Assert-Test "Extract of a file that is not a solution: error with the exit code ($($packagerError -split "`n" | Select-Object -First 1))" { $packagerError -like "SolutionPackager Extract of*failed (exit code *" };
+
+    # ============================================================
+    # H19: Watch-XrmCurrentSolutionImport waits between polls, stops after its timeout and reads the result
+    # ============================================================
+    Write-Section "Watch-XrmCurrentSolutionImport (H19)";
+    Import-XrmSolution -XrmClient $Global:XrmClient -SolutionUniqueName $solutionUniqueName -SolutionFilePath $packedPath | Out-Null;
+    $watched = Watch-XrmCurrentSolutionImport -XrmClient $Global:XrmClient -PollingIntervalSeconds 2 -TimeoutInMinutes 5;
+    Assert-Test "Latest import job read: succeeded ($($watched.SolutionName), $($watched.Progress) %, status $($watched.Status), $($watched.Message))" {
+        $null -ne $watched -and $watched.Succeeded -eq $true -and $watched.Status -in @("success", "warning") -and $watched.ImportJobId -ne [Guid]::Empty;
+    };
+    $watchError = $null;
+    $watchStart = Get-Date;
+    try {
+        Watch-XrmCurrentSolutionImport -XrmClient $Global:XrmClient -ImportJobId ([Guid]::NewGuid()) -PollingIntervalSeconds 10 -TimeoutInMinutes 1 | Out-Null;
+    }
+    catch {
+        $watchError = $_.Exception.Message;
+    }
+    $watchSeconds = [int]((Get-Date) - $watchStart).TotalSeconds;
+    Assert-Test "Import job never completed: error after the timeout, not an endless loop ($watchSeconds s)" { $watchError -like "*not completed after 1 minutes*" -and $watchSeconds -ge 55 -and $watchSeconds -lt 120 };
 
     # ============================================================
     # B43: telemetry turned off for the child process only, no telemetry log in the module folder

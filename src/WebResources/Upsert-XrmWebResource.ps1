@@ -5,6 +5,9 @@
     .DESCRIPTION
     Check if webresource exists or not. If not exists create it and add it to specified solution.
     If webresource exists, compare content and update it if different from the published content or from the draft: content updated but not published yet is sent (and reported) again.
+    The webresource name comes from the path. Under a folder named as the prefix (new_\scripts\app.js, as Export-XrmWebResource writes it), the name is the path from that folder: new_/scripts/app.js.
+    Otherwise it is the file name when it starts with the prefix, else the path from the last occurrence of the prefix. Name overrides it.
+    Under a prefix folder, a file whose name starts with the prefix updates the webresource named after the file alone when it exists and the other one does not (name given before 2.0.0.80).
     By default, returns the webresource id only when it was created or updated (to build a publish request), and skips silently a file whose name does not start with the prefix.
     With PassThru, always returns an object: Id, Name, Changed, Skipped.
 
@@ -25,6 +28,9 @@
 
     .PARAMETER PassThru
     Always return an object: Id, Name, Changed (created or updated), Skipped (name without the prefix, nothing done).
+
+    .PARAMETER Name
+    Webresource name, e.g. "new_/scripts/app.js". (Default: derived from the file path)
 
     .OUTPUTS
     Guid. The webresource id, when created or updated. With PassThru: PSCustomObject (Id, Name, Changed, Skipped).
@@ -72,7 +78,12 @@ function Upsert-XrmWebResource {
 
         [Parameter(Mandatory = $false)]
         [switch]
-        $PassThru
+        $PassThru,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateNotNullOrEmpty()]
+        [string]
+        $Name
     )
     begin {
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
@@ -95,7 +106,28 @@ function Upsert-XrmWebResource {
         $webResourceName = $fileInfo.Name;
         $extension = $fileInfo.Extension;
 
-        if ($webResourceName.StartsWith($Prefix) -eq $false) {
+        # A folder named as the prefix holds the webresource tree (Export-XrmWebResource: new_/scripts/app.js => new_\scripts\app.js).
+        # Checked first: a file under it whose name starts with the prefix (new_\scripts\new_app.js) was named new_app.js (H18)
+        $legacyName = $null;
+        $segments = $webResourcePath.Split([char[]]@('\', '/'), [System.StringSplitOptions]::RemoveEmptyEntries);
+        $prefixFolderIndex = -1;
+        for ($index = 0; $index -lt $segments.Count - 1; $index++) {
+            if ($segments[$index] -ieq $Prefix) {
+                $prefixFolderIndex = $index;
+                break;
+            }
+        }
+        if ($PSBoundParameters.ContainsKey('Name')) {
+            $webResourceName = $Name;
+        }
+        elseif ($prefixFolderIndex -ge 0) {
+            $webResourceName = $segments[$prefixFolderIndex..($segments.Count - 1)] -join '/';
+            # Before 2.0.0.80, this file was named after its file name alone: that webresource is updated rather than duplicated
+            if ($fileInfo.Name.StartsWith($Prefix) -and $fileInfo.Name -ne $webResourceName) {
+                $legacyName = $fileInfo.Name;
+            }
+        }
+        elseif ($webResourceName.StartsWith($Prefix) -eq $false) {
             $position = $webResourcePath.LastIndexOf($Prefix);
             if ($position -gt 0) {
                 $webResourceName = $webResourcePath.Substring($position);
@@ -167,6 +199,13 @@ function Upsert-XrmWebResource {
         };
         $ignore = $true;
         $existingWebResource = Get-XrmRecord -XrmClient $XrmClient -LogicalName "webresource" -AttributeName "name" -Value $webResourceName -Columns "content";
+        if (-not $existingWebResource -and $legacyName) {
+            $existingWebResource = Get-XrmRecord -XrmClient $XrmClient -LogicalName "webresource" -AttributeName "name" -Value $legacyName -Columns "content";
+            if ($existingWebResource) {
+                $webResourceName = $legacyName;
+                $webresourceRecord["name"] = $legacyName;
+            }
+        }
         if (-not $existingWebResource) {
             $createdId = $XrmClient | Add-XrmRecord -Record $webresourceRecord;
             # Skipped by -WhatIf, or failed (the error is already written)

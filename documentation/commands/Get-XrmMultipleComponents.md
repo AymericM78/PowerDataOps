@@ -4,8 +4,8 @@
 
 **Retrieve multiple component records with optional unpublished support.** : Executes a QueryBase against Microsoft Dataverse. When -Unpublished is specified,
 uses RetrieveUnpublishedMultiple to include draft components (forms, views, commands,
-charts, sitemaps, app modules, etc.); otherwise delegates to Get-XrmMultipleRecords
-(with full pagination support).
+charts, sitemaps, app modules, etc.); otherwise delegates to Get-XrmMultipleRecords.
+Every page is read in both cases (a query with TopCount is read in one call).
 
 ## Inputs
 

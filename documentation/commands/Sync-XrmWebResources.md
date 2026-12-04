@@ -3,6 +3,7 @@
 ## Description
 
 **Synchronize a webresource folder to Microsoft Dataverse.** : Create or update each webresource content based on local directory.
+A file that fails is reported and does not stop the others; the webresources created or updated are published, then one error lists the failed files (TargetObject: FilePath, Message per file).
 
 ## Inputs
 
@@ -18,7 +19,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-System.Void. Each file is reported on the host; the updated webresources are published at the end.
+System.Void. Each file is reported on the host; the updated webresources are published at the end, failures included.
 
 ## Usage
 
