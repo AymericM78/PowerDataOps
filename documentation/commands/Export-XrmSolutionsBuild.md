@@ -2,8 +2,9 @@
 
 ## Description
 
-**Run build action to export solutions.** : This cmdlet is designed to be fully intergrated in Az DevOps pipeline. 
+**Run build action to export solutions.** : This cmdlet is designed to be fully intergrated in Az DevOps pipeline.
 This cmdlet export given solutions in order to add them to build artifacts.
+The source environment is only read, unless ClearCreateStepFilteringAttributes is true.
 
 ## Inputs
 
@@ -22,16 +23,29 @@ ExportOutlookSynchronizationSettings|Boolean|10|false|False|Specify if exported 
 ExportGeneralSettings|Boolean|11|false|False|Specify if exported solution should include General settings (Default: false)
 ExportMarketingSettings|Boolean|12|false|False|Specify if exported solution should include Marketing settings (Default: false)
 ExportRelationshipRoles|Boolean|13|false|False|Specify if exported solution should include RelationshipRoles (Default: false)
-ForceSyncExport|SwitchParameter|named|false|False|
+ForceSyncExport|SwitchParameter|named|false|False|Export with the synchronous ExportSolution message instead of the asynchronous one. (Default: asynchronous export)
+ClearCreateStepFilteringAttributes|Boolean|14|false|False|Before the export, clear the filtering attributes of the plug-in steps registered on the Create message, in the source environment. Only the unmanaged steps that belong to the exported solutions are updated (filtering attributes only apply to Update; a Create step that has some failed to import in 2022). (Default: false = the source environment is not modified)
+XrmClient|ServiceClient|15|false||Xrm connector initialized to source instance, used instead of ConnectionString. (Default: a connection opened with ConnectionString)
+WhatIf|SwitchParameter|named|false||
+Confirm|SwitchParameter|named|false||
 
+## Outputs
+System.Void. Progress is written to the host and to the log.
 
 ## Usage
 
 ```Powershell 
-Export-XrmSolutionsBuild [[-ConnectionString] <String>] [[-ExportPath] <String>] [[-Solutions] <String>] [[-Managed] <Boolean>] 
-[[-ExportCalendarSettings] <Boolean>] [[-ExportCustomizationSettings] <Boolean>] [[-ExportEmailTrackingSettings] <Boolean>] 
-[[-ExportAutoNumberingSettings] <Boolean>] [[-ExportIsvConfig] <Boolean>] [[-ExportOutlookSynchronizationSettings] <Boolean>] [[-ExportGeneralSettings] 
-<Boolean>] [[-ExportMarketingSettings] <Boolean>] [[-ExportRelationshipRoles] <Boolean>] [-ForceSyncExport] [<CommonParameters>]
+Export-XrmSolutionsBuild [[-ConnectionString] <String>] [[-ExportPath] <String>] [[-Solutions] <String>] [[-Managed] <Boolean>] [[-ExportCalendarSettings] <Boolean>] [[-ExportCustomizationSettings] <Boolean>] [[-ExportEmailTrackingSettings] <Boolean>] [[-ExportAutoNumberingSettings] <Boolean>] [[-ExportIsvConfig] <Boolean>] [[-ExportOutlookSynchronizationSettings] <Boolean>] [[-ExportGeneralSettings] <Boolean>] [[-ExportMarketingSettings] <Boolean>] [[-ExportRelationshipRoles] <Boolean>] [-ForceSyncExport] [[-ClearCreateStepFilteringAttributes] <Boolean>] [[-XrmClient] <ServiceClient>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
+
+## Examples
+
+```Powershell 
+Export-XrmSolutionsBuild -ConnectionString $connectionString -ExportPath "C:\drop" -Solutions "contoso_core,contoso_sales" -Managed $true;
+``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmSolutionsBuild.md
 
 
