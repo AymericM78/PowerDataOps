@@ -27,4 +27,8 @@ Test-XrmTable [[-XrmClient] <ServiceClient>] [-LogicalName] <String> [[-Retrieve
 Test-XrmTable -LogicalName "account";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmTable.md
+
 

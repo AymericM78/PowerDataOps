@@ -27,6 +27,9 @@
     Update-XrmSolutionComponent -SolutionUniqueName "MySolution" -ComponentId $tableId -ComponentType 1 -IncludedComponentSettingsValues @("Setting1");
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Update-XrmSolutionComponent.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/updatesolutioncomponent
 #>
 function Update-XrmSolutionComponent {

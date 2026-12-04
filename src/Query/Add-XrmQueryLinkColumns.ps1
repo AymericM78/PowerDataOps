@@ -17,6 +17,9 @@
     .EXAMPLE
     $link = $query | Add-XrmQueryLink -ToEntityName "contact" -FromAttributeName "contactid" -ToAttributeName "contactid";
     $link | Add-XrmQueryLinkColumns -Columns @("fullname", "emailaddress1");
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryLinkColumns.md
 #>
 function Add-XrmQueryLinkColumns {
     [CmdletBinding()]

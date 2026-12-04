@@ -32,4 +32,8 @@ $xrmClient = New-XrmClient -ConnectionString $connectionString;
 Set-XrmEnvironmentVariableValue -XrmClient $xrmClient -Name "df_SynchTrackingFunctionUrl" -Value "https://myfunc.azurewebsites.net/api/execute";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmEnvironmentVariableValue.md
+
 

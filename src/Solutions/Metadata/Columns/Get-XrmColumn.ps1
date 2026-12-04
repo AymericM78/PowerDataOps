@@ -32,6 +32,9 @@
 
     .EXAMPLE
     $column = Get-XrmColumn -EntityLogicalName "account" -LogicalName "new_status" -MetadataType ([Microsoft.Xrm.Sdk.Metadata.PicklistAttributeMetadata]) -IfExists;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmColumn.md
 #>
 function Get-XrmColumn {
     [CmdletBinding()]

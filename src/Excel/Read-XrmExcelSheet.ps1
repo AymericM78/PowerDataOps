@@ -5,10 +5,11 @@
     .DESCRIPTION
     Read a worksheet and return a collection of objects using the header row as property names.
     Use -AsArray to keep the legacy raw Excel array behavior.
+    Requires Windows and Microsoft Excel (COM automation).
 
     .PARAMETER ExcelFilePath
-    Full path to Excel file.
-    
+    Full path to Excel file. A relative path is read from the PowerShell location.
+
     .PARAMETER SheetName
     Excel sheet name.
 
@@ -17,6 +18,19 @@
 
     .PARAMETER AsArray
     Return the raw Excel value array instead of PSCustomObject rows.
+
+    .OUTPUTS
+    PSCustomObject. One object per non-empty row below the header row, with one property per column header (an empty header gives ColumnN, a repeated one gets a number suffix). With AsArray: System.Object[,], the raw values of the used range (1-based indexes; a single value for a one-cell range).
+
+    .EXAMPLE
+    $rows = Read-XrmExcelSheet -ExcelFilePath "C:\Temp\Accounts.xlsx" -SheetName "Accounts";
+    foreach ($row in $rows) {
+        $account = New-XrmEntity -LogicalName "account" -Attributes @{ "name" = $row.Name };
+        Add-XrmRecord -XrmClient $xrmClient -Record $account | Out-Null;
+    }
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Read-XrmExcelSheet.md
 #>
 function Read-XrmExcelSheet {
     [CmdletBinding()]
@@ -49,6 +63,8 @@ function Read-XrmExcelSheet {
     }    
     process {
         Assert-XrmWindowsInternal -Feature "Excel automation (COM)";
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($ExcelFilePath) { $ExcelFilePath = Resolve-XrmPathInternal -Path $ExcelFilePath; }
         $workbook = $null;
         $sheet = $null;
         $sheetContentRange = $null;

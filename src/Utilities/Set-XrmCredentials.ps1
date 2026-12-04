@@ -10,6 +10,15 @@
 
     .PARAMETER Password
     Password value in plain text.
+
+    .OUTPUTS
+    System.Management.Automation.PSCredential. The credentials.
+
+    .EXAMPLE
+    $credentials = Set-XrmCredentials -Login "admin@contoso.onmicrosoft.com" -Password $password;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmCredentials.md
 #>
 function Set-XrmCredentials {
     [CmdletBinding()]

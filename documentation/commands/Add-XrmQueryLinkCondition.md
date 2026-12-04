@@ -29,4 +29,8 @@ $link = $query | Add-XrmQueryLink -ToEntityName "teammembership" -FromAttributeN
 $link | Add-XrmQueryLinkCondition -Field "teamid" -Condition Equal -Values $teamId | Out-Null;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryLinkCondition.md
+
 

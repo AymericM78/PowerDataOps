@@ -46,6 +46,9 @@
     Add-XrmOneToManyRelationship -OneToManyRelationship $relationship -Lookup $attribute;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmLookupColumn.md
+
+    .LINK
     https://learn.microsoft.com/power-apps/developer/data-platform/create-edit-entity-relationships
 #>
 function New-XrmLookupColumn {

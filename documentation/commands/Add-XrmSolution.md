@@ -41,6 +41,7 @@ $solution = Add-XrmSolution -UniqueName "contoso_crm" -DisplayName "Contoso CRM"
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmSolution.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/solution
 
 

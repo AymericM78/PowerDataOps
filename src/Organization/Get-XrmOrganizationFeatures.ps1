@@ -5,11 +5,25 @@
     .DESCRIPTION
     Retrieve all or specified features from default organization (see : Get-XrmOrganization)
 
+    .PARAMETER XrmClient
+    Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
     .PARAMETER Name
-    Feature name to retrieve.
+    Feature name to retrieve. (Default: all features)
+
+    .OUTPUTS
+    System.Collections.Hashtable. Feature values (string) by name, read from the featureset column. Empty when the organization has none or Name is not defined.
+
+    .EXAMPLE
+    $features = Get-XrmOrganizationFeatures -XrmClient $xrmClient;
+    $features.GetEnumerator() | Sort-Object -Property Name;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmOrganizationFeatures.md
 #>
 function Get-XrmOrganizationFeatures {
     [CmdletBinding()]
+    [OutputType([Hashtable])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

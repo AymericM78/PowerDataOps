@@ -9,13 +9,23 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER SourceSolutionUniqueName
-    Unmanaged solution unique name where to add components.
+    Solution unique name where to get components.
 
     .PARAMETER TargetSolutionUniqueName
-    Unmanaged solution unique name where to get components.
+    Unmanaged solution unique name where to add components.
+
+    .OUTPUTS
+    System.Void.
+
+    .EXAMPLE
+    Copy-XrmSolutionComponents -XrmClient $xrmClient -SourceSolutionUniqueName "contoso_core" -TargetSolutionUniqueName "contoso_hotfix";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Copy-XrmSolutionComponents.md
 #>
 function Copy-XrmSolutionComponents {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

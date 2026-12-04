@@ -3,16 +3,28 @@
     Return QueryExpression object instance.
 
     .DESCRIPTION
-    Initialize new query expression object.
+    Initialize new query expression object, with NoLock set.
 
     .PARAMETER LogicalName
-    Gets or sets the entity name for the condition.
+    Gets or sets the entity name to query.
 
     .PARAMETER Columns
-    Gets or sets the columns to return in the query results.
+    Gets or sets the columns to return in the query results. "*" returns all columns; without this parameter, only the primary key is returned.
 
     .PARAMETER TopCount
-    Gets or sets the number of rows to be returned.
+    Gets or sets the number of rows to be returned. Without this parameter, no limit is set.
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.Query.QueryExpression. The query, for pipeline chaining.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $query = New-XrmQueryExpression -LogicalName "account" -Columns "name", "accountnumber" -TopCount 50;
+    $query = $query | Add-XrmQueryCondition -Field "statecode" -Condition Equal -Values 0;
+    $accounts = $xrmClient | Get-XrmMultipleRecords -Query $query;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmQueryExpression.md
 #>
 function New-XrmQueryExpression {
     [CmdletBinding()]

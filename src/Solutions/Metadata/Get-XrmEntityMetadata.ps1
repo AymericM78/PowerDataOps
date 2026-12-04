@@ -16,6 +16,24 @@
 
     .PARAMETER RetrieveAsIfPublished
     Retrieve metadata as if published.
+
+    .PARAMETER IfExists
+    Return $null instead of throwing when the table does not exist. Other errors are still thrown.
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.Metadata.EntityMetadata. Metadata of the table, with the parts selected by Filter ($null with IfExists when the table does not exist).
+
+    .EXAMPLE
+    $accountMetadata = Get-XrmEntityMetadata -XrmClient $xrmClient -LogicalName "account" -Filter Attributes;
+
+    .EXAMPLE
+    $projectMetadata = Get-XrmEntityMetadata -XrmClient $xrmClient -LogicalName "new_project" -Filter Entity -IfExists;
+    if (-not $projectMetadata) {
+        Write-Host "Table new_project not found";
+    }
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmEntityMetadata.md
 #>
 function Get-XrmEntityMetadata {
     [CmdletBinding()]

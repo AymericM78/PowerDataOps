@@ -5,11 +5,22 @@
     .DESCRIPTION
     Populate XrmToolbox connection object from XML file.
 
-    .PARAMETER Name
-    XTB connections file path.
+    .PARAMETER FilePath
+    XTB connections file path (.xml). A relative path is read from the PowerShell location.
+
+    .OUTPUTS
+    PSCustomObject. The connection (see New-XrmConnection) with its Name, FilePath and Instances (Name, Url, UniqueName, ConnectionString, ParentConnection).
+
+    .EXAMPLE
+    $connection = Import-XrmConnection -FilePath "C:\Temp\XrmToolBox\Connections\Contoso.xml";
+    $connection.Instances | Select-Object -Property Name, Url;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Import-XrmConnection.md
 #>
 function Import-XrmConnection {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory = $true)]
@@ -22,6 +33,8 @@ function Import-XrmConnection {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($FilePath) { $FilePath = Resolve-XrmPathInternal -Path $FilePath; }
         $connectionXml = [xml] [IO.File]::ReadAllText($FilePath);
 
         $connection = New-XrmConnection;

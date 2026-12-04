@@ -7,9 +7,21 @@
     
     .PARAMETER Name
     Instance domain name for instance url (myinstance => myinstance.crm.dynamics1.com)
+
+    .OUTPUTS
+    PSCustomObject. Instance object (see New-XrmInstance), with the connection string built from the current connection. An error is raised when no instance has this domain name.
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    $instance = Get-XrmInstance -Name "contoso-dev";
+    $xrmClient = New-XrmClient -ConnectionString $instance.ConnectionString;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmInstance.md
 #>
 function Get-XrmInstance {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory = $true)]

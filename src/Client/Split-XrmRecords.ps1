@@ -8,8 +8,8 @@
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
-    .PARAMETER Record
-    Row / Record to split. (Entity)
+    .PARAMETER RecordReference
+    Reference of the row to unlink the others from. (EntityReference)
 
     .PARAMETER RecordReferences
     Rows / Records references to split to Record. (EntityReference array)
@@ -17,16 +17,19 @@
     .PARAMETER RelationShipName
     RelationShip Logical name involve between these records.
 
-    .PARAMETER IgnoreExistings
-    Prevent exceptions if record associations doesn't exist.
+    .PARAMETER RelationShipRole
+    Role of RecordReference when the relationship links a table to itself: Referencing or Referenced. (Default: Referencing)
 
     .OUTPUTS
     System.Void.
 
     .EXAMPLE
-    $record = Get-XrmRecord -LogicalName "account" -Id $accountId;
+    $account = Get-XrmRecord -LogicalName "account" -Id $accountId;
     $contactRefs = @(New-XrmEntityReference -LogicalName "contact" -Id $contactId);
-    Split-XrmRecords -Record $record -RecordReferences $contactRefs -RelationShipName "contact_customer_accounts";
+    Split-XrmRecords -RecordReference $account.Reference -RecordReferences $contactRefs -RelationShipName "contact_customer_accounts";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Split-XrmRecords.md
 #>
 function Split-XrmRecords {
     [CmdletBinding(SupportsShouldProcess)]

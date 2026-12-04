@@ -48,6 +48,9 @@
     Add-XrmOptionSetValue -EntityLogicalName "account" -AttributeLogicalName "new_category" -Value 100000 -Label (New-XrmLabel -Text "Premium");
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmOptionSetValue.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/insertoptionvalue
 #>
 function Add-XrmOptionSetValue {

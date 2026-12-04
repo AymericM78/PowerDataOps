@@ -10,9 +10,20 @@
 
     .PARAMETER Take
     Number of logs to retrieve. (Default : 50)
+
+    .OUTPUTS
+    PSCustomObject[]. Solution history rows (msdyn_solutionhistory), latest first: operation, solution name and version, publisher, status, result, error, start and end time...
+
+    .EXAMPLE
+    $history = Get-XrmSolutionHistory -XrmClient $xrmClient -Take 10;
+    $history | Format-Table msdyn_name, msdyn_operation, msdyn_result, msdyn_endtime;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmSolutionHistory.md
 #>
 function Get-XrmSolutionHistory {
-    [CmdletBinding()]    
+    [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

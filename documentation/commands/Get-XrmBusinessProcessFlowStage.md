@@ -13,7 +13,7 @@ StageName|String|2|true||Name of the BPF stage to retrieve.
 ProcessId|Guid|3|true||Business process flow unique identifier (workflow id).
 
 ## Outputs
-System.Management.Automation.PSObject
+PSCustomObject. The processstage row, with its Id and Reference (no other column is read). An error is thrown when no stage matches.
 
 ## Usage
 
@@ -27,5 +27,9 @@ Get-XrmBusinessProcessFlowStage [[-XrmClient] <ServiceClient>] [-StageName] <Str
 $xrmClient = New-XrmClient -ConnectionString $connectionString;
 $stage = Get-XrmBusinessProcessFlowStage -XrmClient $xrmClient -StageName "Qualify" -ProcessId $bpfProcessId;
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmBusinessProcessFlowStage.md
 
 

@@ -25,6 +25,9 @@
     .EXAMPLE
     $name = Get-XrmLabelText -Labels @{ 1036 = "Comptes actifs" } -LanguageCode 1033;
     # 1033 missing -> falls back to "Comptes actifs"
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmLabelText.md
 #>
 function Get-XrmLabelText {
     [CmdletBinding()]

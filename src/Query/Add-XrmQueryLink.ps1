@@ -6,7 +6,7 @@
     Add new link to given query expression to join to another table / entity.
 
     .PARAMETER Query
-    QueryExpression where condition should be add.
+    QueryExpression where link should be add.
 
     .PARAMETER FromAttributeName
     Gets or sets the logical name of the attribute of the entity that you are linking from.
@@ -16,6 +16,24 @@
 
     .PARAMETER ToAttributeName
     Gets or sets the logical name of the attribute of the entity that you are linking to.
+
+    .PARAMETER Alias
+    Alias of the linked entity (EntityAlias). Its columns are then returned as alias.column.
+
+    .PARAMETER JoinOperator
+    Join operator of the link: Inner, LeftOuter, Natural, Exists, In, Any, NotAny, All, NotAll or MatchFirstRowUsingCrossApply. (Default: Inner)
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.Query.LinkEntity. The new link, to add columns and conditions to it (Add-XrmQueryLinkColumns, Add-XrmQueryLinkCondition).
+
+    .EXAMPLE
+    $query = New-XrmQueryExpression -LogicalName "contact" -Columns "fullname";
+    $link = $query | Add-XrmQueryLink -ToEntityName "account" -FromAttributeName "parentcustomerid" -ToAttributeName "accountid" -Alias "parentaccount" -JoinOperator LeftOuter;
+    $link | Add-XrmQueryLinkColumns -Columns "name" | Out-Null;
+    $contacts = $xrmClient | Get-XrmMultipleRecords -Query $query;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryLink.md
 #>
 function Add-XrmQueryLink {
     [CmdletBinding()]

@@ -11,9 +11,21 @@
 
     .PARAMETER Maximum
     Maximum tries below raising an error.
+
+    .OUTPUTS
+    System.Object. Whatever the script block returns.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $fetch = New-XrmFetchExpression -FetchXml '<fetch top="10"><entity name="account"><attribute name="name" /></entity></fetch>';
+    $page = Protect-XrmCommand -ScriptBlock { $xrmClient.RetrieveMultiple($fetch) };
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Protect-XrmCommand.md
 #>
 function Protect-XrmCommand {
     [CmdletBinding()]
+    [OutputType([System.Object])]
     param
     (        
         [Parameter(Mandatory = $true)]

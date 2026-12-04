@@ -22,6 +22,9 @@
 
     .EXAMPLE
     $optionSet = Get-XrmGlobalOptionSet -Name "new_status";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmGlobalOptionSet.md
 #>
 function Get-XrmGlobalOptionSet {
     [CmdletBinding()]

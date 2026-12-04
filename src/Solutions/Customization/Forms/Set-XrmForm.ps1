@@ -35,6 +35,9 @@
     .EXAMPLE
     Set-XrmForm -FormReference $formRef -Name "Updated Main Form" -FormXml $newXml;
     Set-XrmForm -FormReference $formRef -FormXml $newXml -SolutionUniqueName "MySolution";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmForm.md
 #>
 function Set-XrmForm {
     [CmdletBinding(SupportsShouldProcess)]

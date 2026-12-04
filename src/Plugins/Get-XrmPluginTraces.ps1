@@ -4,18 +4,31 @@
 
     .DESCRIPTION
     Get latest plugin trace log from target instance.
+    The traces are shown in a grid view (Out-GridView, Windows only), latest first: the rows selected there are returned with all their columns.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
-    .PARAMETER ErrorOnly
-    If true, filter results to return only errors. (Default: false = all traces)
+    .PARAMETER ErrorsOnly
+    If true, filter results to return only errors (traces with exception details). (Default: false = all traces)
 
     .PARAMETER Take
     Specify number of items to retrieve. (Default : 50)
+
+    .OUTPUTS
+    PSCustomObject[]. The plugintracelog rows selected in the grid view.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $traces = $xrmClient | Get-XrmPluginTraces -ErrorsOnly $true -Take 20;
+    $traces | Select-Object typename, messagename, exceptiondetails;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmPluginTraces.md
 #>
 function Get-XrmPluginTraces {
     [CmdletBinding()]    
+    [OutputType([PSCustomObject[]])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

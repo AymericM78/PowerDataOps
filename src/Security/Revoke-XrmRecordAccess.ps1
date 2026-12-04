@@ -22,6 +22,9 @@
     $userRef = New-XrmEntityReference -LogicalName "systemuser" -Id $userId;
     $accountRef = New-XrmEntityReference -LogicalName "account" -Id $accountId;
     Revoke-XrmRecordAccess -XrmClient $xrmClient -PrincipalReference $userRef -TargetReference $accountRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Revoke-XrmRecordAccess.md
 #>
 function Revoke-XrmRecordAccess {
     [CmdletBinding(SupportsShouldProcess)]

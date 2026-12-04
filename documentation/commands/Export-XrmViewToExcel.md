@@ -33,6 +33,7 @@ Export-XrmViewToExcel -EntityLogicalName "account" -ViewName "Active Accounts" -
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmViewToExcel.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

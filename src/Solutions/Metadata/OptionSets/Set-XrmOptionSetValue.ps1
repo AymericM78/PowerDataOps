@@ -51,6 +51,9 @@
     Set-XrmOptionSetValue -EntityLogicalName "account" -AttributeLogicalName "new_category" -Value 100000 -Label (New-XrmLabel -Text "Premium Updated");
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmOptionSetValue.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/updateoptionvalue
 #>
 function Set-XrmOptionSetValue {

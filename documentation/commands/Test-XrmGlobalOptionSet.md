@@ -27,4 +27,8 @@ Test-XrmGlobalOptionSet [[-XrmClient] <ServiceClient>] [-Name] <String> [[-Retri
 Test-XrmGlobalOptionSet -Name "new_status";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmGlobalOptionSet.md
+
 

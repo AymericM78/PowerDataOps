@@ -31,6 +31,9 @@
     };
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmSolutionComponent.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/solutioncomponent
 #>
 function Remove-XrmSolutionComponent {

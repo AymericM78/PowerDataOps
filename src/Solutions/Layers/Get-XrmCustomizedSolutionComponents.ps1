@@ -32,6 +32,9 @@
 
     .EXAMPLE
     $components = Get-XrmCustomizedSolutionComponents -SolutionUniqueName "MySolution" -ComponentTypes @(60, 26) -IncludeDetails;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmCustomizedSolutionComponents.md
 #>
 function Get-XrmCustomizedSolutionComponents {
     [CmdletBinding()]

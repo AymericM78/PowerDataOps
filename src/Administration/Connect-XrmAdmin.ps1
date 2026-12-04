@@ -7,18 +7,16 @@
     .DESCRIPTION
     Use this command to embed Power Apps Admin cmdlets
     The module Microsoft.PowerApps.Administration.PowerShell is loaded here, on first use, not when PowerDataOps is imported. It is not installed automatically: install it with Install-Module -Name Microsoft.PowerApps.Administration.PowerShell -Scope CurrentUser.
+    Without parameter, the credentials of the current connection are used (user name and password, client secret or certificate); a connection without credentials (interactive, access token) gives an interactive sign-in, refused with an error when the session cannot show one.
 
     .PARAMETER UserName
     User login
-    
+
     .PARAMETER Password
     User password
-    
-    .PARAMETER TenantId
-    AAD tenant ID (use with Client ID / secret)
 
     .PARAMETER TenantId
-    AAD tenant ID (use with ApplicationId / ClientSecret)
+    AAD tenant ID (use with ApplicationId / ClientSecret or CertificateThumbprint)
 
     .PARAMETER ApplicationId
     AAD Application ID
@@ -31,9 +29,24 @@
     
     .PARAMETER IsEncrypted
     Specify if password or secret are encrypted.
+
+    .OUTPUTS
+    System.Void. The connection state is kept in $Global:XrmContext (IsAdminConnected), which the admin commands check.
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    $instances = Get-XrmInstances;
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    Connect-XrmAdmin;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Connect-XrmAdmin.md
 #>
 function Connect-XrmAdmin {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false)]
@@ -71,14 +84,16 @@ function Connect-XrmAdmin {
     process {
 
         Import-XrmPowerAppsAdminModuleInternal;
+        $xrmConnection = $null;
         if($Global:XrmContext -and $Global:XrmContext.CurrentConnection){
             $xrmConnection = $Global:XrmContext.CurrentConnection;
         }
-        
+        $hasCredentialParameters = ($PSBoundParameters.ContainsKey('UserName') -or $PSBoundParameters.ContainsKey('ClientSecret') -or $PSBoundParameters.ContainsKey('CertificateThumbprint'));
+
         if ($PSBoundParameters.ContainsKey('UserName')) {
-                        
-            $xrmConnection = New-XrmConnection;   
-            $xrmConnection.AuthType = "Office365"; 
+
+            $xrmConnection = New-XrmConnection;
+            $xrmConnection.AuthType = "Office365";
             $xrmConnection.UserName = $UserName;
             if($IsEncrypted){
                 $xrmConnection.Password = Unprotect-XrmToolBoxPassword -EncryptedPassword $Password;
@@ -86,7 +101,6 @@ function Connect-XrmAdmin {
             else{
                 $xrmConnection.Password = $Password;
             }
-            $xrmConnection.Credentials = $credentials;
         }
         elseif ($PSBoundParameters.ContainsKey('ClientSecret')) {
             
@@ -109,31 +123,21 @@ function Connect-XrmAdmin {
             $xrmConnection.ApplicationId = $ApplicationId;
             $xrmConnection.CertificateThumbprint = $CertificateThumbprint;
         }
-        else {
-            if (-not $Global:XrmContext) {
-                Add-PowerAppsAccount;
-                
-                if (-not $Global:XrmContext) {            
-                    $Global:XrmContext = New-XrmContext; 
-                }    
-                $Global:XrmContext.IsAdminConnected = $true;               
-                $Global:XrmContext.IsEncrypted = $IsEncrypted;
-                return;
-            }
-        }
 
-        if (-not $Global:XrmContext) {            
-            $Global:XrmContext = New-XrmContext; 
+        if (-not $Global:XrmContext) {
+            $Global:XrmContext = New-XrmContext;
+        }
+        if ($xrmConnection) {
             $Global:XrmContext.CurrentConnection = $xrmConnection;
-        }      
-        else {
-            if ($xrmConnection) {
-                $Global:XrmContext.CurrentConnection = $xrmConnection;
-            }
         }
 
-        $Global:XrmContext.IsAdminConnected = Connect-XrmAdminInternal;
-        $Global:XrmContext.IsEncrypted = $IsEncrypted;
+        # Connect-XrmAdminInternal raises an error instead of returning $false (H23)
+        $Global:XrmContext.IsAdminConnected = $false;
+        $Global:XrmContext.IsAdminConnected = Connect-XrmAdminInternal -XrmConnection $xrmConnection;
+        # IsEncrypted describes the secrets given here: a call without them keeps the value of the current connection
+        if ($hasCredentialParameters) {
+            $Global:XrmContext.IsEncrypted = $IsEncrypted;
+        }
     }
     end {
         $StopWatch.Stop();
@@ -146,6 +150,13 @@ function Connect-XrmAdminInternal {
     [CmdletBinding()]
     param
     (
+        [Parameter(Mandatory = $false)]
+        $XrmConnection,
+
+        # For the tests: reason why the session cannot show an interactive sign-in (Get-XrmNonInteractiveReasonInternal by default)
+        [Parameter(Mandatory = $false)]
+        [string]
+        $NonInteractiveReason = (Get-XrmNonInteractiveReasonInternal)
     )
     begin {   
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
@@ -157,6 +168,26 @@ function Connect-XrmAdminInternal {
         # I don't know if endpoint or audience are usefull here
         # https://docs.microsoft.com/en-us/powershell/module/microsoft.powerapps.administration.powershell/add-powerappsaccount?view=pa-ps-latest
         
+        $xrmConnection = $XrmConnection;
+        $authType = ([string]$xrmConnection.AuthType).ToLowerInvariant();
+        if ($authType -in @("oauth", "office365")) {
+            if ($xrmConnection.Password) {
+                $authType = "office365";
+            }
+            elseif ($xrmConnection.ClientSecret) {
+                $authType = "clientsecret";
+            }
+            else {
+                $authType = "";
+            }
+        }
+
+        # No credentials (interactive connection, access token, no connection): interactive sign-in. Before 2.0.0.77 it only
+        # happened without any Dataverse connection; otherwise the function returned $false without error (H23)
+        if ($authType -notin @("office365", "clientsecret", "certificate") -and $NonInteractiveReason) {
+            throw "Connect-XrmAdmin needs credentials (-UserName and -Password, -TenantId -ApplicationId with -ClientSecret or -CertificateThumbprint) or an interactive sign-in, which this session cannot show: $NonInteractiveReason.";
+        }
+
         # Force disconnect to refresh token
         $Global:currentSession = $null;
         Remove-PowerAppsAccount;
@@ -164,22 +195,8 @@ function Connect-XrmAdminInternal {
         # Force TLS 1.2
         [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12;
 
-        $xrmConnection = $Global:XrmContext.CurrentConnection;
-
-        $authType = $xrmConnection.AuthType.ToLower();
-        if ($authType -eq "oauth") {
-            if ($xrmConnection.Password) {
-                $authType = "office365";
-            }
-            elseif ($xrmConnection.ClientSecret) {
-                $authType = "clientsecret";
-            }
-        }
-        
         if ($authType -eq "office365") {
-            
-            # Set Credential object required authentications
-            $credentials = Set-XrmCredentials -Login $xrmConnection.UserName -Password $xrmConnection.Password;        
+
             $securePassword = ConvertTo-SecureString -String $xrmConnection.Password -AsPlainText -Force;
             Add-PowerAppsAccount -Username $xrmConnection.UserName -Password $securePassword -Endpoint prod;
 
@@ -195,7 +212,9 @@ function Connect-XrmAdminInternal {
 
             return $true;
         }
-        return $false;
+
+        Add-PowerAppsAccount -Endpoint prod;
+        return $true;
     }
     end {
         $StopWatch.Stop();

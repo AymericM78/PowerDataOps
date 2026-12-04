@@ -43,6 +43,9 @@
         (New-XrmOption -Value 100000001 -Label (New-XrmLabel -Text "High") -Color "#FCE1E4")
     );
     Add-XrmGlobalOptionSet -Name "new_priority" -DisplayName (New-XrmLabel -Text "Priority") -Options $options;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmGlobalOptionSet.md
 #>
 function Add-XrmGlobalOptionSet {
     [CmdletBinding(SupportsShouldProcess)]

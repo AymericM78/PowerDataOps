@@ -22,6 +22,7 @@ $allTests = @(
     @{ Category = "Client";        File = "Client\AccessToken.Tests.ps1" },
     @{ Category = "Client";        File = "Client\ModuleLoad.Tests.ps1" },
     @{ Category = "Client";        File = "Client\CrossPlatform.Tests.ps1" },
+    @{ Category = "Client";        File = "Client\Help.Tests.ps1" },
     @{ Category = "Excel";         File = "Excel\Read-XrmExcelSheet.Tests.ps1" },
     @{ Category = "Metadata";      File = "Metadata\Set-XrmTableIcon.Tests.ps1" },
     @{ Category = "Query";         File = "Query\QueryExpression.Tests.ps1" },

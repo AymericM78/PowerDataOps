@@ -5,8 +5,21 @@
     .DESCRIPTION
     Represent Entity objects to custom objects array.
 
-    .PARAMETER Record
+    .PARAMETER InputObject
     Entity record / table rows (Entity array).
+
+    .OUTPUTS
+    PSCustomObject[]. One row per Entity, as built by ConvertTo-XrmObject.
+
+    .EXAMPLE
+    $query = New-XrmQueryExpression -LogicalName "systemform" -Columns "name", "formxml";
+    $request = New-XrmRequest -Name "RetrieveUnpublishedMultiple";
+    $request | Add-XrmRequestParameter -Name "Query" -Value $query | Out-Null;
+    $response = Invoke-XrmRequest -XrmClient $xrmClient -Request $request;
+    $forms = $response.Results["EntityCollection"].Entities | ConvertTo-XrmObjects;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/ConvertTo-XrmObjects.md
 #>
 function ConvertTo-XrmObjects {
     [CmdletBinding()]

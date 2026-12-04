@@ -36,4 +36,8 @@ Set-XrmChart -ChartReference $chartRef -Name "Updated Revenue Chart";
 Set-XrmChart -ChartReference $chartRef -DataDescription $newXml -SolutionUniqueName "MySolution";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmChart.md
+
 

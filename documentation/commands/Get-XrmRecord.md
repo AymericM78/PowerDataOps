@@ -13,8 +13,7 @@ XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to t
 LogicalName|String|2|true||Table / Entity logical name.
 Key|String|3|false||Specify alternate key attribute name to search.
 AttributeName|String|4|false||Specify attribute name to search.
-Value|Object|5|true||Specify key or attribute value to search.
-Use Id to specify row (entity record) unique identifier
+Value|Object|5|true||Specify key or attribute value to search.<br/>Use Id to specify row (entity record) unique identifier
 Columns|String[]|6|false||Specify row (entity record) columns to return. (array)
 Attributes|Hashtable|named|true||Hashtable of column = value conditions, all required (AND). A $null value matches an empty column; an EntityReference, OptionSetValue or Money value is compared on its id or value.
 IfExists|SwitchParameter|named|false|False|Return $null when the row does not exist (search by id or key), instead of raising an error.
@@ -53,6 +52,6 @@ if (-not $account) { Write-Host "Deleted meanwhile"; }
 
 ## More informations
 
-System.Object[]
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmRecord.md
 
 

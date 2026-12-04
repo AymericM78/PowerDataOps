@@ -13,7 +13,7 @@ XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to t
 MetadataId|Guid|2|false||The MetadataId (GUID) of the table to update. Either MetadataId or LogicalName is required.
 DisplayName|String|3|false||New display name for the table.
 DisplayCollectionName|String|4|false||New plural display name for the table.
-Description|String|5|false||
+Description|String|5|false||New description for the table, in the language given by LanguageCode. An empty value leaves the description unchanged.
 OwnershipType|OwnershipTypes|6|false||Ownership type (UserOwned or OrganizationOwned).
 IsActivity|Boolean|7|false|False|Whether the table is an activity entity.
 HasNotes|Boolean|8|false|False|Whether the table has notes enabled.
@@ -34,8 +34,7 @@ IsMailMergeEnabled|Boolean|22|false|False|Whether mail merge is enabled.
 ChangeTrackingEnabled|Boolean|23|false|False|Whether change tracking is enabled.
 SyncToExternalSearchIndex|Boolean|24|false|False|Whether the table is indexed by Dataverse search.
 IsAvailableOffline|Boolean|25|false|False|Whether the table is available offline.
-IsBusinessProcessEnabled|Boolean|26|false|False|Whether business process flows can be created on the table (the platform then adds the process columns; it cannot be turned off afterwards).
-IsBPFEntity is not offered: it marks the tables the platform generates for a business process flow, and UpdateEntity ignores it.
+IsBusinessProcessEnabled|Boolean|26|false|False|Whether business process flows can be created on the table (the platform then adds the process columns; it cannot be turned off afterwards).<br/>IsBPFEntity is not offered: it marks the tables the platform generates for a business process flow, and UpdateEntity ignores it.
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 

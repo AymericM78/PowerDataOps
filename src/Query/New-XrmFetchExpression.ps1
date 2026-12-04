@@ -7,6 +7,17 @@
 
     .PARAMETER FetchXml
     FetchXML query string.
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.Query.FetchExpression. The query, to pass to Get-XrmMultipleRecords.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $fetch = New-XrmFetchExpression -FetchXml '<fetch><entity name="contact"><attribute name="fullname" /><attribute name="emailaddress1" /></entity></fetch>';
+    $contacts = $xrmClient | Get-XrmMultipleRecords -Query $fetch;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmFetchExpression.md
 #>
 function New-XrmFetchExpression {
     [CmdletBinding()]

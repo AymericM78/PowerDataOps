@@ -13,9 +13,19 @@
 
     .PARAMETER ComponentTypes
     Solution components types number to clean. (Default = 26, 59, 60, 61, 62, 300 = SavedQuery, SavedQueryVisualization, SystemForm, WebResource, SiteMap, Canvas App)
+
+    .OUTPUTS
+    System.Void. A component that cannot be cleaned is reported as a warning; the others are still processed.
+
+    .EXAMPLE
+    Clear-XrmActiveCustomizations -XrmClient $xrmClient -SolutionUniqueName "contoso_core" -ComponentTypes 26, 60;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Clear-XrmActiveCustomizations.md
 #>
 function Clear-XrmActiveCustomizations {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

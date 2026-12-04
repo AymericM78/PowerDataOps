@@ -25,4 +25,8 @@ New-XrmOptionSetValue [-Value] <Int32> [<CommonParameters>]
 $optionSet = New-XrmOptionSetValue -Value 1;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmOptionSetValue.md
+
 

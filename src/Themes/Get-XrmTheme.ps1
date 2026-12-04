@@ -8,14 +8,24 @@
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
-    .PARAMETER SolutionUniqueName
+    .PARAMETER Name
     Theme name to retrieve.
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : All columns)
+
+    .OUTPUTS
+    PSCustomObject. The theme row (see Get-XrmRecord). Throws an error when no theme has this name.
+
+    .EXAMPLE
+    $theme = Get-XrmTheme -XrmClient $xrmClient -Name "Contoso" -Columns "name", "navbarbackgroundcolor", "globallinkcolor";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmTheme.md
 #>
 function Get-XrmTheme {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

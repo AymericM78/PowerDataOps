@@ -25,6 +25,9 @@
     $filePath = Get-XrmRecordFileDownload -RecordReference $recordRef -FileAttributeName "entityimage" -OutputPath "C:\Temp\photo.png";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmRecordFileDownload.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/file-attributes
 #>
 function Get-XrmRecordFileDownload {
@@ -55,6 +58,8 @@ function Get-XrmRecordFileDownload {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($OutputPath) { $OutputPath = Resolve-XrmPathInternal -Path $OutputPath; }
         # Initialize download
         $initRequest = New-XrmRequest -Name "InitializeFileBlocksDownload";
         $target = New-XrmEntityReference -LogicalName $RecordReference.LogicalName -Id $RecordReference.Id;

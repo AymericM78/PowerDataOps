@@ -19,6 +19,9 @@
     if (-not $result.ValidationSuccess) { $result.ValidationIssueList | Format-Table; }
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmAppModule.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/validateapp
 #>
 function Test-XrmAppModule {

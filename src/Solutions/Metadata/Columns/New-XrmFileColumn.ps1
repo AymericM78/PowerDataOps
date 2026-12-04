@@ -38,6 +38,9 @@
     Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmFileColumn.md
+
+    .LINK
     https://learn.microsoft.com/power-apps/developer/data-platform/file-column-data
 #>
 function New-XrmFileColumn {

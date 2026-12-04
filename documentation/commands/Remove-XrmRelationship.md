@@ -28,4 +28,8 @@ Remove-XrmRelationship [[-XrmClient] <ServiceClient>] [-Name] <String> [-WhatIf]
 Remove-XrmRelationship -Name "new_account_contact";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmRelationship.md
+
 

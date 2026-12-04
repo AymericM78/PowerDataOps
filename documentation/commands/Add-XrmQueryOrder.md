@@ -13,12 +13,24 @@ Field|String|2|true||Column / attribute logical name to sort.
 OrderType|OrderType|3|true||Specify order on given column : ascending or descending.
 
 ## Outputs
-Microsoft.Xrm.Sdk.Query.QueryExpression
+Microsoft.Xrm.Sdk.Query.QueryExpression. The query, for pipeline chaining.
 
 ## Usage
 
 ```Powershell 
 Add-XrmQueryOrder [-Query] <QueryExpression> [-Field] <String> [-OrderType] {Ascending | Descending} [<CommonParameters>]
 ``` 
+
+## Examples
+
+```Powershell 
+$query = New-XrmQueryExpression -LogicalName "account" -Columns "name", "createdon";
+$query = $query | Add-XrmQueryOrder -Field "createdon" -OrderType Descending;
+$accounts = $xrmClient | Get-XrmMultipleRecords -Query $query;
+``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryOrder.md
 
 

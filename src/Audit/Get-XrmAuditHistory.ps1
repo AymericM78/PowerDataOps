@@ -13,9 +13,21 @@
 
     .PARAMETER AttributeFilter
     Attributes logical names to filter.
+
+    .OUTPUTS
+    PSCustomObject[]. One object per changed column and audit record, latest first: Object, Id, ObjectId, Key, AttributeName, CreatedOn, CreatedOn_Value, User, Operation, Action, OldValue, NewValue (formatted value when there is one).
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $accountReference = New-XrmEntityReference -LogicalName "account" -Id $accountId;
+    $changes = Get-XrmAuditHistory -XrmClient $xrmClient -RecordReference $accountReference -AttributeFilter "name", "telephone1";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAuditHistory.md
 #>
 function Get-XrmAuditHistory {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

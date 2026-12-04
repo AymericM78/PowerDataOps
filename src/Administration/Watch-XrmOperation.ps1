@@ -9,10 +9,22 @@
     Operation Url provided when admin operation is invoked.
 
     .PARAMETER PollingIntervalSeconds
-    Delay between each status check.
+    Delay between each status check. (Default: 5)
+
+    .OUTPUTS
+    System.Void. Each status check (operation state and stages) is written to the host and to the log. The command returns when the operation is no longer running, without raising an error when it failed.
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    $response = Copy-PowerAppEnvironment -EnvironmentName $targetEnvironmentId -CopyToRequestDefinition $copyRequest;
+    Watch-XrmOperation -OperationUrl $response.Headers["Operation-Location"] -PollingIntervalSeconds 30;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Watch-XrmOperation.md
 #>
 function Watch-XrmOperation {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]

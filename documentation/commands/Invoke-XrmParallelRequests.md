@@ -48,6 +48,7 @@ $faults | Format-Table Index, Message;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Invoke-XrmParallelRequests.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/send-parallel-requests
 
 

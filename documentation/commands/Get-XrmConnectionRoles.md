@@ -31,6 +31,7 @@ $roles = Get-XrmConnectionRoles -Name "Stakeholder";
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmConnectionRoles.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/describe-relationship-entities-connection-roles
 
 

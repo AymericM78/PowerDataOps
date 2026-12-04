@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Test-XrmPublisher -PublisherUniqueName "contoso";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmPublisher.md
 #>
 function Test-XrmPublisher {
     [CmdletBinding()]

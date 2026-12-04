@@ -56,6 +56,8 @@ function Export-XrmTranslations {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($ExportPath) { $ExportPath = Resolve-XrmPathInternal -Path $ExportPath; }
         $request = New-XrmRequest -Name "ExportTranslation";
         $request = $request | Add-XrmRequestParameter -Name "SolutionName" -Value $SolutionUniqueName;
         try {

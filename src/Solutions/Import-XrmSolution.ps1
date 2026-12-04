@@ -18,7 +18,7 @@
     Gets or sets whether any processes (workflows) included in the solution should be activated after they are imported. (Default : true)
 
     .PARAMETER OverwriteUnmanagedCustomizations
-    Gets or sets whether any unmanaged customizations that have been applied over existing managed solution components should be overwritten. (Default : true)
+    Gets or sets whether any unmanaged customizations that have been applied over existing managed solution components should be overwritten. (Default : false)
 
     .PARAMETER ConvertToManaged
     Direct the system to convert any matching unmanaged customizations into your managed solution. (Default : false)
@@ -27,7 +27,7 @@
     Gets or sets whether to import the solution as a holding solution with immediate application of the upgrade. (Default : false)
 
     .PARAMETER SkipProductUpdateDependencies
-    Gets or sets whether enforcement of dependencies related to product updates should be skipped. (Default : false)
+    Gets or sets whether enforcement of dependencies related to product updates should be skipped. (Default : true)
     
     .PARAMETER StartUpgrade
     Start Upgrade operation immediatly after solution import. (Default : false)
@@ -37,6 +37,9 @@
 
     .PARAMETER PassThru
     Return the status of the import system job (see Watch-XrmAsynchOperation). (Default: nothing is returned)
+
+    .PARAMETER TimeoutInMinutes
+    Maximum time to wait for the import system job. (Default: 60)
 
     .OUTPUTS
     PSCustomObject. With PassThru only: Id, StatusCode, Status, Message, FriendlyMessage of the import system job.
@@ -97,13 +100,20 @@ function Import-XrmSolution {
 
         [Parameter(Mandatory = $false)]
         [switch]
-        $PassThru
+        $PassThru,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 1440)]
+        [int]
+        $TimeoutInMinutes = 60
     )
     begin {   
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($SolutionFilePath) { $SolutionFilePath = Resolve-XrmPathInternal -Path $SolutionFilePath; }
 
         # Retrieve solution content
         $solutionContent = [System.IO.File]::ReadAllBytes($SolutionFilePath);
@@ -143,7 +153,7 @@ function Import-XrmSolution {
             $importJob = $null;
             # Hashtable: the watcher scriptblock runs in a child scope, a plain variable would not keep the value between polls
             $importProgress = @{ Last = $null };
-            $importStatus = $XrmClient | Watch-XrmAsynchOperation -AsyncOperationId $asyncOperationId -ScriptBlock {
+            $importStatus = $XrmClient | Watch-XrmAsynchOperation -AsyncOperationId $asyncOperationId -TimeoutInMinutes $TimeoutInMinutes -ScriptBlock {
                 param($asyncOperation)
 
                 try {
@@ -162,10 +172,14 @@ function Import-XrmSolution {
                 $importProgress.Last = $importJob.progress;
             }
 
-            $importJob = $XrmClient | Get-XrmRecord -LogicalName "importjob" -Id $importJobId -Columns "completedon", "data", "progress";
-            $xmlData = [xml] $importJob.data;
-            $resultNode = $xmlData.importexportxml.solutionManifests.solutionManifest.result;
-            if ($resultNode.result -eq "failure") {
+            # The import job holds the detailed error. It may be missing or empty when the system job failed early: its status
+            # is then the error (before 2.0.0.77, reading it first raised "not found" or an XML error instead, B1)
+            $importJob = $XrmClient | Get-XrmRecord -LogicalName "importjob" -Id $importJobId -Columns "completedon", "data", "progress" -IfExists;
+            $resultNode = $null;
+            if ($importJob -and -not [string]::IsNullOrWhiteSpace($importJob.data)) {
+                $resultNode = ([xml] $importJob.data).importexportxml.solutionManifests.solutionManifest.result;
+            }
+            if ($resultNode -and $resultNode.result -eq "failure") {
                 throw "$($resultNode.errorcode): $($resultNode.errortext)";
             }
             if ($importStatus.StatusCode -ne 30) {

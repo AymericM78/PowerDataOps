@@ -35,6 +35,7 @@ Set-XrmOptionSetOrder -EntityLogicalName "account" -AttributeLogicalName "new_ca
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmOptionSetOrder.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/orderoption
 
 

@@ -55,6 +55,9 @@
     Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute -DisplayNameLabels @{ 1033 = "Enabled"; 1036 = "Active" };
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmBooleanColumn.md
+
+    .LINK
     https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 #>
 function New-XrmBooleanColumn {

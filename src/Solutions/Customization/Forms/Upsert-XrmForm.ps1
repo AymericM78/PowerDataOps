@@ -27,7 +27,7 @@
     Form XML definition.
 
     .PARAMETER FormType
-    Form type (0=Dashboard, 2=Main, 5=Mobile, 6=QuickCreate, 7=QuickView).
+    Form type (0=Dashboard, 2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate).
 
     .PARAMETER Description
     Form description.
@@ -40,6 +40,9 @@
 
     .EXAMPLE
     $ref = Upsert-XrmForm -Id $formId -EntityLogicalName "account" -Name "Custom Main Form" -FormXml $xml -FormType 2 -SolutionUniqueName "MySolution";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmForm.md
 #>
 function Upsert-XrmForm {
     [CmdletBinding(DefaultParameterSetName = "ByName", SupportsShouldProcess)]

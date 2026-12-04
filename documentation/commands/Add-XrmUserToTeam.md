@@ -15,7 +15,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-System.Void
+System.Void.
 
 ## Usage
 
@@ -32,5 +32,9 @@ $userRef1 = New-XrmEntityReference -LogicalName "systemuser" -Id $userId1;
 $userRef2 = New-XrmEntityReference -LogicalName "systemuser" -Id $userId2;
 Add-XrmUserToTeam -XrmClient $xrmClient -TeamReference $teamRef -UserReferences @($userRef1, $userRef2);
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmUserToTeam.md
 
 

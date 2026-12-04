@@ -26,9 +26,7 @@ Microsoft.Xrm.Sdk.Metadata.DoubleAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmDoubleColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-Precision] <Int32>] [[-MinValue] <Double>] [[-MaxValue] 
-<Double>] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] 
-[[-LanguageCode] <Int32>] [<CommonParameters>]
+New-XrmDoubleColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-Precision] <Int32>] [[-MinValue] <Double>] [[-MaxValue] <Double>] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -40,6 +38,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmDoubleColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 
 

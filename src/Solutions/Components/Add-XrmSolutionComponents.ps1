@@ -35,6 +35,9 @@
         [pscustomobject]@{ ComponentId = $viewId; ComponentType = 26 }
     );
     Add-XrmSolutionComponents -SolutionUniqueName "MySolution" -Components $components;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmSolutionComponents.md
 #>
 function Add-XrmSolutionComponents {
     [CmdletBinding(SupportsShouldProcess)]

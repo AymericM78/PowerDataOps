@@ -36,4 +36,8 @@ Set-XrmView -ViewReference $viewRef -Name "All Active Accounts" -FetchXml $newFe
 Set-XrmView -ViewReference $viewRef -FetchXml $newFetchXml -SolutionUniqueName "MySolution";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmView.md
+
 

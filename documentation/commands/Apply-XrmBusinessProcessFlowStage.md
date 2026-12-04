@@ -18,6 +18,8 @@ ProcessId|Guid|6|true||Business process flow unique identifier (workflow id).
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
+## Outputs
+System.Void.
 
 ## Usage
 
@@ -32,5 +34,9 @@ $xrmClient = New-XrmClient -ConnectionString $connectionString;
 $caseRef = New-XrmEntityReference -LogicalName "incident" -Id $caseId;
 Apply-XrmBusinessProcessFlowStage -XrmClient $xrmClient -TargetRecordReference $caseRef -TargetStageName "Qualify" -BpfEntityLogicalName "df_casebpf" -BpfLookupAttributeName "bpf_df_caseid" -ProcessId $processId;
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Apply-XrmBusinessProcessFlowStage.md
 
 

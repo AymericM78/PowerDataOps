@@ -41,6 +41,9 @@
     Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmDateColumn.md
+
+    .LINK
     https://learn.microsoft.com/power-apps/developer/data-platform/behavior-format-date-time-attribute
 #>
 function New-XrmDateColumn {

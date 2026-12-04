@@ -14,8 +14,7 @@ PrivilegeId|Guid|1|false||Unique identifier of the privilege.
 PrivilegeName|String|2|false||Name of the privilege (e.g. "prvReadAccount"). Used to resolve the PrivilegeId automatically if PrivilegeId is not provided.
 Depth|PrivilegeDepth|3|true||Depth of the privilege (Basic, Local, Deep, Global).
 BusinessUnitId|Guid|4|false|[Guid]::Empty|Business unit unique identifier. Optional, defaults to Guid.Empty.
-XrmClient|ServiceClient|5|false|$Global:XrmClient|Xrm connector initialized to target instance, used to resolve PrivilegeName. Use latest one by default. (Dataverse ServiceClient)
-Declared last to keep the existing positional parameters.
+XrmClient|ServiceClient|5|false|$Global:XrmClient|Xrm connector initialized to target instance, used to resolve PrivilegeName. Use latest one by default. (Dataverse ServiceClient)<br/>Declared last to keep the existing positional parameters.
 EntityLogicalName|String|6|false||Table of the privilege, with AccessRight, instead of PrivilegeId or PrivilegeName.
 AccessRight|String|7|false||Access right of the privilege, with EntityLogicalName: Read, Write, Create, Delete, Append, AppendTo, Assign, Share.
 ClampDepth|SwitchParameter|named|false|False|Replace a depth the privilege does not support by the closest supported one, instead of keeping it as given.

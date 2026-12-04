@@ -19,6 +19,9 @@
     $result = Test-XrmView -ViewId $viewId;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmView.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/validatesavedquery
 #>
 function Test-XrmView {

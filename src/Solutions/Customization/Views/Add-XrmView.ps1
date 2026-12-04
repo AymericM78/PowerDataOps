@@ -44,6 +44,9 @@
 
     .EXAMPLE
     $ref = Add-XrmView -EntityLogicalName "account" -Labels @{ 1033 = "Active accounts"; 1036 = "Comptes actifs" } -LanguageCode 1036 -FetchXml $fetchXml -LayoutXml $layoutXml;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmView.md
 #>
 function Add-XrmView {
     [CmdletBinding(DefaultParameterSetName = "ByName", SupportsShouldProcess)]

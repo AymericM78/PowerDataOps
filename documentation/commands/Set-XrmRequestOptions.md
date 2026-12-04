@@ -37,6 +37,7 @@ $request = $request | Set-XrmRequestOptions -BypassBusinessLogicExecution Custom
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmRequestOptions.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/optional-parameters
 
 

@@ -23,6 +23,9 @@
     .EXAMPLE
     $link = $query | Add-XrmQueryLink -ToEntityName "teammembership" -FromAttributeName "systemuserid" -ToAttributeName "systemuserid";
     $link | Add-XrmQueryLinkCondition -Field "teamid" -Condition Equal -Values $teamId | Out-Null;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryLinkCondition.md
 #>
 function Add-XrmQueryLinkCondition {
     [CmdletBinding()]
@@ -69,11 +72,11 @@ Register-ArgumentCompleter -CommandName Add-XrmQueryLinkCondition -ParameterName
 
     param($CommandName, $ParameterName, $WordToComplete, $CommandAst, $FakeBoundParameters)
 
-    # TODO : Search query in pipeline
-    if (-not ($fakeBoundParameters.ContainsKey("Query"))) {
+    # Columns of the linked table, when the link is given with -Link (a piped link is not known while completing, B7)
+    if (-not $fakeBoundParameters.ContainsKey("Link") -or -not $fakeBoundParameters.Link.LinkToEntityName) {
         return @();
     }
 
-    $validAttributeNames = Get-XrmAttributesLogicalName -EntityLogicalName $fakeBoundParameters.Query.EntityName;
+    $validAttributeNames = Get-XrmAttributesLogicalName -EntityLogicalName $fakeBoundParameters.Link.LinkToEntityName;
     return $validAttributeNames | Where-Object { $_ -like "$wordToComplete*" };
 }

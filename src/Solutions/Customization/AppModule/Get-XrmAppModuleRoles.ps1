@@ -23,6 +23,9 @@
     $roles = Get-XrmAppModuleRoles -AppModuleReference $appRef;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAppModuleRoles.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/appmodule?view=dataverse-latest
 #>
 function Get-XrmAppModuleRoles {

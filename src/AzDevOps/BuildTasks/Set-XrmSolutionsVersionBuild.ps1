@@ -18,9 +18,19 @@
 
     .PARAMETER Solutions
     Solution uniquenames to update, use variable 'Solutions' from associated variable group.
+
+    .OUTPUTS
+    System.Void. Progress is written to the host and to the log.
+
+    .EXAMPLE
+    Set-XrmSolutionsVersionBuild -ConnectionString $connectionString -Solutions "contoso_core,contoso_sales" -Version "2.0.yyMMdd.X" -BuildId "42";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmSolutionsVersionBuild.md
 #>
 function Set-XrmSolutionsVersionBuild {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $false)]

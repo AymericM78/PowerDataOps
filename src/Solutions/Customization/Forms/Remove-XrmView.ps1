@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmView -ViewReference $viewRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmView.md
 #>
 function Remove-XrmView {
     [CmdletBinding(SupportsShouldProcess)]

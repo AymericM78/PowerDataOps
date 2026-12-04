@@ -11,10 +11,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 AppModuleId|Guid|2|true||Guid of the appmodule to add components to.
-Components|Object[]|3|true||Collection of components to add. Supported input shapes:
-- [Microsoft.Xrm.Sdk.EntityReference]
-- @{ ComponentId = <Guid>; ComponentEntityLogicalName = <string> }
-- PSCustomObject with ComponentId / ComponentEntityLogicalName (or Id / LogicalName) properties
+Components|Object[]|3|true||Collection of components to add. Supported input shapes:<br/>- [Microsoft.Xrm.Sdk.EntityReference]<br/>- @{ ComponentId = <Guid>; ComponentEntityLogicalName = <string> }<br/>- PSCustomObject with ComponentId / ComponentEntityLogicalName (or Id / LogicalName) properties
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
@@ -48,6 +45,7 @@ Add-XrmAppComponents -AppModuleId $appId -Components $components;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmAppComponents.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/addappcomponents
 
 

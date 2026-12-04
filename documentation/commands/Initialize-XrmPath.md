@@ -33,6 +33,7 @@ Initialize-XrmPath -Path "C:\Temp\Exports\Accounts.xlsx" -AsFilePath;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Initialize-XrmPath.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

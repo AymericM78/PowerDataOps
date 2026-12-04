@@ -26,9 +26,7 @@ Microsoft.Xrm.Sdk.Metadata.ImageAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmImageColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-MaxSizeInKb] <Int32>] [-CanStoreFullImage] [-IsPrimaryImage] 
-[[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] 
-[[-LanguageCode] <Int32>] [<CommonParameters>]
+New-XrmImageColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-MaxSizeInKb] <Int32>] [-CanStoreFullImage] [-IsPrimaryImage] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -40,6 +38,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmImageColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/image-column-data
 
 

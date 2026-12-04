@@ -4,28 +4,43 @@
 
     .DESCRIPTION
     Push Microsoft Dataverse rows / entity records to Excel file on a specific sheet.
+    A new workbook is created with the rows as a formatted table (header row from HeaderMappings), then saved to ExcelFilePath.
+    Requires Windows and Microsoft Excel (COM automation).
 
     .PARAMETER ExcelFilePath
-    Full path to Excel file.
-    
+    Full path to Excel file. An existing file is replaced. A relative path is read from the PowerShell location.
+
     .PARAMETER SheetName
-    Excel sheet name.
-    
+    Excel sheet name (cut to 31 characters). The table is named Table followed by the sheet name.
+
     .PARAMETER Records
-    Rows / Entity records array.
+    Rows as returned by Get-XrmMultipleRecords: values are read from their Record property (Entity), formatted value first (choice label, lookup name...).
 
     .PARAMETER HeaderMappings
-    Key value pair collection that map Excel column name to record column (attribute logicalname)
+    Ordered dictionary that maps each record column (attribute logicalname, the key) to its Excel column header (the value). Its order gives the order of the columns.
 
     .PARAMETER ColumnsSize
-    Array that specify columns width.
+    Array that specify columns width, in column order.
 
     .PARAMETER TableStyle
     Specify table template name. (Default: TableStyleMedium15)
     More information : https://docs.devexpress.com/OfficeFileAPI/DevExpress.Spreadsheet.BuiltInTableStyleId
+
+    .OUTPUTS
+    System.Void. The workbook is saved to ExcelFilePath.
+
+    .EXAMPLE
+    $query = New-XrmQueryExpression -LogicalName "account" -Columns "name", "industrycode", "createdon";
+    $accounts = Get-XrmMultipleRecords -XrmClient $xrmClient -Query $query;
+    $headerMappings = [ordered]@{ "name" = "Account name"; "industrycode" = "Industry"; "createdon" = "Created on" };
+    Write-XrmExcelSheet -ExcelFilePath "C:\Temp\Accounts.xlsx" -SheetName "Accounts" -Records $accounts -HeaderMappings $headerMappings -ColumnsSize 40, 25, 20;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Write-XrmExcelSheet.md
 #>
 function Write-XrmExcelSheet {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (     
         [Parameter(Mandatory = $true)]
@@ -61,6 +76,8 @@ function Write-XrmExcelSheet {
     }    
     process {
         Assert-XrmWindowsInternal -Feature "Excel automation (COM)";
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($ExcelFilePath) { $ExcelFilePath = Resolve-XrmPathInternal -Path $ExcelFilePath; }
 
         $excelApplication = New-Object -ComObject Excel.Application;
         try {    

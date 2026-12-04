@@ -41,6 +41,9 @@
 
     .EXAMPLE
     $ref = Add-XrmChart -EntityLogicalName "account" -Labels @{ 1033 = "Revenue"; 1036 = "Chiffre d'affaires" } -LanguageCode 1036 -DataDescription $dataXml -PresentationDescription $presXml;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmChart.md
 #>
 function Add-XrmChart {
     [CmdletBinding(DefaultParameterSetName = "ByName", SupportsShouldProcess)]

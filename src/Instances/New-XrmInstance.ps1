@@ -1,9 +1,26 @@
 <#
     .SYNOPSIS
     Initialize new object that represent a Xrm Instance.
+
+    .DESCRIPTION
+    Build an empty instance object, as filled by Get-XrmInstances from the Power Platform environments: Id, Name (domain name), UniqueName, DisplayName, Url, ApiUrl, Location, DataCenter, Sku, Type, Version, BaseLanguage, State, CreationTemplates, ConnectionString and ParentConnection.
+    Nothing is created in Power Platform: use Add-XrmInstance to provision an environment.
+
+    .OUTPUTS
+    PSCustomObject. Instance object with empty values.
+
+    .EXAMPLE
+    $instance = New-XrmInstance;
+    $instance.DisplayName = "Contoso Dev";
+    $instance.Url = "https://contoso-dev.crm4.dynamics.com";
+    $connectionString = $instance | Out-XrmConnectionString;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmInstance.md
 #>
 function New-XrmInstance {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (
     )

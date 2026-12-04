@@ -24,6 +24,9 @@
     $os = Get-XrmGlobalOptionSet -Name "new_priority";
     $os.DisplayName = New-XrmLabel -Text "Priority Level";
     Set-XrmGlobalOptionSet -OptionSetMetadata $os;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmGlobalOptionSet.md
 #>
 function Set-XrmGlobalOptionSet {
     [CmdletBinding(SupportsShouldProcess)]

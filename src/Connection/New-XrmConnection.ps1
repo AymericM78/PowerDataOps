@@ -1,9 +1,27 @@
 <#
     .SYNOPSIS
     Initialize new object that represent a Dataverse Connection.
+
+    .DESCRIPTION
+    Build a connection object without calling Dataverse: Name, Url, AuthType, Credentials, UserName, Password, TenantId, Region, ApplicationId, ClientSecret, CertificateThumbprint, Instances and DevOpsSettings (see New-XrmDevOpsSettings), all empty.
+    With ConnectionString, Url, AuthType, UserName, Password, ApplicationId (ClientId), ClientSecret and CertificateThumbprint (Thumbprint) are read from it.
+
+    .PARAMETER ConnectionString
+    Dataverse connection string to read the connection settings from. (Default: none, the settings stay empty)
+
+    .OUTPUTS
+    PSCustomObject. The connection object.
+
+    .EXAMPLE
+    $connection = New-XrmConnection -ConnectionString "AuthType=ClientSecret;Url=https://contoso.crm.dynamics.com;ClientId=$clientId;ClientSecret=$clientSecret";
+    $connection.Url;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmConnection.md
 #>
 function New-XrmConnection {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     ( 
         [Parameter(Mandatory = $false)]

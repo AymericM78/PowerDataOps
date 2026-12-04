@@ -33,6 +33,7 @@ Set-XrmLocalizedLabel -EntityMoniker $entityRef -AttributeName "DisplayName" -La
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmLocalizedLabel.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/setloclabels
 
 

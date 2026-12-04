@@ -28,6 +28,9 @@
     $siteMaps = $components.Entities | Where-Object { $_["componenttype"].Value -eq 62 };
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAppComponents.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/retrieveappcomponents
 #>
 function Get-XrmAppComponents {

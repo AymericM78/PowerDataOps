@@ -57,6 +57,8 @@ function Export-XrmWebResource {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($OutputPath) { $OutputPath = Resolve-XrmPathInternal -Path $OutputPath; }
         if ($PSCmdlet.ParameterSetName -eq "Id") {
             $webResource = $XrmClient | Get-XrmRecord -LogicalName "webresource" -Id $Id -Columns "name", "content" -IfExists -AsEntity;
             $description = "Web resource '$Id'";

@@ -25,9 +25,7 @@ Microsoft.Xrm.Sdk.Metadata.DateTimeAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmDateColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-Format] <String>] [[-Behavior] <String>] [[-Description] 
-<String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] 
-[<CommonParameters>]
+New-XrmDateColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-Format] <String>] [[-Behavior] <String>] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -39,6 +37,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmDateColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/behavior-format-date-time-attribute
 
 

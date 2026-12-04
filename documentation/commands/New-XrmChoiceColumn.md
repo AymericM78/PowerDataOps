@@ -27,16 +27,11 @@ Microsoft.Xrm.Sdk.Metadata.PicklistAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -GlobalOptionSetName <String> [-Description <String>] 
-[-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] 
-[<CommonParameters>]
+New-XrmChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -GlobalOptionSetName <String> [-Description <String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] [<CommonParameters>]
 
-New-XrmChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -LocalOptions <String[]> [-StartingValue <Int32>] [-Description 
-<String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] 
-[<CommonParameters>]
+New-XrmChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -LocalOptions <String[]> [-StartingValue <Int32>] [-Description <String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] [<CommonParameters>]
 
-New-XrmChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -Options <OptionMetadata[]> [-Description <String>] [-RequiredLevel 
-{None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] [<CommonParameters>]
+New-XrmChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -Options <OptionMetadata[]> [-Description <String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -55,7 +50,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ```Powershell 
 $options = @(
-(New-XrmOption -Value 100000000 -Label (New-XrmLabel -Text "Low") -Color "#CDDAFD"),
+    (New-XrmOption -Value 100000000 -Label (New-XrmLabel -Text "Low") -Color "#CDDAFD"),
     (New-XrmOption -Value 100000001 -Label (New-XrmLabel -Text "High") -Color "#FCE1E4")
 );
 $attribute = New-XrmChoiceColumn -LogicalName "new_priority" -SchemaName "new_Priority" -DisplayName "Priority" -Options $options;
@@ -64,6 +59,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmChoiceColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/webapi/reference/picklistattributemetadata
 
 

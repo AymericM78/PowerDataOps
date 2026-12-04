@@ -4,9 +4,23 @@
 
     .DESCRIPTION
     Core module cmdlet that create new object to store Azure DevOps information.
+
+    .OUTPUTS
+    PSCustomObject. Settings with empty OrganizationName, ProjectName and Token, read by Invoke-XrmDevOpsApi from $Global:XrmContext.CurrentConnection.DevOpsSettings.
+
+    .EXAMPLE
+    $devOpsSettings = New-XrmDevOpsSettings;
+    $devOpsSettings.OrganizationName = "contoso";
+    $devOpsSettings.ProjectName = "CRM";
+    $devOpsSettings.Token = $personalAccessToken;
+    $Global:XrmContext.CurrentConnection.DevOpsSettings = $devOpsSettings;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmDevOpsSettings.md
 #>
 function New-XrmDevOpsSettings {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (
     )

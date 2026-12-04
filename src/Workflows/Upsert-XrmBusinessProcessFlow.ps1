@@ -96,6 +96,9 @@
     $ref = Upsert-XrmBusinessProcessFlow -Id $processId -UniqueName "aaa_opportunitytocontractprocess" `
         -PrimaryEntity "aaa_opportunity" -Labels @{ 1033 = "Opportunity to Contract"; 1036 = "Opportunite vers Contrat" } `
         -Description "Opportunity BPF" -Xaml $xaml -SolutionUniqueName "svcmgr_workflows";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmBusinessProcessFlow.md
 #>
 function Upsert-XrmBusinessProcessFlow {
     [CmdletBinding(DefaultParameterSetName = "ByName", SupportsShouldProcess)]

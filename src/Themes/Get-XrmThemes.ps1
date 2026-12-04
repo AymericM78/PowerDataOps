@@ -10,9 +10,20 @@
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : All columns)
+
+    .OUTPUTS
+    PSCustomObject. One row per theme (see Get-XrmMultipleRecords).
+
+    .EXAMPLE
+    $themes = Get-XrmThemes -XrmClient $xrmClient;
+    $themes | Select-Object -Property name, isdefaulttheme;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmThemes.md
 #>
 function Get-XrmThemes {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

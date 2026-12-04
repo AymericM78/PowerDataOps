@@ -1,3 +1,6 @@
+# The only connection string parser of the module (S3). DbConnectionStringBuilder reads it as the Dataverse SDK does
+# (ServiceClient parses with it too): keys without case, spaces around '=' ignored, a value with ';' between quotes (Password="ab;cd").
+# Keys are stored without spaces and in lower case; Name keeps a readable form for the output.
 function ConvertTo-XrmConnectionStringMapInternal {
     param(
         [string]
@@ -9,25 +12,74 @@ function ConvertTo-XrmConnectionStringMapInternal {
         return $parameters;
     }
 
-    $RawConnectionString.Split(';', [System.StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object {
-        $connectionStringSegment = $_.Trim();
-        if (-not [string]::IsNullOrWhiteSpace($connectionStringSegment)) {
-            $separatorIndex = $connectionStringSegment.IndexOf('=');
-            if ($separatorIndex -gt 0) {
-                $parameterName = $connectionStringSegment.Substring(0, $separatorIndex).Trim();
-                $parameterValue = $connectionStringSegment.Substring($separatorIndex + 1).Trim();
-                $normalizedParameterName = $parameterName.Replace(' ', '').ToLowerInvariant();
-                if (-not [string]::IsNullOrWhiteSpace($normalizedParameterName)) {
-                    $parameters[$normalizedParameterName] = [PSCustomObject]@{
-                        Name = $parameterName;
-                        Value = $parameterValue;
-                    };
-                }
-            }
-        }
-    };
+    $builder = [System.Data.Common.DbConnectionStringBuilder]::new();
+    try {
+        # set_ConnectionString: on this dictionary, PowerShell reads ".ConnectionString = ..." as a key
+        $builder.set_ConnectionString($RawConnectionString);
+    }
+    catch {
+        # The builder's message gives the position only, never the content (secrets)
+        $reason = $(if ($_.Exception.InnerException) { $_.Exception.InnerException.Message } else { $_.Exception.Message });
+        throw "Invalid connection string: $reason Put a value that contains ';' between quotes (Password=`"ab;cd`").";
+    }
+
+    foreach ($key in $builder.Keys) {
+        $normalizedParameterName = ([string]$key).Replace(' ', '').ToLowerInvariant();
+        $parameters[$normalizedParameterName] = [PSCustomObject]@{
+            Name  = Get-XrmConnectionStringKeyNameInternal -Key $key;
+            Value = [string]$builder[$key];
+        };
+    }
 
     return $parameters;
+}
+
+
+# Readable name of a parsed key (the builder gives keys in lower case); an unknown key is kept as parsed
+function Get-XrmConnectionStringKeyNameInternal {
+    param(
+        [string]
+        $Key
+    );
+
+    $knownNames = @(
+        'AuthType', 'AuthenticationType', 'Url', 'ServiceUri', 'Server', 'Username', 'UserId', 'Password', 'Domain', 'HomeRealmUri',
+        'ClientId', 'AppId', 'ApplicationId', 'ClientSecret', 'Secret', 'Thumbprint', 'CertThumbprint', 'CertificateThumbprint', 'StoreName',
+        'RedirectUri', 'ReplyUrl', 'LoginPrompt', 'SkipDiscovery', 'RequireNewInstance', 'TokenCacheStorePath', 'TenantId'
+    );
+    $normalizedKey = $Key.Replace(' ', '');
+    foreach ($knownName in $knownNames) {
+        if ($knownName -eq $normalizedKey) {
+            return $knownName;
+        }
+    }
+    return $Key;
+}
+
+
+# Names under which the Dataverse SDK reads a connection string parameter
+function Get-XrmConnectionStringNamesInternal {
+    param(
+        [string]
+        $Name
+    );
+
+    $aliases = @(
+        @('Url', 'ServiceUri', 'Server'),
+        @('AuthType', 'AuthenticationType'),
+        @('UserName', 'UserId'),
+        @('ClientId', 'AppId', 'ApplicationId'),
+        @('ClientSecret', 'Secret'),
+        @('Thumbprint', 'CertThumbprint', 'CertificateThumbprint'),
+        @('RedirectUri', 'ReplyUrl')
+    );
+    $normalizedName = $Name.Replace(' ', '');
+    foreach ($group in $aliases) {
+        if ($group -contains $normalizedName) {
+            return $group;
+        }
+    }
+    return @($Name);
 }
 
 
@@ -83,16 +135,19 @@ function ConvertFrom-XrmConnectionStringMapInternal {
         $Parameters
     );
 
-    $segments = @();
+    # The builder quotes a value that needs it (';', quotes, spaces at the ends): the SDK reads it back whole (M1)
+    $builder = [System.Data.Common.DbConnectionStringBuilder]::new();
     foreach ($parameter in $Parameters.Values) {
-        $segments += "$($parameter.Name)=$($parameter.Value)";
+        if ($null -ne $parameter.Value) {
+            $builder[$parameter.Name] = [string]$parameter.Value;
+        }
     }
 
-    if ($segments.Count -eq 0) {
+    if ($builder.Count -eq 0) {
         return $null;
     }
 
-    return (($segments -join ';') + ';');
+    return ($builder.get_ConnectionString() + ';');
 }
 
 
@@ -192,13 +247,19 @@ function Resolve-XrmClientConnectionStringInternal {
         $ConnectionString = Repair-XrbConnectionString -ConnectionString $ConnectionString;
     }
 
-    $authType = $ConnectionString | Out-XrmConnectionStringParameter -ParameterName 'AuthType';
+    $connectionStringParameters = ConvertTo-XrmConnectionStringMapInternal -RawConnectionString $ConnectionString;
+    $authType = Get-XrmConnectionStringValueInternal -Parameters $connectionStringParameters -Names @('AuthType', 'AuthenticationType');
+    # Office365 is retired: OAuth reads the same user name and password. Only the AuthType value changes (M2: a String.Replace
+    # on the whole string also changed a user name or a password containing "Office365")
     if ($authType -eq 'Office365') {
-        $ConnectionString = $ConnectionString.Replace('Office365', 'OAuth');
+        foreach ($authTypeKey in @('authtype', 'authenticationtype')) {
+            if ($connectionStringParameters.Contains($authTypeKey) -and $connectionStringParameters[$authTypeKey].Value -eq 'Office365') {
+                $connectionStringParameters[$authTypeKey].Value = 'OAuth';
+            }
+        }
+        $ConnectionString = ConvertFrom-XrmConnectionStringMapInternal -Parameters $connectionStringParameters;
         $authType = 'OAuth';
     }
-
-    $connectionStringParameters = ConvertTo-XrmConnectionStringMapInternal -RawConnectionString $ConnectionString;
     $password = Get-XrmConnectionStringValueInternal -Parameters $connectionStringParameters -Names @('Password');
     $clientSecret = Get-XrmConnectionStringValueInternal -Parameters $connectionStringParameters -Names @('ClientSecret', 'Secret');
     $thumbprint = Get-XrmConnectionStringValueInternal -Parameters $connectionStringParameters -Names @('Thumbprint', 'CertThumbprint');

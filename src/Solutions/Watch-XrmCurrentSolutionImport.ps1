@@ -7,9 +7,19 @@
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .OUTPUTS
+    System.Void. The progress is displayed in the host.
+
+    .EXAMPLE
+    Watch-XrmCurrentSolutionImport -XrmClient $xrmClient;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Watch-XrmCurrentSolutionImport.md
 #>
 function Watch-XrmCurrentSolutionImport {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (  
         [Parameter(Mandatory = $false, ValueFromPipeline)]

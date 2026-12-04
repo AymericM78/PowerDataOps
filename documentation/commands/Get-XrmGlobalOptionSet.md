@@ -28,4 +28,8 @@ Get-XrmGlobalOptionSet [[-XrmClient] <ServiceClient>] [-Name] <String> [[-Retrie
 $optionSet = Get-XrmGlobalOptionSet -Name "new_status";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmGlobalOptionSet.md
+
 

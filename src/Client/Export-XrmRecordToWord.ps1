@@ -30,6 +30,9 @@
     Export-XrmRecordToWord -RecordReference $invoice.Reference -TemplateName "Facture-Template" -OutputPath "C:\Temp\Invoice.docx";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmRecordToWord.md
+
+    .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function Export-XrmRecordToWord {
@@ -71,6 +74,8 @@ function Export-XrmRecordToWord {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($OutputPath) { $OutputPath = Resolve-XrmPathInternal -Path $OutputPath; }
         if ($PSCmdlet.ParameterSetName -eq 'ByTemplateName' -and [string]::IsNullOrWhiteSpace($AssociatedEntityLogicalName)) {
             $AssociatedEntityLogicalName = $RecordReference.LogicalName;
         }

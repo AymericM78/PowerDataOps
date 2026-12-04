@@ -37,6 +37,9 @@
 
     .EXAMPLE
     $option = New-XrmOption -Value 100000000 -Label (New-XrmLabel -Text "Low") -Color "#CDDAFD";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmOption.md
 #>
 function New-XrmOption {
     [CmdletBinding()]

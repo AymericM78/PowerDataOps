@@ -18,6 +18,9 @@
     .PARAMETER DisplayCollectionName
     New plural display name for the table.
 
+    .PARAMETER Description
+    New description for the table, in the language given by LanguageCode. An empty value leaves the description unchanged.
+
     .PARAMETER OwnershipType
     Ownership type (UserOwned or OrganizationOwned).
 

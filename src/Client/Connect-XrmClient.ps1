@@ -60,6 +60,9 @@
     Connect-XrmClient -Url "https://contoso.crm.dynamics.com" -AccessTokenProvider { param($url) Get-AzAccessToken -ResourceUrl $url };
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Connect-XrmClient.md
+
+    .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function Connect-XrmClient {

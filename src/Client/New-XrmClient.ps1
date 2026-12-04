@@ -49,6 +49,9 @@
     $xrmClient = New-XrmClient -Url "https://contoso.crm.dynamics.com" -AccessTokenProvider { param($url) Get-AzAccessToken -ResourceUrl $url };
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmClient.md
+
+    .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function New-XrmClient {
@@ -266,9 +269,22 @@ function New-XrmClient {
         # Store client to simplify commands execution
         $Global:XrmClient = $XrmClient;
 
-        # Try to use admin commands         
-        if($refreshAdminConnection){    
-            Connect-XrmAdmin -ErrorAction SilentlyContinue;
+        # Admin connection of the previous tenant: renewed for the new one when the connection has credentials. Connect-XrmAdmin
+        # signs in interactively without them (H23): not during a connection, the user runs it when needed
+        if($refreshAdminConnection){
+            $newConnection = $Global:XrmContext.CurrentConnection;
+            if ($newConnection.Password -or $newConnection.ClientSecret -or $newConnection.CertificateThumbprint) {
+                try {
+                    Connect-XrmAdmin -ErrorAction Stop;
+                }
+                catch {
+                    $Global:XrmContext.IsAdminConnected = $false;
+                    Write-Warning "Admin connection not renewed for the new tenant: $($_.Exception.Message)";
+                }
+            }
+            else {
+                Write-Warning "Admin connection of the previous tenant closed: run Connect-XrmAdmin to use the admin commands on the new tenant.";
+            }
         }
 
         if ($PSBoundParameters.ContainsKey('ConnectionString')) {

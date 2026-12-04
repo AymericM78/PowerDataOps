@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmGlobalOptionSet -Name "new_priority";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmGlobalOptionSet.md
 #>
 function Remove-XrmGlobalOptionSet {
     [CmdletBinding(SupportsShouldProcess)]

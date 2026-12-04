@@ -14,9 +14,20 @@
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : all columns)
 
+    .OUTPUTS
+    PSCustomObject[]. Role rows (XrmObject) assigned to the user directly (roles inherited from teams are not included).
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $user = $xrmClient | Get-XrmUser -Email "john.doe@contoso.com" -Columns "fullname";
+    $roles = $xrmClient | Get-XrmUserRoles -UserId $user.Id -Columns "name", "businessunitid";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmUserRoles.md
 #>
 function Get-XrmUserRoles {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (       
         [Parameter(Mandatory = $false, ValueFromPipeline)]

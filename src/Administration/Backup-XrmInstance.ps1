@@ -13,9 +13,20 @@
 
     .PARAMETER BackupDescription
     Backup description
+
+    .OUTPUTS
+    PSCustomObject. Response of Backup-PowerAppEnvironment: the new backup, or the error details when the request fails (no error is raised).
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    $backup = Backup-XrmInstance -InstanceDomainName "contoso-prod" -BackupLabel "Before release 2.4" -BackupDescription "Taken by the release pipeline";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Backup-XrmInstance.md
 #>
 function Backup-XrmInstance {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = "Low")]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]

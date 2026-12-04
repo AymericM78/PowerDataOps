@@ -13,9 +13,21 @@
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : all columns)
+
+    .OUTPUTS
+    PSCustomObject. Business unit row (XrmObject) of the user.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $user = $xrmClient | Get-XrmUser -Email "john.doe@contoso.com" -Columns "fullname";
+    $businessUnit = $xrmClient | Get-XrmUserBusinessUnit -UserId $user.Id -Columns "name", "parentbusinessunitid";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmUserBusinessUnit.md
 #>
 function Get-XrmUserBusinessUnit {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (   
         [Parameter(Mandatory = $false, ValueFromPipeline)]

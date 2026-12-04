@@ -34,4 +34,8 @@ $rel.Entity2LogicalName = "contact";
 Add-XrmManyToManyRelationship -ManyToManyRelationship $rel -IntersectEntityName "new_account_contact";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmManyToManyRelationship.md
+
 

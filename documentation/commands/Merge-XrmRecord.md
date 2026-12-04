@@ -41,6 +41,7 @@ Merge-XrmRecord -TargetReference $targetRef -SubordinateId $duplicateId -UpdateC
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Merge-XrmRecord.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/merge
 
 

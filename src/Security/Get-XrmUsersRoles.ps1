@@ -9,13 +9,26 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER Columns
-    Specify expected columns to retrieve. (Default : all columns)
+    Specify expected columns to retrieve. (Default : fullname, internalemailaddress)
 
     .PARAMETER Query
-    Query used to select user records.
+    Query used to select user records. Columns is then ignored. (Default: all users)
+
+    .OUTPUTS
+    PSCustomObject[]. One object per user and assigned role: UserName, RoleName, UserObject (user row) and RoleObject (role row).
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $query = New-XrmQueryExpression -LogicalName "systemuser" -Columns "fullname" | Add-XrmQueryCondition -Field "isdisabled" -Condition Equal -Values $false;
+    $usersRoles = $xrmClient | Get-XrmUsersRoles -Query $query;
+    $usersRoles | Group-Object -Property RoleName | Sort-Object -Property Count;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmUsersRoles.md
 #>
 function Get-XrmUsersRoles {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (       
         [Parameter(Mandatory = $false, ValueFromPipeline)]

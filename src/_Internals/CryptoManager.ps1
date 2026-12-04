@@ -14,35 +14,28 @@ function Repair-XrbConnectionString {
         $ConnectionString
     )
 
-    $ConnectionStringBackup = $ConnectionString;
-    $potentialEncryptedParameters = @("Password", "ClientSecret");
-    $isDecrypted = $false;
-    foreach ($parameter in $potentialEncryptedParameters) {        
-        if($isDecrypted){
+    # Parsed as the SDK reads it, then written back with the clear value quoted when it needs it (S3): a String.Replace
+    # of the encrypted text could also change another part of the string, and a clear value with ';' broke it
+    $parameters = ConvertTo-XrmConnectionStringMapInternal -RawConnectionString $ConnectionString;
+    foreach ($parameterKey in @("password", "clientsecret", "secret")) {
+        if (-not $parameters.Contains($parameterKey)) {
             continue;
         }
-
-        $encryptedText = $ConnectionString | Out-XrmConnectionStringParameter -ParameterName $parameter;
+        $encryptedText = $parameters[$parameterKey].Value;
         if ([String]::IsNullOrWhiteSpace($encryptedText)) {
             continue;
         }
 
         # Weird case : remove "..." added by XTB
-        if($encryptedText.StartsWith('"') -and $encryptedText.EndsWith('"'))
-        {
-            $encryptedText = $encryptedText.TrimStart('"');
-            $encryptedText = $encryptedText.TrimEnd('"');
+        if ($encryptedText.StartsWith('"') -and $encryptedText.EndsWith('"')) {
+            $encryptedText = $encryptedText.Trim('"');
         }
 
-        $clearText = Unprotect-XrmToolBoxPassword -EncryptedPassword $encryptedText;
-        $ConnectionString = $ConnectionString.Replace($encryptedText, $clearText);
-        $isDecrypted = $true;
+        $parameters[$parameterKey].Value = Unprotect-XrmToolBoxPassword -EncryptedPassword $encryptedText;
+        return (ConvertFrom-XrmConnectionStringMapInternal -Parameters $parameters);
     }
 
-    if ($ConnectionStringBackup -eq $ConnectionString) {
-        throw "ConnectionString is not encrypted!";
-    }
-    return $ConnectionString;
+    throw "ConnectionString is not encrypted!";
 }
 
 function Protect-XrmToolBoxPassword {

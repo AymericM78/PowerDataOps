@@ -34,6 +34,7 @@ Remove-XrmAppModuleRoles -AppModuleReference $appRef -RoleReferences @($role.Ref
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmAppModuleRoles.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/appmodule?view=dataverse-latest
 
 

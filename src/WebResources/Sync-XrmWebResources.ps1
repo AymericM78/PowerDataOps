@@ -15,7 +15,7 @@
     Microsoft Dataverse solution unique name where to add new webressource.
 
     .PARAMETER SynchronizationMode
-    Specify synchronization pattern : full or delta.
+    Specify synchronization pattern : full or delta. (Default: Delta)
     Full will update all webresources.
     Delta will only update changed webresource based on SynchronizationDeltaHours parameter.
 
@@ -24,10 +24,21 @@
 
     .PARAMETER SupportedExtensions
     Specify file extensions to handle in synchronization process. (Default : htm, html, css, js, xml, png, jpg, jpeg, gif, xap, xsl, ico, svg, resx)
+
+    .OUTPUTS
+    System.Void. Each file is reported on the host; the updated webresources are published at the end.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $xrmClient | Sync-XrmWebResources -FolderPath "C:\Sources\Contoso\WebResources" -SolutionUniqueName "contoso_core" -SynchronizationMode Delta -SynchronizationDeltaHours 1;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Sync-XrmWebResources.md
 #>
 
 function Sync-XrmWebResources {
     [CmdletBinding(SupportsShouldProcess)]    
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

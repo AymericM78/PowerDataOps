@@ -28,4 +28,8 @@ Remove-XrmGlobalOptionSet [[-XrmClient] <ServiceClient>] [-Name] <String> [-What
 Remove-XrmGlobalOptionSet -Name "new_priority";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmGlobalOptionSet.md
+
 

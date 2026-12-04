@@ -13,9 +13,20 @@
 
     .PARAMETER RetrieveAsIfPublished
     Retrieve metadata as if published.
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.Metadata.EntityMetadata[]. Metadata of every table, with the parts selected by Filter.
+
+    .EXAMPLE
+    $tables = Get-XrmAllEntityMetadata -XrmClient $xrmClient -Filter Entity;
+    $customTables = $tables | Where-Object { $_.IsCustomEntity };
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAllEntityMetadata.md
 #>
 function Get-XrmAllEntityMetadata {
     [CmdletBinding()]
+    [OutputType([Microsoft.Xrm.Sdk.Metadata.EntityMetadata[]])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

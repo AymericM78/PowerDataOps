@@ -13,8 +13,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 Query|QueryBase|2|true||Query that selects and filters data from a Microsoft Dataverse table. (QueryBase)
-Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include components in draft
-(unpublished) state. Without this switch only published components are returned.
+Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include components in draft<br/>(unpublished) state. Without this switch only published components are returned.
 
 ## Outputs
 PSCustomObject[]. Records converted to XrmObjects.

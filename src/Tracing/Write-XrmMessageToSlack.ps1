@@ -4,24 +4,35 @@
 
     .DESCRIPTION
     Use Slack webhook to send current message in target channel.
+    Write-HostAndLog sends its warnings and errors this way when the SLACKURL environment variable is set.
 
     .PARAMETER SlackUrl
-    Url to Slack webhook.
+    Url to Slack webhook. (Default: SLACKURL environment variable)
 
     .PARAMETER BotName
-    User name for message sender.
+    User name for message sender. (Default: DevOps, replaced by "Release <definition name>" or "Build <definition name>" in an Azure DevOps pipeline)
 
     .PARAMETER Message
     Message to send.
 
     .PARAMETER Emoji
     Emoji to use as the icon for this message.
+
+    .OUTPUTS
+    System.Void.
+
+    .EXAMPLE
+    Write-XrmMessageToSlack -SlackUrl $slackWebhookUrl -BotName "Contoso deployment" -Message "Solution contoso_core imported." -Emoji ":rocket:";
     
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Write-XrmMessageToSlack.md
+
     .LINK
     https://api.slack.com/methods/chat.postMessage
 #>
 function Write-XrmMessageToSlack {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $false)]

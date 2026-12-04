@@ -11,11 +11,20 @@
     .PARAMETER Key
     Lookup to alternate key name.
 
-    .PARAMETER Id
-    Record Unique identifier.
-
     .PARAMETER Value
-    Key value.
+    Record unique identifier (Guid), or the alternate key value when Key is given. Alias: Id.
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.EntityReference. Reference to the row, by id or by alternate key.
+
+    .EXAMPLE
+    $accountReference = New-XrmEntityReference -LogicalName "account" -Id $accountId;
+
+    .EXAMPLE
+    $accountReference = New-XrmEntityReference -LogicalName "account" -Key "new_externalid" -Value "ERP-0042";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmEntityReference.md
 #>
 function New-XrmEntityReference {
     [CmdletBinding()]

@@ -18,8 +18,7 @@ SolutionUniqueName|String|4|false||Existing solution unique name to use for impo
 Publish|Boolean|5|false|True|Publish customizations after import. Default: true.
 PublisherUniqueName|String|6|false||Publisher of the temporary solution. Ignored when SolutionUniqueName is given. (Default: organization default publisher)
 TargetSolutionUniqueName|String|7|false||Unmanaged solution to add the table to after the import (the ribbon belongs to the table component), distinct from the temporary or exported solution.
-DoNotIncludeSubcomponents|Boolean|8|false|True|With TargetSolutionUniqueName: add the table without its columns, forms, views... (Default: true, the table travels as a shell, which suits a standard table).
-Pass $false for a custom table that must travel with its subcomponents. A table already in the target solution with its subcomponents keeps them either way.
+DoNotIncludeSubcomponents|Boolean|8|false|True|With TargetSolutionUniqueName: add the table without its columns, forms, views... (Default: true, the table travels as a shell, which suits a standard table).<br/>Pass $false for a custom table that must travel with its subcomponents. A table already in the target solution with its subcomponents keeps them either way.
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 

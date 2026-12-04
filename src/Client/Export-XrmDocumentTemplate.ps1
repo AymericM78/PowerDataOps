@@ -27,6 +27,9 @@
     Export-XrmDocumentTemplate -TemplateName "Facture-Template" -OutputPath "C:\Temp\FactureTemplate.docx";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmDocumentTemplate.md
+
+    .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function Export-XrmDocumentTemplate {
@@ -63,6 +66,8 @@ function Export-XrmDocumentTemplate {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($OutputPath) { $OutputPath = Resolve-XrmPathInternal -Path $OutputPath; }
         $getTemplateParameters = @{
             Columns = @('name', 'content', 'associatedentitytypecode');
         };

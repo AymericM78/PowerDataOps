@@ -4,12 +4,16 @@
 
     .DESCRIPTION
     Restore a backup of given instance to itself or another instance.
+    Give either BackupLabel (a labelled backup, see Get-XrmBackup) or RestoreTimeUtc (a point in time); without them, use Copy-XrmInstance.
 
     .PARAMETER SourceInstanceDomainName
     Instance domain name (myinstance => myinstance.crm.dynamics1.com) that you want to restore
 
-    .PARAMETER SourceInstanceDomainName
-    Instance domain name (myinstance => myinstance.crm.dynamics1.com) where you want to restore
+    .PARAMETER TargetInstanceDomainName
+    Instance domain name (myinstance => myinstance.crm.dynamics1.com) where you want to restore. (Default: the source instance)
+
+    .PARAMETER TargetInstanceNewDisplayName
+    Display name given to the target instance after the restore. (Default: the current display name of the target instance)
 
     .PARAMETER TargetInstanceSecurityGroupId
     AAD Security Group ID to define on target instance to restrict users access
@@ -19,9 +23,23 @@
 
     .PARAMETER BackupLabel
     Name of the backup
+
+    .OUTPUTS
+    System.Void. The progress of the restore is written to the host and to the log until the operation ends (see Watch-XrmOperation).
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    Restore-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -BackupLabel "Before release 2.4";
+
+    .EXAMPLE
+    Restore-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -RestoreTimeUtc ([DateTime]::UtcNow.AddHours(-2)) -TargetInstanceNewDisplayName "Contoso UAT (restored)";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Restore-XrmInstance.md
 #>
 function Restore-XrmInstance {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = "Medium")]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]

@@ -4,9 +4,21 @@
 
     .DESCRIPTION
     Get available authentication types.
+
+    .OUTPUTS
+    System.String. One authentication type name per item: Office365, OAuth, AD, Ifd, ClientSecret.
+
+    .EXAMPLE
+    if ((Get-XrmAuthTypes) -notcontains $authType) {
+        throw "Unsupported authentication type: $authType";
+    }
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAuthTypes.md
 #>
 function Get-XrmAuthTypes {
     [CmdletBinding()]
+    [OutputType([String])]
     param
     (
     )

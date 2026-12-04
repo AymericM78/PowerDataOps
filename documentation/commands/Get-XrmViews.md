@@ -12,8 +12,7 @@ Name|Type|Position|Required|Default|Description
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 EntityLogicalName|String|2|true||Gets or sets the entity name in order to filter views name.
 Columns|String[]|3|false|@("*")|Specify expected columns to retrieve. (Default : all columns)
-Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include views in draft (unpublished) state.
-Without this switch only published views are returned.
+Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include views in draft (unpublished) state.<br/>Without this switch only published views are returned.
 QueryType|Int32[]|4|false||View types to keep (savedquery.querytype, see the SavedQueryQueryType values): 0 public view, 1 advanced find, 2 associated (subgrid), 4 quick find, 64 lookup... (Default: all)
 IsDefault|SwitchParameter|named|false|False|Keep the default views only (isdefault true): with QueryType 0, the default public view of the table.
 

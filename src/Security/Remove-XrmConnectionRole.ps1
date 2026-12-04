@@ -19,6 +19,9 @@
     Remove-XrmConnectionRole -ConnectionRoleReference $roleRef;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmConnectionRole.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/describe-relationship-entities-connection-roles
 #>
 function Remove-XrmConnectionRole {

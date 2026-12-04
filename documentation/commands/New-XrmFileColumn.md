@@ -24,9 +24,7 @@ Microsoft.Xrm.Sdk.Metadata.FileAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmFileColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-MaxSizeInKb] <Int32>] [[-Description] <String>] 
-[[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] 
-[<CommonParameters>]
+New-XrmFileColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-MaxSizeInKb] <Int32>] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -38,6 +36,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmFileColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/file-column-data
 
 

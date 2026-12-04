@@ -20,6 +20,9 @@
     $from = New-XrmActivityParty -PartyReference $userRef;
     $to = New-XrmActivityParty -PartyReference $contactRef -AddressUsed "alt@contoso.com";
     $unresolved = New-XrmActivityParty -AddressUsed "external@partner.com";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmActivityParty.md
 #>
 function New-XrmActivityParty {
     [CmdletBinding()]

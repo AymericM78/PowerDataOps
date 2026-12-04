@@ -10,9 +10,20 @@
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : all columns)
+
+    .OUTPUTS
+    PSCustomObject. The organization row (see Get-XrmMultipleRecords).
+
+    .EXAMPLE
+    $organization = Get-XrmOrganization -XrmClient $xrmClient -Columns "name", "languagecode";
+    $organization.name;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmOrganization.md
 #>
 function Get-XrmOrganization {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

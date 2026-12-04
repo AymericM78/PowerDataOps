@@ -22,8 +22,7 @@ PSCustomObject. Dataverse document template record.
 ```Powershell 
 Get-XrmDocumentTemplate [-XrmClient <ServiceClient>] -TemplateReference <EntityReference> [-Columns <String[]>] [<CommonParameters>]
 
-Get-XrmDocumentTemplate [-XrmClient <ServiceClient>] -TemplateName <String> [-AssociatedEntityLogicalName <String>] [-Columns <String[]>] 
-[<CommonParameters>]
+Get-XrmDocumentTemplate [-XrmClient <ServiceClient>] -TemplateName <String> [-AssociatedEntityLogicalName <String>] [-Columns <String[]>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -34,6 +33,7 @@ Get-XrmDocumentTemplate -TemplateName "Invoice Template";
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmDocumentTemplate.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

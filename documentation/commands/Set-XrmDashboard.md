@@ -35,4 +35,8 @@ Set-XrmDashboard -DashboardReference $dashRef -Name "Updated Sales Dashboard";
 Set-XrmDashboard -DashboardReference $dashRef -FormXml $newXml -SolutionUniqueName "MySolution";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmDashboard.md
+
 

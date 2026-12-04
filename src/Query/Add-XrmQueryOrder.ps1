@@ -13,6 +13,17 @@
 
     .PARAMETER OrderType
     Specify order on given column : ascending or descending.
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.Query.QueryExpression. The query, for pipeline chaining.
+
+    .EXAMPLE
+    $query = New-XrmQueryExpression -LogicalName "account" -Columns "name", "createdon";
+    $query = $query | Add-XrmQueryOrder -Field "createdon" -OrderType Descending;
+    $accounts = $xrmClient | Get-XrmMultipleRecords -Query $query;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryOrder.md
 #>
 function Add-XrmQueryOrder {
     [CmdletBinding()]    

@@ -27,4 +27,8 @@ New-XrmEntity [-LogicalName] <String> [[-Id] <Guid>] [[-Attributes] <Hashtable>]
 $record = New-XrmEntity -LogicalName "account" -Attributes @{ "name" = "Contoso" };
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmEntity.md
+
 

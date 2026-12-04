@@ -31,6 +31,9 @@
     $allSiteMaps = Get-XrmSiteMaps -Unpublished;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmSiteMaps.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/create-manage-model-driven-apps-using-code
 #>
 function Get-XrmSiteMaps {

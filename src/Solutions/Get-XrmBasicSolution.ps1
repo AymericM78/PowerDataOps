@@ -10,9 +10,19 @@
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : id, uniquename, friendlyname, version, ismanaged, installedon, createdby, publisherid, modifiedon, modifiedby)
+
+    .OUTPUTS
+    PSCustomObject. Row of the solution named Basic, with the requested columns ($null when not found).
+
+    .EXAMPLE
+    $basicSolution = Get-XrmBasicSolution -XrmClient $xrmClient -Columns "solutionid", "version";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmBasicSolution.md
 #>
 function Get-XrmBasicSolution {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

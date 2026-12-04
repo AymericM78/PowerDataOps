@@ -29,6 +29,9 @@
 
     .EXAMPLE
     $query = $query | Add-XrmQueryCondition -Field "accountid" -Condition In -Values $accountIds;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryCondition.md
 #>
 function Add-XrmQueryCondition {
     [CmdletBinding()]    

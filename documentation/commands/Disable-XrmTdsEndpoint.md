@@ -12,11 +12,23 @@ XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to t
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
+## Outputs
+System.Void. The EnableTDSEndpoint setting is set to false (see Set-XrmOrganizationDbSetting).
 
 ## Usage
 
 ```Powershell 
 Disable-XrmTdsEndpoint [[-XrmClient] <ServiceClient>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
+
+## Examples
+
+```Powershell 
+Disable-XrmTdsEndpoint -XrmClient $xrmClient;
+``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Disable-XrmTdsEndpoint.md
 
 

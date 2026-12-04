@@ -26,6 +26,9 @@
     .EXAMPLE
     $buRef = New-XrmEntityReference -LogicalName "businessunit" -Id $buId;
     $roleRef = Add-XrmSecurityRole -Name "Custom Role" -BusinessUnitReference $buRef -Description "Custom role for testing";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmSecurityRole.md
 #>
 function Add-XrmSecurityRole {
     [CmdletBinding(SupportsShouldProcess)]

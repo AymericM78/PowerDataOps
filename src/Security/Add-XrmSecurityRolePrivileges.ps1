@@ -24,6 +24,9 @@
     Add-XrmSecurityRolePrivileges -RoleReference $roleRef -Privileges @($priv1, $priv2);
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmSecurityRolePrivileges.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/addprivilegesrole
 #>
 function Add-XrmSecurityRolePrivileges {

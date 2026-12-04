@@ -14,10 +14,16 @@
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : fullname, internalemailaddress)
 
+    .OUTPUTS
+    PSCustomObject[]. System user rows (XrmObject) of the team members.
+
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
     $teamRef = New-XrmEntityReference -LogicalName "team" -Id $teamId;
     $users = Get-XrmUsersFromTeam -XrmClient $xrmClient -TeamReference $teamRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmUsersFromTeam.md
 #>
 function Get-XrmUsersFromTeam {
     [CmdletBinding()]

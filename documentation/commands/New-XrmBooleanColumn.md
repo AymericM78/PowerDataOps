@@ -47,6 +47,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute -DisplayNameLab
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmBooleanColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 
 

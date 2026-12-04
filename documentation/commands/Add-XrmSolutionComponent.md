@@ -33,4 +33,8 @@ Add-XrmSolutionComponent [[-XrmClient] <ServiceClient>] [-SolutionUniqueName] <S
 Add-XrmSolutionComponent -SolutionUniqueName "MySolution" -ComponentId $tableId -ComponentType 1;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmSolutionComponent.md
+
 

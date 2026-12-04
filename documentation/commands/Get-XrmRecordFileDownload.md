@@ -19,8 +19,7 @@ System.String. The full path of the downloaded file.
 ## Usage
 
 ```Powershell 
-Get-XrmRecordFileDownload [[-XrmClient] <ServiceClient>] [-RecordReference] <EntityReference> [-FileAttributeName] <String> [[-OutputPath] <String>] 
-[<CommonParameters>]
+Get-XrmRecordFileDownload [[-XrmClient] <ServiceClient>] [-RecordReference] <EntityReference> [-FileAttributeName] <String> [[-OutputPath] <String>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -32,6 +31,7 @@ $filePath = Get-XrmRecordFileDownload -RecordReference $recordRef -FileAttribute
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmRecordFileDownload.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/file-attributes
 
 

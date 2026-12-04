@@ -4,12 +4,29 @@
     
     .DESCRIPTION
     Specify connection parameters to run SQL commands thru TDS Endpoint.
+    The statement runs on the TDS endpoint of the instance with the access token of the connection. The TDS endpoint is read-only (SELECT) and must be enabled (see Enable-XrmTdsEndpoint).
+
+    .PARAMETER XrmClient
+    Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER Command
     SQL Statement
+
+    .PARAMETER IgnoreDbNull
+    Leave out the columns whose value is NULL instead of returning them with a DBNull value. (Default: False)
+
+    .OUTPUTS
+    PSCustomObject. One object per row, with one property per column (in no particular order).
+
+    .EXAMPLE
+    $accounts = Invoke-XrmSqlCommand -XrmClient $xrmClient -Command "SELECT TOP 10 name, revenue FROM account ORDER BY revenue DESC" -IgnoreDbNull;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Invoke-XrmSqlCommand.md
 #>
 function Invoke-XrmSqlCommand {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

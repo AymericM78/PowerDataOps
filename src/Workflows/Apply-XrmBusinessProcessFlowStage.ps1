@@ -24,13 +24,20 @@
     .PARAMETER ProcessId
     Business process flow unique identifier (workflow id).
 
+    .OUTPUTS
+    System.Void.
+
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
     $caseRef = New-XrmEntityReference -LogicalName "incident" -Id $caseId;
     Apply-XrmBusinessProcessFlowStage -XrmClient $xrmClient -TargetRecordReference $caseRef -TargetStageName "Qualify" -BpfEntityLogicalName "df_casebpf" -BpfLookupAttributeName "bpf_df_caseid" -ProcessId $processId;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Apply-XrmBusinessProcessFlowStage.md
 #>
 function Apply-XrmBusinessProcessFlowStage {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

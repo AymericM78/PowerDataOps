@@ -4,15 +4,37 @@
 
     .DESCRIPTION
     Browse and retrieve information from XrmToolBox saved connections.
+    With Name, the connection file is read and becomes the current connection ($Global:XrmContext.CurrentConnection); with InstanceName too, the instance becomes the current instance ($Global:XrmContext.CurrentInstance).
 
     .PARAMETER ListAvailable
     Specify if you want to see all connections or all instances.
+    Without Name: list the saved connections. With Name: output the instances of the connection before the connection.
 
     .PARAMETER XtbConnectionPath
-    XTB connections folder path. (Default: MscrmTools\XrmToolBox\Connections in APPDATA)
+    XTB connections folder path. A relative path is read from the PowerShell location. (Default: MscrmTools\XrmToolBox\Connections in APPDATA)
+
+    .PARAMETER Name
+    XrmToolBox connection name (connection file name without .xml). Mandatory without ListAvailable.
+
+    .PARAMETER InstanceName
+    Name of the instance to select in the connection (its ConnectionName in the XrmToolBox file). Used with Name.
+
+    .OUTPUTS
+    PSCustomObject. With Name: the connection (Name, FilePath, Instances...), preceded by its instances with ListAvailable. With Name and InstanceName: the instance (Name, Url, UniqueName, ConnectionString...). With ListAvailable only: one object per saved connection, with its Name.
+
+    .EXAMPLE
+    Get-XrmConnection -ListAvailable;
+
+    .EXAMPLE
+    $instance = Get-XrmConnection -Name "Contoso" -InstanceName "Contoso - Dev";
+    $instance.Url;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmConnection.md
 #>
 function Get-XrmConnection {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory = $false)]
@@ -48,6 +70,8 @@ function Get-XrmConnection {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($XtbConnectionPath) { $XtbConnectionPath = Resolve-XrmPathInternal -Path $XtbConnectionPath; }
 
         $name = $PSBoundParameters.Name;
         $instanceName = $PSBoundParameters.InstanceName;

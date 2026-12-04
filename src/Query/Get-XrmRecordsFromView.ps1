@@ -8,14 +8,24 @@
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
-    .PARAMETER LogicalName
-    Gets or sets the entity name in order to filter views name.
+    .PARAMETER EntityLogicalName
+    Table logical name of the view.
 
     .PARAMETER ViewName
-    Entity saved query name. Use auto completion to select proper one.
+    System view (saved query) name. Use auto completion to select proper one. An error is raised when no view or several views of the table have this name.
+
+    .OUTPUTS
+    PSCustomObject[]. Rows returned by the view query (see Get-XrmMultipleRecords).
+
+    .EXAMPLE
+    $accounts = Get-XrmRecordsFromView -XrmClient $xrmClient -EntityLogicalName "account" -ViewName "Active Accounts";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmRecordsFromView.md
 #>
 function Get-XrmRecordsFromView {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]
@@ -37,8 +47,15 @@ function Get-XrmRecordsFromView {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {        
-        $selectedView = $XrmClient | Get-XrmViews -EntityLogicalName $EntityLogicalName -Columns "name", "layoutxml", "fetchxml" | Where-Object -Property "name" -EQ $ViewName;
-        $fetchQuery = $XrmClient | Get-XrmQueryFromFetch -FetchXml $selectedView.fetchxml;
+        $selectedViews = @($XrmClient | Get-XrmViews -EntityLogicalName $EntityLogicalName -Columns "name", "layoutxml", "fetchxml" | Where-Object -Property "name" -EQ $ViewName);
+        # Two views of the same name gave an array of FetchXml, hence an invalid query (B7)
+        if ($selectedViews.Count -eq 0) {
+            throw "View '$ViewName' not found on table '$EntityLogicalName'.";
+        }
+        if ($selectedViews.Count -gt 1) {
+            throw "Several views of table '$EntityLogicalName' are named '$ViewName' ($(($selectedViews | ForEach-Object { $_.Id }) -join ', ')). Read the one you want with Get-XrmViews, then query it with Get-XrmQueryFromFetch and Get-XrmMultipleRecords.";
+        }
+        $fetchQuery = $XrmClient | Get-XrmQueryFromFetch -FetchXml $selectedViews[0].fetchxml;
         $records = $XrmClient | Get-XrmMultipleRecords -Query $fetchQuery;
         $records;
     }
@@ -50,7 +67,7 @@ function Get-XrmRecordsFromView {
 
 Export-ModuleMember -Function Get-XrmRecordsFromView -Alias *;
 
-Register-ArgumentCompleter -CommandName New-XrmQueryExpression -ParameterName "EntityLogicalName" -ScriptBlock {
+Register-ArgumentCompleter -CommandName Get-XrmRecordsFromView -ParameterName "EntityLogicalName" -ScriptBlock {
 
     param($CommandName, $ParameterName, $WordToComplete, $CommandAst, $FakeBoundParameters)
 

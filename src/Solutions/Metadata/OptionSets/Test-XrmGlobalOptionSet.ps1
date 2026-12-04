@@ -19,6 +19,9 @@
 
     .EXAMPLE
     Test-XrmGlobalOptionSet -Name "new_status";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmGlobalOptionSet.md
 #>
 function Test-XrmGlobalOptionSet {
     [CmdletBinding()]

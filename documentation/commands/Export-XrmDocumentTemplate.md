@@ -22,8 +22,7 @@ System.String. The full path of the exported template file.
 ```Powershell 
 Export-XrmDocumentTemplate [-XrmClient <ServiceClient>] -TemplateReference <EntityReference> -OutputPath <String> [<CommonParameters>]
 
-Export-XrmDocumentTemplate [-XrmClient <ServiceClient>] -TemplateName <String> [-AssociatedEntityLogicalName <String>] -OutputPath <String> 
-[<CommonParameters>]
+Export-XrmDocumentTemplate [-XrmClient <ServiceClient>] -TemplateName <String> [-AssociatedEntityLogicalName <String>] -OutputPath <String> [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -34,6 +33,7 @@ Export-XrmDocumentTemplate -TemplateName "Facture-Template" -OutputPath "C:\Temp
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmDocumentTemplate.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

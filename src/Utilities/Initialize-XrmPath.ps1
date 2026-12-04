@@ -21,6 +21,9 @@
     Initialize-XrmPath -Path "C:\Temp\Exports\Accounts.xlsx" -AsFilePath;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Initialize-XrmPath.md
+
+    .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function Initialize-XrmPath {
@@ -42,6 +45,8 @@ function Initialize-XrmPath {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($Path) { $Path = Resolve-XrmPathInternal -Path $Path; }
         $pathToCreate = $Path;
         if ($AsFilePath) {
             $pathToCreate = [System.IO.Path]::GetDirectoryName($Path);

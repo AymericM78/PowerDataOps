@@ -37,6 +37,9 @@
     $request = $request | Set-XrmRequestOptions -BypassBusinessLogicExecution CustomSync, CustomAsync -SuppressCallbackRegistrationExpanderJob -Tag "migration";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmRequestOptions.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/optional-parameters
 #>
 function Set-XrmRequestOptions {

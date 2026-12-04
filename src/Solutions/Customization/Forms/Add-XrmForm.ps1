@@ -24,7 +24,7 @@
     Form XML definition.
 
     .PARAMETER FormType
-    Form type (2=Main, 5=Mobile, 6=QuickCreate, 7=QuickView).
+    Form type (2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate).
 
     .PARAMETER Description
     Form description.
@@ -49,6 +49,9 @@
 
     .EXAMPLE
     $ref = Add-XrmForm -EntityLogicalName "account" -Labels @{ 1033 = "Main Form"; 1036 = "Formulaire principal" } -LanguageCode 1036 -FormXml $xml -FormType 2;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmForm.md
 
     .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/initializefrom

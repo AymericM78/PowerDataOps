@@ -16,9 +16,7 @@ Color|String|4|false||Optional hexadecimal color (for example #5B8DEF).
 IsManaged|Nullable`1|5|false||Optional managed state.
 ExternalValue|String|6|false||Optional external value.
 ParentValues|Int32[]|7|false||Optional parent values for hierarchical choices.
-Tag|String|8|false||Optional tag value.
-
-Dataverse exposes `IsHidden` with a non-public setter on OptionMetadata, so it is not configurable through this helper.
+Tag|String|8|false||Optional tag value.<br/><br/>Dataverse exposes `IsHidden` with a non-public setter on OptionMetadata, so it is not configurable through this helper.
 
 ## Outputs
 Microsoft.Xrm.Sdk.Metadata.OptionMetadata.
@@ -26,8 +24,7 @@ Microsoft.Xrm.Sdk.Metadata.OptionMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmOption [-Value] <Int32> [-Label] <Label> [[-Description] <Label>] [[-Color] <String>] [[-IsManaged] <Nullable`1>] [[-ExternalValue] <String>] 
-[[-ParentValues] <Int32[]>] [[-Tag] <String>] [<CommonParameters>]
+New-XrmOption [-Value] <Int32> [-Label] <Label> [[-Description] <Label>] [[-Color] <String>] [[-IsManaged] <Nullable`1>] [[-ExternalValue] <String>] [[-ParentValues] <Int32[]>] [[-Tag] <String>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -35,5 +32,9 @@ New-XrmOption [-Value] <Int32> [-Label] <Label> [[-Description] <Label>] [[-Colo
 ```Powershell 
 $option = New-XrmOption -Value 100000000 -Label (New-XrmLabel -Text "Low") -Color "#CDDAFD";
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmOption.md
 
 

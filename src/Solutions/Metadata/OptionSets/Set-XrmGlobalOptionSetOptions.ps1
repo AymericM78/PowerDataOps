@@ -40,6 +40,9 @@
         (New-XrmOption -Value 100000001 -Label (New-XrmLabel -Text "High") -Color "#FCE1E4")
     );
     Set-XrmGlobalOptionSetOptions -Name "new_priority" -Options $options -RemoveAbsentOptions;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmGlobalOptionSetOptions.md
 #>
 function Set-XrmGlobalOptionSetOptions {
     [CmdletBinding(SupportsShouldProcess)]

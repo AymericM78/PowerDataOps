@@ -56,6 +56,9 @@
     Add-XrmColumn -EntityLogicalName "account" -Attribute $attr -DisplayNameLabels @{ 1033 = "Code"; 1036 = "Code projet" };
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmColumn.md
+
+    .LINK
     https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 #>
 function Add-XrmColumn {

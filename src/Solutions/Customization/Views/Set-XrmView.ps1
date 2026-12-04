@@ -38,6 +38,9 @@
     .EXAMPLE
     Set-XrmView -ViewReference $viewRef -Name "All Active Accounts" -FetchXml $newFetchXml;
     Set-XrmView -ViewReference $viewRef -FetchXml $newFetchXml -SolutionUniqueName "MySolution";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmView.md
 #>
 function Set-XrmView {
     [CmdletBinding(SupportsShouldProcess)]

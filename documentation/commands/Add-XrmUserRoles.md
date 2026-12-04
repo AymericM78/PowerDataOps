@@ -8,8 +8,8 @@
 
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
-XrmClient|ServiceClient|1|false|$Global:XrmClient|
-UserReference|EntityReference|2|true||
+XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+UserReference|EntityReference|2|true||Reference of the system user. (EntityReference)
 Roles|Guid[]|3|true|@()|Roles unique identifier array to add.
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
@@ -26,7 +26,12 @@ Add-XrmUserRoles [[-XrmClient] <ServiceClient>] [-UserReference] <EntityReferenc
 ## Examples
 
 ```Powershell 
-Add-XrmUserRoles -UserId $userId -Roles @($roleId1, $roleId2);
+$user = Get-XrmUser -Email "user@contoso.com";
+Add-XrmUserRoles -UserReference $user.Reference -Roles @($roleId1, $roleId2);
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmUserRoles.md
 
 

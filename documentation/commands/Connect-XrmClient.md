@@ -66,6 +66,7 @@ Connect-XrmClient -Url "https://contoso.crm.dynamics.com" -AccessTokenProvider {
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Connect-XrmClient.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

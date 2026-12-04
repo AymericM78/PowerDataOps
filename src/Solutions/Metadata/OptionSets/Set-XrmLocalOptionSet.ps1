@@ -37,6 +37,9 @@
         (New-XrmOption -Value 100000001 -Label (New-XrmLabel -Text "High") -Color "#FCE1E4")
     );
     Set-XrmLocalOptionSet -EntityLogicalName "account" -AttributeLogicalName "new_priority" -Options $options -RemoveAbsentOptions;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmLocalOptionSet.md
 #>
 function Set-XrmLocalOptionSet {
     [CmdletBinding(SupportsShouldProcess)]

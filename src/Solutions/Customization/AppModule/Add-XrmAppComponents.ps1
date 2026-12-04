@@ -36,6 +36,9 @@
     Add-XrmAppComponents -AppModuleId $appId -Components $components;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmAppComponents.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/addappcomponents
 #>
 function Add-XrmAppComponents {

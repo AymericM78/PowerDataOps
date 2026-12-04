@@ -47,6 +47,7 @@ $xrmClient = New-XrmClient -Url "https://contoso.crm.dynamics.com" -AccessTokenP
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmClient.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

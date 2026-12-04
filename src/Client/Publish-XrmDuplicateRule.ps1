@@ -19,6 +19,9 @@
     $response = Publish-XrmDuplicateRule -DuplicateRuleReference $ruleRef;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Publish-XrmDuplicateRule.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/publishduplicaterule
 #>
 function Publish-XrmDuplicateRule {

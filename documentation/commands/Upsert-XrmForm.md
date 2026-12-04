@@ -15,7 +15,7 @@ Name|String|named|true||Form display name.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code). Example: @{ 1033 = "Main Form"; 1036 = "Formulaire principal" }
 LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
 FormXml|String|named|true||Form XML definition.
-FormType|Int32|named|true|0|Form type (0=Dashboard, 2=Main, 5=Mobile, 6=QuickCreate, 7=QuickView).
+FormType|Int32|named|true|0|Form type (0=Dashboard, 2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate).
 Description|String|named|false||Form description.
 SolutionUniqueName|String|named|false||Unmanaged solution unique name. When provided, the form is added to this solution.
 WhatIf|SwitchParameter|named|false||
@@ -37,5 +37,9 @@ Upsert-XrmForm [-XrmClient <ServiceClient>] -Id <Guid> [-EntityLogicalName <Stri
 ```Powershell 
 $ref = Upsert-XrmForm -Id $formId -EntityLogicalName "account" -Name "Custom Main Form" -FormXml $xml -FormType 2 -SolutionUniqueName "MySolution";
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmForm.md
 
 

@@ -7,9 +7,24 @@
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .OUTPUTS
+    System.Void. Throws an error when the TDS endpoint is disabled.
+
+    .EXAMPLE
+    try {
+        Assert-XrmTdsEndpointEnabled -XrmClient $xrmClient;
+    }
+    catch {
+        Enable-XrmTdsEndpoint -XrmClient $xrmClient;
+    }
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Assert-XrmTdsEndpointEnabled.md
 #>
 function Assert-XrmTdsEndpointEnabled {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

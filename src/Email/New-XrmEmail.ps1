@@ -39,6 +39,9 @@
     $from = New-XrmActivityParty -PartyReference $userRef;
     $to = New-XrmActivityParty -PartyReference $contactRef;
     $ref = New-XrmEmail -From @($from) -To @($to) -Subject "Hello" -Body "<p>World</p>";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmEmail.md
 #>
 function New-XrmEmail {
     [CmdletBinding()]

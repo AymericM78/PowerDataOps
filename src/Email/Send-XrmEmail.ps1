@@ -24,6 +24,9 @@
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
     $emailRef = New-XrmEntityReference -LogicalName "email" -Id $emailId;
     Send-XrmEmail -XrmClient $xrmClient -EmailReference $emailRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Send-XrmEmail.md
 #>
 function Send-XrmEmail {
     [CmdletBinding(SupportsShouldProcess)]

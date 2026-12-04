@@ -29,6 +29,7 @@ $seed = Get-XrmAutoNumberSeed -EntityLogicalName "new_invoice" -AttributeLogical
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAutoNumberSeed.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/create-auto-number-attributes
 
 

@@ -12,8 +12,7 @@ Name|Type|Position|Required|Default|Description
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 Name|String|2|false||Sitemap display name filter. Optional.
 Columns|String[]|3|false|@("*")|Specify expected columns to retrieve. (Default : all columns)
-Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include sitemaps in draft (unpublished) state.
-Without this switch only published sitemaps are returned.
+Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include sitemaps in draft (unpublished) state.<br/>Without this switch only published sitemaps are returned.
 
 ## Outputs
 PSCustomObject[]. Array of sitemap records (XrmObject).
@@ -39,6 +38,7 @@ $allSiteMaps = Get-XrmSiteMaps -Unpublished;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmSiteMaps.md
 https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/create-manage-model-driven-apps-using-code
 
 

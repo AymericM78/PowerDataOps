@@ -10,9 +10,20 @@
 
     .PARAMETER SolutionUniqueName
     Solution unique name to upgrade.
+
+    .OUTPUTS
+    System.Void. The cmdlet waits for the DeleteAndPromote system job and throws when it fails.
+
+    .EXAMPLE
+    Import-XrmSolution -XrmClient $xrmClient -SolutionUniqueName "contoso_core" -SolutionFilePath "C:\Temp\contoso_core_managed.zip" -Upgrade $true;
+    Start-XrmSolutionUpgrade -XrmClient $xrmClient -SolutionUniqueName "contoso_core";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Start-XrmSolutionUpgrade.md
 #>
 function Start-XrmSolutionUpgrade {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

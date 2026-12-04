@@ -35,4 +35,8 @@ Set-XrmForm -FormReference $formRef -Name "Updated Main Form" -FormXml $newXml;
 Set-XrmForm -FormReference $formRef -FormXml $newXml -SolutionUniqueName "MySolution";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmForm.md
+
 

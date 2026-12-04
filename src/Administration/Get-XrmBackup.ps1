@@ -10,9 +10,21 @@
 
     .PARAMETER BackupLabel
     Name of the backup
+
+    .OUTPUTS
+    PSCustomObject[]. Backups of the instance, as returned by the Power Platform API (label, notes, backupPointDateTime...): only those with the given label when BackupLabel is set.
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    $backups = Get-XrmBackup -InstanceDomainName "contoso-prod";
+    $backup = Get-XrmBackup -InstanceDomainName "contoso-prod" -BackupLabel "Before release 2.4";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmBackup.md
 #>
 function Get-XrmBackup {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (
         [Parameter(Mandatory = $true)]

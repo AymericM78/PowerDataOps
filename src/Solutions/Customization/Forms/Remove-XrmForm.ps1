@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmForm -FormReference $formRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmForm.md
 #>
 function Remove-XrmForm {
     [CmdletBinding(SupportsShouldProcess)]

@@ -20,9 +20,22 @@
 
     .PARAMETER DefaultExportPath
     Folder path where solutions will be exported before unpacked. (Default: Agent temp directory)
+
+    .PARAMETER TimeoutInMinutes
+    Maximum wait for the export system job of each solution, in minutes. (Default: 10)
+
+    .OUTPUTS
+    System.String. Lines written by SolutionPackager for each unpacked solution; progress is written to the host and to the log.
+
+    .EXAMPLE
+    Backup-XrmSolutionsBuild -ConnectionString $connectionString -Solutions "contoso_core,contoso_sales" -UnpackPath "C:\src\contoso\solutions";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Backup-XrmSolutionsBuild.md
 #>
 function Backup-XrmSolutionsBuild {
     [CmdletBinding()]
+    [OutputType([System.String])]
     param
     (
         [Parameter(Mandatory = $false)]
@@ -54,6 +67,9 @@ function Backup-XrmSolutionsBuild {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($DefaultExportPath) { $DefaultExportPath = Resolve-XrmPathInternal -Path $DefaultExportPath; }
+        if ($UnpackPath) { $UnpackPath = Resolve-XrmPathInternal -Path $UnpackPath; }
         $XrmClient = New-XrmClient -ConnectionString $ConnectionString;
         $solutionList = $Solutions.Split(",");
         $solutionList | ForEach-Object {

@@ -13,9 +13,19 @@
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : id, uniquename, friendlyname, version, ismanaged, installedon, createdby, publisherid, modifiedon, modifiedby)
+
+    .OUTPUTS
+    PSCustomObject[]. Solution rows selected in the grid (one with OutputMode Single, none when the grid is closed without selection).
+
+    .EXAMPLE
+    $solutions = Select-XrmSolutions -XrmClient $xrmClient -OutputMode Multiple -Columns "solutionid", "uniquename", "version";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Select-XrmSolutions.md
 #>
 function Select-XrmSolutions {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

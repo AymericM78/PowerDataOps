@@ -41,6 +41,7 @@ $components | ForEach-Object {
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmSolutionComponent.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/solutioncomponent
 
 

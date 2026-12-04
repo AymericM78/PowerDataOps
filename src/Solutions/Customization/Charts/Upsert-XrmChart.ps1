@@ -40,6 +40,9 @@
 
     .EXAMPLE
     $ref = Upsert-XrmChart -Id $chartId -EntityLogicalName "account" -Name "Revenue Chart" -DataDescription $dataXml -PresentationDescription $presXml -SolutionUniqueName "MySolution";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmChart.md
 #>
 function Upsert-XrmChart {
     [CmdletBinding(DefaultParameterSetName = "ByName", SupportsShouldProcess)]

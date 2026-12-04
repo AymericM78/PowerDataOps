@@ -22,8 +22,7 @@ System.Boolean or PSCustomObject.
 ## Usage
 
 ```Powershell 
-Test-XrmComponentCustomization [[-XrmClient] <ServiceClient>] [-ComponentId] <Guid> [-SolutionComponentName] <String> [[-ExcludedProperties] <String[]>] 
-[[-IncludedProperties] <String[]>] [-ReturnDetails] [<CommonParameters>]
+Test-XrmComponentCustomization [[-XrmClient] <ServiceClient>] [-ComponentId] <Guid> [-SolutionComponentName] <String> [[-ExcludedProperties] <String[]>] [[-IncludedProperties] <String[]>] [-ReturnDetails] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -36,5 +35,9 @@ $isCustomized = Test-XrmComponentCustomization -ComponentId $componentId -Soluti
 ```Powershell 
 $details = Test-XrmComponentCustomization -ComponentId $componentId -SolutionComponentName "SystemForm" -ReturnDetails;
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmComponentCustomization.md
 
 

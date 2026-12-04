@@ -32,4 +32,8 @@ $emailRef = New-XrmEntityReference -LogicalName "email" -Id $emailId;
 Send-XrmEmail -XrmClient $xrmClient -EmailReference $emailRef;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Send-XrmEmail.md
+
 

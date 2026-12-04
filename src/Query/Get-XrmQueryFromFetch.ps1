@@ -10,9 +10,23 @@
 
     .PARAMETER FetchXml
     FetchXML query string.
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.Query.QueryExpression. The query converted by the FetchXmlToQueryExpression message.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $fetchXml = '<fetch><entity name="account"><attribute name="name" /><filter><condition attribute="statecode" operator="eq" value="0" /></filter></entity></fetch>';
+    $query = $xrmClient | Get-XrmQueryFromFetch -FetchXml $fetchXml;
+    $query = $query | Add-XrmQueryOrder -Field "name" -OrderType Ascending;
+    $accounts = $xrmClient | Get-XrmMultipleRecords -Query $query;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmQueryFromFetch.md
 #>
 function Get-XrmQueryFromFetch {
     [CmdletBinding()]
+    [OutputType([Microsoft.Xrm.Sdk.Query.QueryExpression])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

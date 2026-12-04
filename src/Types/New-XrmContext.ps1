@@ -4,9 +4,29 @@
 
     .DESCRIPTION
     Core module cmdlet that create new object to store context information.
+    The connection details (URL, organization, online or on-premises, user id read with a WhoAmI request) are only filled when XrmClient is passed explicitly.
+    New-XrmClient stores its result in $Global:XrmContext.
+
+    .PARAMETER XrmClient
+    Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .PARAMETER ConnectionString
+    Connection string whose parameters (Url, AuthType, UserName, ClientId...) fill the CurrentConnection property (see New-XrmConnection).
+
+    .OUTPUTS
+    PSCustomObject. Context with UserId, IsOnPremise, IsOnline, IsAdminConnected, IsUserConnected, IsDevOps, CurrentConnection, CurrentInstance, CurrentUrl and IsEncrypted.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $context = New-XrmContext -XrmClient $xrmClient -ConnectionString $connectionString;
+    $isOnline = $context.IsOnline;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmContext.md
 #>
 function New-XrmContext {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory = $false)]

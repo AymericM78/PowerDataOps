@@ -28,4 +28,8 @@ Remove-XrmTable [[-XrmClient] <ServiceClient>] [-LogicalName] <String> [-WhatIf]
 Remove-XrmTable -LogicalName "new_project";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmTable.md
+
 

@@ -35,6 +35,7 @@ Import-XrmDocumentTemplate -TemplateName "Facture-Template" -FilePath "C:\Temp\F
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Import-XrmDocumentTemplate.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

@@ -79,6 +79,8 @@ function Upsert-XrmWebResource {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($FilePath) { $FilePath = Resolve-XrmPathInternal -Path $FilePath; }
 
         if (-not $PSBoundParameters.Prefix) {
             # Resolve publisher prefix for given solution

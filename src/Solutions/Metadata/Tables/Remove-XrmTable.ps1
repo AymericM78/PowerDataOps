@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmTable -LogicalName "new_project";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmTable.md
 #>
 function Remove-XrmTable {
     [CmdletBinding(SupportsShouldProcess)]

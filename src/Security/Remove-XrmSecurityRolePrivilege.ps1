@@ -22,6 +22,9 @@
     Remove-XrmSecurityRolePrivilege -RoleReference $roleRef -PrivilegeId $privilegeId;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmSecurityRolePrivilege.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/removeprivilegerole
 #>
 function Remove-XrmSecurityRolePrivilege {

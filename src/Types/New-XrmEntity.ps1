@@ -19,6 +19,9 @@
 
     .EXAMPLE
     $record = New-XrmEntity -LogicalName "account" -Attributes @{ "name" = "Contoso" };
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmEntity.md
 #>
 function New-XrmEntity {
     [CmdletBinding()]

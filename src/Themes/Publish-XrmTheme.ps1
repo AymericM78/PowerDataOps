@@ -4,15 +4,26 @@
     
     .DESCRIPTION
     Apply theme to target instance
+    The PublishTheme message makes the theme the default theme of the instance.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
-    .PARAMETER SolutionUniqueName
+    .PARAMETER Name
     Theme name to publish.
+
+    .OUTPUTS
+    System.Void. The PublishTheme response is not returned.
+
+    .EXAMPLE
+    Publish-XrmTheme -XrmClient $xrmClient -Name "Contoso";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Publish-XrmTheme.md
 #>
 function Publish-XrmTheme {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

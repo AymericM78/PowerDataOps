@@ -21,6 +21,9 @@
     .EXAMPLE
     $request = New-XrmRequest -Name "WhoAmI";
     $request = $request | Add-XrmRequestParameter -Name "Target" -Value $reference;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmRequestParameter.md
 #>
 function Add-XrmRequestParameter {
     [CmdletBinding()]

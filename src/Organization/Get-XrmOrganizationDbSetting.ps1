@@ -9,10 +9,20 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
     
     .PARAMETER Name
-    Setting name to retrieve.
+    Setting name to retrieve (e.g. EnableTDSEndpoint). (Default: all settings)
+
+    .OUTPUTS
+    System.String. With Name: the setting value as stored (e.g. "true"), $null when the setting is not defined. Without Name: System.Xml.XmlElement, the OrgSettings node, with one property per defined setting.
+
+    .EXAMPLE
+    $isTdsEndpointEnabled = (Get-XrmOrganizationDbSetting -XrmClient $xrmClient -Name "EnableTDSEndpoint") -eq "true";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmOrganizationDbSetting.md
 #>
 function Get-XrmOrganizationDbSetting {
     [CmdletBinding()]
+    [OutputType([String], [System.Xml.XmlElement])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

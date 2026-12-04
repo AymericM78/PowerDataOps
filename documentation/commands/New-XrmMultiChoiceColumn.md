@@ -27,17 +27,11 @@ Microsoft.Xrm.Sdk.Metadata.MultiSelectPicklistAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmMultiChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -GlobalOptionSetName <String> [-Description <String>] 
-[-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] 
-[<CommonParameters>]
+New-XrmMultiChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -GlobalOptionSetName <String> [-Description <String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] [<CommonParameters>]
 
-New-XrmMultiChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -LocalOptions <String[]> [-StartingValue <Int32>] [-Description 
-<String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] 
-[<CommonParameters>]
+New-XrmMultiChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -LocalOptions <String[]> [-StartingValue <Int32>] [-Description <String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] [<CommonParameters>]
 
-New-XrmMultiChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -Options <OptionMetadata[]> [-Description <String>] 
-[-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] 
-[<CommonParameters>]
+New-XrmMultiChoiceColumn -LogicalName <String> -SchemaName <String> -DisplayName <String> -Options <OptionMetadata[]> [-Description <String>] [-RequiredLevel {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [-LanguageCode <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -56,7 +50,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ```Powershell 
 $options = @(
-(New-XrmOption -Value 100000000 -Label (New-XrmLabel -Text "Phone") -Color "#CDDAFD"),
+    (New-XrmOption -Value 100000000 -Label (New-XrmLabel -Text "Phone") -Color "#CDDAFD"),
     (New-XrmOption -Value 100000001 -Label (New-XrmLabel -Text "Email") -Color "#FCE1E4")
 );
 $attribute = New-XrmMultiChoiceColumn -LogicalName "new_preferences" -SchemaName "new_Preferences" -DisplayName "Preferences" -Options $options;
@@ -65,6 +59,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmMultiChoiceColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/multi-select-picklist
 
 

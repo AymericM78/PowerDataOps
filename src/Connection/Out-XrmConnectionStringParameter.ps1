@@ -4,18 +4,30 @@
     
     .DESCRIPTION
     Output connection string parameter value.
+    The connection string is read as the Dataverse SDK reads it: names without case or spaces, their aliases (AppId or ApplicationId for ClientId, ServiceUri for Url, CertificateThumbprint for Thumbprint...) and quoted values.
 
     .PARAMETER ConnectionString
     Connection string.
 
     .PARAMETER ParameterName
-    Parameter name.
+    Parameter name (e.g. Url, AuthType, ClientId).
 
     .PARAMETER RaiseErrorIfMising
-    If parameter is not found, throw an exception.
+    If parameter is not found, throw an exception. (Default: $null is returned)
+
+    .OUTPUTS
+    System.String. The parameter value, or $null when the connection string does not have the parameter.
+
+    .EXAMPLE
+    $url = $connectionString | Out-XrmConnectionStringParameter -ParameterName "Url";
+    $clientId = Out-XrmConnectionStringParameter -ConnectionString $connectionString -ParameterName "ClientId" -RaiseErrorIfMising;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Out-XrmConnectionStringParameter.md
 #>
 function Out-XrmConnectionStringParameter {
     [CmdletBinding()]
+    [OutputType([String])]
     param
     (
         [Parameter(Mandatory = $true, ValueFromPipeline)]
@@ -36,45 +48,18 @@ function Out-XrmConnectionStringParameter {
     }    
     process {
 
-        $alternateParameters = @{
-            "Password" = @("password")
-            "UserName" = @("Username", "User Name", "UserId", "User Id")
-            "AuthType" = @("authtype", "Authtype", "Auth Type", "AuthenticationType")
-            "ClientId" = @("appid", "AppId", "ApplicationId")
-            "ClientSecret" = @("clientSecret", "Clientsecret", "clientsecret", "Secret")
-            "Thumbprint" = @("CertThumbprint")
-        };
-        
-        $ValidParameterName = $ParameterName;
-        if (-not $ConnectionString.Contains($ValidParameterName)) {
-            $alternateParameters[$ParameterName] | ForEach-Object {
-                if ($ConnectionString.Contains($_)) {
-                    $ValidParameterName = $_;
-                }
-            }
-        }
-        
-        if (-not $ConnectionString.Contains($ValidParameterName)) {
+        # Parsed as the Dataverse SDK reads it (M3): names without case or spaces, their aliases (AppId for ClientId...), quoted values
+        $parameters = ConvertTo-XrmConnectionStringMapInternal -RawConnectionString $ConnectionString;
+        $names = Get-XrmConnectionStringNamesInternal -Name $ParameterName;
+        $value = Get-XrmConnectionStringValueInternal -Parameters $parameters -Names $names;
+
+        if ($null -eq $value) {
             if ($RaiseErrorIfMising) {
-                throw "Parameter '$ValidParameterName' is not in given connectionstring!";
+                throw "Parameter '$ParameterName' is not in given connectionstring!";
             }
             return $null;
         }
 
-        $startIndex = $ConnectionString.IndexOf("$($ValidParameterName)=");
-        if($startIndex -lt 0)
-        {
-            return $null;
-        }
-        $stopIndex = $ConnectionString.IndexOf(";", $startIndex);
-        
-        $value = $ConnectionString;
-        if ($stopIndex -ne -1) {
-            $value = $value.Remove($stopIndex);
-        }
-        $value = $value.Substring($startIndex);
-        $value = $value.Replace("$($ValidParameterName)=", "");
-        
         $value;
     }
     end {

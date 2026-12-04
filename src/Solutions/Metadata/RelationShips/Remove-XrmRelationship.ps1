@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmRelationship -Name "new_account_contact";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmRelationship.md
 #>
 function Remove-XrmRelationship {
     [CmdletBinding(SupportsShouldProcess)]

@@ -29,9 +29,8 @@ This sample show how to :
 Import-Module PowerDataOps
 
 # Initialize connection
-Connect-XrmUser -AuthType Office365 -UserName "user@contoso.fake" -Password "MyPass123"
-# If you have admin rights you can also use
-# Connect-XrmAdmin -UserName "user@contoso.fake" -Password "MyPass123"
+# Get-XrmInstances lists the environments through the Power Apps admin connection
+Connect-XrmAdmin -UserName "user@contoso.fake" -Password "MyPass123"
 
 # Push connection data to XrmToolBox
 Export-XrmConnectionToBrowser -ProfileName "Contoso" -IsChrome $true -BrowserShortCutsPath "C:\Users\contoso\Desktop\";

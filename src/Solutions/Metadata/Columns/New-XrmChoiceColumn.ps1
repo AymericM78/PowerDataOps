@@ -59,6 +59,9 @@
     Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmChoiceColumn.md
+
+    .LINK
     https://learn.microsoft.com/power-apps/developer/data-platform/webapi/reference/picklistattributemetadata
 #>
 function New-XrmChoiceColumn {

@@ -29,4 +29,8 @@ Remove-XrmAlternateKey [[-XrmClient] <ServiceClient>] [-EntityLogicalName] <Stri
 Remove-XrmAlternateKey -EntityLogicalName "account" -LogicalName "new_accountcode";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmAlternateKey.md
+
 

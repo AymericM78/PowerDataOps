@@ -30,6 +30,9 @@
     $publisher = Add-XrmPublisher -UniqueName "contoso" -DisplayName "Contoso Ltd" -Prefix "cts" -OptionValuePrefix 28100;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmPublisher.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/publisher
 #>
 function Add-XrmPublisher {

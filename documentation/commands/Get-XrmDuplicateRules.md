@@ -30,6 +30,7 @@ $rules = Get-XrmDuplicateRules -EntityLogicalName "account";
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmDuplicateRules.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/detect-duplicate-data-with-code
 
 

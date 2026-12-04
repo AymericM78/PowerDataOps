@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmChart -ChartReference $chartRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmChart.md
 #>
 function Remove-XrmChart {
     [CmdletBinding(SupportsShouldProcess)]

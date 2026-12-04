@@ -4,15 +4,29 @@
 
     .DESCRIPTION
     Define specific feature for default organization (see : Get-XrmOrganization)
+    The featureset column is written again with the current features and the given one, added or replaced. Nothing is updated when the feature already has this value.
+
+    .PARAMETER XrmClient
+    Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER Name
     Feature name to set.
 
     .PARAMETER Value
     Feature value to set.
+
+    .OUTPUTS
+    System.Void. The organization is updated.
+
+    .EXAMPLE
+    Set-XrmOrganizationFeature -XrmClient $xrmClient -Name $featureName -Value "true";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmOrganizationFeature.md
 #>
 function Set-XrmOrganizationFeature {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

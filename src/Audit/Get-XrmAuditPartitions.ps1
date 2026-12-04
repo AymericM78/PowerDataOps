@@ -7,9 +7,20 @@
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .OUTPUTS
+    PSCustomObject[]. One object per audit partition: PartitionNumber, StartDate, EndDate, Size.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $partitions = $xrmClient | Get-XrmAuditPartitions;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAuditPartitions.md
 #>
 function Get-XrmAuditPartitions {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

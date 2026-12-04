@@ -23,6 +23,9 @@
     .EXAMPLE
     $roleRef = New-XrmEntityReference -LogicalName "role" -Id $roleId;
     Set-XrmSecurityRole -RoleReference $roleRef -Name "Updated Role Name";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmSecurityRole.md
 #>
 function Set-XrmSecurityRole {
     [CmdletBinding(SupportsShouldProcess)]

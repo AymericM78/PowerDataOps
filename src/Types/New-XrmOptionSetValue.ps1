@@ -13,6 +13,9 @@
 
     .EXAMPLE
     $optionSet = New-XrmOptionSetValue -Value 1;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmOptionSetValue.md
 #>
 function New-XrmOptionSetValue {
     [CmdletBinding()]

@@ -14,12 +14,18 @@
     .PARAMETER UserReferences
     Array of system user entity references to add to the team.
 
+    .OUTPUTS
+    System.Void.
+
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
     $teamRef = New-XrmEntityReference -LogicalName "team" -Id $teamId;
     $userRef1 = New-XrmEntityReference -LogicalName "systemuser" -Id $userId1;
     $userRef2 = New-XrmEntityReference -LogicalName "systemuser" -Id $userId2;
     Add-XrmUserToTeam -XrmClient $xrmClient -TeamReference $teamRef -UserReferences @($userRef1, $userRef2);
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmUserToTeam.md
 #>
 function Add-XrmUserToTeam {
     [CmdletBinding(SupportsShouldProcess)]

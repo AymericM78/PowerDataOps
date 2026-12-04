@@ -26,9 +26,7 @@ Microsoft.Xrm.Sdk.Metadata.DecimalAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmDecimalColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-Precision] <Int32>] [[-MinValue] <Decimal>] [[-MaxValue] 
-<Decimal>] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] 
-[[-LanguageCode] <Int32>] [<CommonParameters>]
+New-XrmDecimalColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [[-Precision] <Int32>] [[-MinValue] <Decimal>] [[-MaxValue] <Decimal>] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -40,6 +38,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmDecimalColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 
 

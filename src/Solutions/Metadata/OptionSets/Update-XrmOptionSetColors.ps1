@@ -20,13 +20,20 @@
     .PARAMETER PublishChanges
     Whether to publish customizations after updating. (Default: true)
 
+    .OUTPUTS
+    System.Void.
+
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
     $colors = @{ 100000000 = "#FF5733"; 100000001 = "#33FF57"; 100000002 = "#3357FF" };
-    Update-XrmOptionSetColors -XrmClient $xrmClient -EntityLogicalName "account" -AttributeLogicalName "statuscode" -Colors $colors;
+    Update-XrmOptionSetColors -XrmClient $xrmClient -EntityLogicalName "new_project" -AttributeLogicalName "new_priority" -Colors $colors;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Update-XrmOptionSetColors.md
 #>
 function Update-XrmOptionSetColors {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

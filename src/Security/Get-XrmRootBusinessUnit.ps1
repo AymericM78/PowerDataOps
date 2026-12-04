@@ -10,9 +10,21 @@
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : all columns)
+
+    .OUTPUTS
+    PSCustomObject. Business unit row (XrmObject) that has no parent.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $rootBusinessUnit = $xrmClient | Get-XrmRootBusinessUnit -Columns "name";
+    $team = New-XrmEntity -LogicalName "team" -Attributes @{ "name" = "Contoso Sales"; "businessunitid" = $rootBusinessUnit.Reference };
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmRootBusinessUnit.md
 #>
 function Get-XrmRootBusinessUnit {
     [CmdletBinding()]
+    [OutputType([PSCustomObject])]
     param
     ( 
         [Parameter(Mandatory = $false, ValueFromPipeline)]

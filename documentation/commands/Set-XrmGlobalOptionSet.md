@@ -32,4 +32,8 @@ $os.DisplayName = New-XrmLabel -Text "Priority Level";
 Set-XrmGlobalOptionSet -OptionSetMetadata $os;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmGlobalOptionSet.md
+
 

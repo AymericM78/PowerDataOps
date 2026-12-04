@@ -14,9 +14,15 @@
     .PARAMETER ProcessId
     Business process flow unique identifier (workflow id).
 
+    .OUTPUTS
+    PSCustomObject. The processstage row, with its Id and Reference (no other column is read). An error is thrown when no stage matches.
+
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
     $stage = Get-XrmBusinessProcessFlowStage -XrmClient $xrmClient -StageName "Qualify" -ProcessId $bpfProcessId;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmBusinessProcessFlowStage.md
 #>
 function Get-XrmBusinessProcessFlowStage {
     [CmdletBinding()]

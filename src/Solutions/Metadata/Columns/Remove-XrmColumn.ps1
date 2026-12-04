@@ -19,6 +19,9 @@
 
     .EXAMPLE
     Remove-XrmColumn -EntityLogicalName "account" -LogicalName "new_code";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmColumn.md
 #>
 function Remove-XrmColumn {
     [CmdletBinding(SupportsShouldProcess)]

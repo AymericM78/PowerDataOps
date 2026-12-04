@@ -16,6 +16,8 @@ PublishChanges|Boolean|5|false|True|Whether to publish customizations after upda
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
+## Outputs
+System.Void.
 
 ## Usage
 
@@ -28,7 +30,11 @@ Update-XrmOptionSetColors [[-XrmClient] <ServiceClient>] [-EntityLogicalName] <S
 ```Powershell 
 $xrmClient = New-XrmClient -ConnectionString $connectionString;
 $colors = @{ 100000000 = "#FF5733"; 100000001 = "#33FF57"; 100000002 = "#3357FF" };
-Update-XrmOptionSetColors -XrmClient $xrmClient -EntityLogicalName "account" -AttributeLogicalName "statuscode" -Colors $colors;
+Update-XrmOptionSetColors -XrmClient $xrmClient -EntityLogicalName "new_project" -AttributeLogicalName "new_priority" -Colors $colors;
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Update-XrmOptionSetColors.md
 
 

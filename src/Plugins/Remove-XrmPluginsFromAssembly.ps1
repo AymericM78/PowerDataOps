@@ -11,9 +11,20 @@
 
     .PARAMETER AssemblyName
     Name of assembly where plugin will be removed. (Default : Plugins)
+
+    .OUTPUTS
+    System.Void. Progress is written to the host; a step or type that cannot be removed is logged as a warning and the others are still processed.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $xrmClient | Remove-XrmPluginsFromAssembly -AssemblyName "Contoso.Plugins";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmPluginsFromAssembly.md
 #>
 function Remove-XrmPluginsFromAssembly {
     [CmdletBinding(SupportsShouldProcess)]    
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]

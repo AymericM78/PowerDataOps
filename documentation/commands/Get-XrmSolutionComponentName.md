@@ -35,6 +35,7 @@ $name = Get-XrmSolutionComponentName -SolutionComponentType $component.component
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmSolutionComponentName.md
 https://docs.microsoft.com/en-us/dynamics365/customer-engagement/web-api/solutioncomponent?view=dynamics-ce-odata-9
 
 

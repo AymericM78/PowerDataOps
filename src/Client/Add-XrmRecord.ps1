@@ -50,6 +50,9 @@
     Invoke-XrmBulkRequests -XrmClient $xrmClient -Requests $requests;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmRecord.md
+
+    .LINK
     Samples: https://github.com/AymericM78/PowerDataOps/blob/main/documentation/samples/Working%20with%20data.md
 #>
 function Add-XrmRecord {

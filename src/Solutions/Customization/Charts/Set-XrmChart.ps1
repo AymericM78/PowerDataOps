@@ -38,6 +38,9 @@
     .EXAMPLE
     Set-XrmChart -ChartReference $chartRef -Name "Updated Revenue Chart";
     Set-XrmChart -ChartReference $chartRef -DataDescription $newXml -SolutionUniqueName "MySolution";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmChart.md
 #>
 function Set-XrmChart {
     [CmdletBinding(SupportsShouldProcess)]

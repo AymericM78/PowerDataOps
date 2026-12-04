@@ -13,9 +13,20 @@
 
     .PARAMETER CopyType
     Copy type : MinimalCopy (schema only) / FullCopy (All)
+
+    .OUTPUTS
+    System.Void. The progress of the copy is written to the host and to the log until the operation ends (see Watch-XrmOperation).
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    Copy-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -CopyType MinimalCopy;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Copy-XrmInstance.md
 #>
 function Copy-XrmInstance {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = "Medium")]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]

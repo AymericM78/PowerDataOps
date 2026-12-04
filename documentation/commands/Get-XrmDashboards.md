@@ -11,8 +11,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 Columns|String[]|2|false|@("*")|Specify expected columns to retrieve. (Default : all columns)
-Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include dashboards in draft (unpublished) state.
-Without this switch only published dashboards are returned.
+Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include dashboards in draft (unpublished) state.<br/>Without this switch only published dashboards are returned.
 Type|Int32[]|3|false|@(0, 10)|Dashboard types to return: 0 (classic dashboard), 10 (interactive experience dashboard). (Default: both)
 
 ## Outputs

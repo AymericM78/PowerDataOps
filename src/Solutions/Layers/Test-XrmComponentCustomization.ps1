@@ -32,6 +32,9 @@
 
     .EXAMPLE
     $details = Test-XrmComponentCustomization -ComponentId $componentId -SolutionComponentName "SystemForm" -ReturnDetails;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmComponentCustomization.md
 #>
 function Test-XrmComponentCustomization {
     [CmdletBinding()]

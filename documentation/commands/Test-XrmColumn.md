@@ -21,8 +21,7 @@ System.Boolean.
 ## Usage
 
 ```Powershell 
-Test-XrmColumn [[-XrmClient] <ServiceClient>] [-EntityLogicalName] <String> [-LogicalName] <String> [[-MetadataType] <Type>] [[-RetrieveAsIfPublished] 
-<Boolean>] [<CommonParameters>]
+Test-XrmColumn [[-XrmClient] <ServiceClient>] [-EntityLogicalName] <String> [-LogicalName] <String> [[-MetadataType] <Type>] [[-RetrieveAsIfPublished] <Boolean>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -35,5 +34,9 @@ Test-XrmColumn -EntityLogicalName "account" -LogicalName "name";
 ```Powershell 
 Test-XrmColumn -EntityLogicalName "account" -LogicalName "new_status" -MetadataType ([Microsoft.Xrm.Sdk.Metadata.PicklistAttributeMetadata]);
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmColumn.md
 
 

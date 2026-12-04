@@ -82,7 +82,99 @@ Assert-Test "Secrets of 1 to 100 characters decrypted whole (wrong: $($wrongLeng
 $clearSecret = "0123456789abcdefghijklmnopqrstuvwxyz~-._";
 $encryptedSecret = & $module { param($text) Protect-XrmToolBoxPassword -Password $text } $clearSecret;
 $repaired = & $module { param($text) Repair-XrbConnectionString -ConnectionString $text } "AuthType=ClientSecret;Url=https://x.crm.dynamics.com;ClientId=$([Guid]::Empty);ClientSecret=$encryptedSecret";
-Assert-Test "ClientSecret of 40 characters restored in the connection string" { $repaired.EndsWith("ClientSecret=$clearSecret") };
+Assert-Test "ClientSecret of 40 characters restored in the connection string" { ($repaired | Out-XrmConnectionStringParameter -ParameterName "ClientSecret") -ceq $clearSecret };
+
+# ============================================================
+# One parser for connection strings (defect batch 7: S3, M1, M2, M3, M5, M4, H23)
+# ============================================================
+Write-Section "Connection string parser (S3, M1-M3, M5)";
+
+# Parser of the Dataverse SDK (internal): what ServiceClient really reads
+$sdkToDictionary = [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient].Assembly.GetType("Microsoft.PowerPlatform.Dataverse.Client.InternalExtensions.BaseTypeExtensions").GetMethod("ToDictionary", [System.Reflection.BindingFlags]"Static,Public,NonPublic");
+function Read-SdkConnectionString([string] $Text) { $values = $sdkToDictionary.Invoke($null, @($Text)); return $values; }
+
+Assert-Test "M3: name without case (url=)" { ("url=https://a.crm.dynamics.com;" | Out-XrmConnectionStringParameter -ParameterName "Url") -eq "https://a.crm.dynamics.com" };
+Assert-Test "M3: ReplyUrl before Url does not hide Url" { ("ReplyUrl=http://localhost;Url=https://b.crm.dynamics.com" | Out-XrmConnectionStringParameter -ParameterName "Url") -eq "https://b.crm.dynamics.com" };
+Assert-Test "M3: spaces around '=' and ';'" { ("Url = https://c.crm.dynamics.com ; AuthType=OAuth" | Out-XrmConnectionStringParameter -ParameterName "Url") -eq "https://c.crm.dynamics.com" };
+Assert-Test "M3: alias (AppId for ClientId, User Name for UserName)" {
+    ("AppId=abc;User Name=u@x.com" | Out-XrmConnectionStringParameter -ParameterName "ClientId") -eq "abc" -and ("AppId=abc;User Name=u@x.com" | Out-XrmConnectionStringParameter -ParameterName "UserName") -eq "u@x.com";
+};
+Assert-Test "M1: quoted value with ';' read whole" { ("Url=https://x.crm.dynamics.com;Password=`"zz;yy`"" | Out-XrmConnectionStringParameter -ParameterName "Password") -eq "zz;yy" };
+$missingError = $null;
+try { "Url=https://x.crm.dynamics.com" | Out-XrmConnectionStringParameter -ParameterName "ClientSecret" -RaiseErrorIfMising | Out-Null; } catch { $missingError = $_.Exception.Message; }
+Assert-Test "Missing parameter: `$null, or an error with -RaiseErrorIfMising" { $null -eq ("Url=https://x.crm.dynamics.com" | Out-XrmConnectionStringParameter -ParameterName "ClientSecret") -and $missingError -like "*ClientSecret*" };
+$formatError = $null;
+try { "Url=https://x.crm.dynamics.com;Password=zz;yy;" | Out-XrmConnectionStringParameter -ParameterName "Url" | Out-Null; } catch { $formatError = $_.Exception.Message; }
+Assert-Test "Unquoted value with ';': error that does not show the value ($formatError)" { $formatError -like "Invalid connection string*" -and $formatError -notlike "*zz*" -and $formatError -notlike "*yy*" };
+
+$resolved = & $module { Resolve-XrmClientConnectionStringInternal -ConnectionString "AuthType=Office365;Url=https://x.crm.dynamics.com;Username=admin@Office365Lab;Password=MyOffice365Pwd" };
+$resolvedValues = Read-SdkConnectionString $resolved;
+Assert-Test "M2: Office365 becomes OAuth, user name and password unchanged (read by the SDK)" {
+    $resolvedValues["authtype"] -eq "OAuth" -and $resolvedValues["username"] -eq "admin@Office365Lab" -and $resolvedValues["password"] -eq "MyOffice365Pwd";
+};
+$resolvedLower = & $module { Resolve-XrmClientConnectionStringInternal -ConnectionString "authtype=office365;url=https://x.crm.dynamics.com;username=u@x.com;password=p" };
+Assert-Test "M2: authtype=office365 in lower case becomes OAuth too" { (Read-SdkConnectionString $resolvedLower)["authtype"] -eq "OAuth" };
+$resolvedQuoted = & $module { Resolve-XrmClientConnectionStringInternal -ConnectionString "Url=https://x.crm.dynamics.com;Username=u@x.com" };
+Assert-Test "Interactive completion kept (AppId, RedirectUri, LoginPrompt)" { $v = Read-SdkConnectionString $resolvedQuoted; $v["authtype"] -eq "OAuth" -and $v["appid"] -and $v["redirecturi"] -and $v["loginprompt"] -eq "Auto" };
+
+$savedContext = $Global:XrmContext;
+try {
+    $Global:XrmContext = New-XrmContext;
+    $instance = [PSCustomObject]@{ Url = "https://x.crm.dynamics.com"; ParentConnection = $null; ConnectionString = "AuthType=ClientSecret;ClientSecret=pdoTraceSecret42" };
+
+    $Global:XrmContext.CurrentConnection.AuthType = "OAuth";
+    $Global:XrmContext.CurrentConnection.UserName = "u@x.com";
+    $Global:XrmContext.CurrentConnection.Password = "pa;ss`"word";
+    $oauthValues = Read-SdkConnectionString ($instance | Out-XrmConnectionString);
+    Assert-Test "M5: OAuth with user name and password keeps them, M1: password with ';' and '`"' read whole by the SDK" {
+        $oauthValues["authtype"] -eq "OAuth" -and $oauthValues["username"] -eq "u@x.com" -and $oauthValues["password"] -eq "pa;ss`"word" -and $oauthValues["url"] -eq "https://x.crm.dynamics.com";
+    };
+
+    $Global:XrmContext.CurrentConnection.AuthType = "ClientSecret";
+    $Global:XrmContext.CurrentConnection.ApplicationId = [Guid]::Empty.ToString();
+    $Global:XrmContext.CurrentConnection.ClientSecret = "se;cret";
+    $Global:XrmContext.IsEncrypted = $true;
+    $encryptedString = $instance | Out-XrmConnectionString;
+    $decrypted = Read-SdkConnectionString (& $module { param($text) Repair-XrbConnectionString -ConnectionString $text } $encryptedString);
+    Assert-Test "Encrypted output: secret protected, restored whole by Repair-XrbConnectionString" { (Read-SdkConnectionString $encryptedString)["clientsecret"] -ne "se;cret" -and $decrypted["clientsecret"] -eq "se;cret" };
+    $Global:XrmContext.IsEncrypted = $false;
+
+    $parent = New-XrmConnection;
+    $parent.AuthType = "Certificate";
+    $parent.ApplicationId = "11111111-1111-1111-1111-111111111111";
+    $parent.CertificateThumbprint = "ABCDEF";
+    $instanceWithParent = [PSCustomObject]@{ Url = "https://y.crm.dynamics.com"; ParentConnection = $parent };
+    $parentValues = Read-SdkConnectionString ($instanceWithParent | Out-XrmConnectionString);
+    Assert-Test "M5: credentials of the instance's ParentConnection used" { $parentValues["authtype"] -eq "Certificate" -and $parentValues["thumbprint"] -eq "ABCDEF" -and $parentValues["clientid"] -eq $parent.ApplicationId };
+
+    # ============================================================
+    Write-Section "Secrets in the verbose trace (M4)";
+    # ============================================================
+    $records = @(Out-XrmConnectionString -XrmInstance $instance -Verbose 6>&1 4>&1);
+    $traceText = ($records | Where-Object { $_ -isnot [string] } | ForEach-Object { "$_" }) -join "`n";
+    Assert-Test "Parameter traced, secret of the object masked" { $traceText -like "*Param : XrmInstance*ClientSecret=****" -and $traceText -notlike "*pdoTraceSecret42*" -and $traceText -notlike "*se;cret*" };
+}
+finally {
+    $Global:XrmContext = $savedContext;
+}
+
+# ============================================================
+Write-Section "Connect-XrmAdmin without credentials (H23)";
+# ============================================================
+$manifestPath = (Resolve-Path "$PSScriptRoot\..\..\PowerDataOps.psd1").Path;
+$adminScript = @"
+Import-Module '$manifestPath' -DisableNameChecking 3>`$null 6>`$null;
+`$Global:XrmContext = New-XrmContext;
+`$Global:XrmContext.CurrentConnection.AuthType = 'OAuth';
+`$Global:XrmContext.IsEncrypted = `$true;
+try { Connect-XrmAdmin -ErrorAction Stop; 'result: no error' } catch { 'result: ' + `$_.Exception.Message }
+'admin=' + `$Global:XrmContext.IsAdminConnected + ' encrypted=' + `$Global:XrmContext.IsEncrypted;
+"@;
+$adminOutput = @(pwsh -NoProfile -NonInteractive -Command $adminScript 2>&1 | ForEach-Object { "$_" });
+Assert-Test "Interactive connection, session without prompt: error naming the cause, not a silent `$false ($($adminOutput -join ' / '))" {
+    @($adminOutput | Where-Object { $_ -like "result: Connect-XrmAdmin needs credentials*-NonInteractive*" }).Count -eq 1;
+};
+Assert-Test "Not connected as admin, IsEncrypted of the current connection kept" { $adminOutput -contains "admin=False encrypted=True" };
 
 # ============================================================
 # Write-HostAndLog -LogFilePath

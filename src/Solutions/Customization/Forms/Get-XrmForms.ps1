@@ -13,7 +13,7 @@
     Table / Entity logical name to filter forms. Optional.
 
     .PARAMETER FormType
-    Form type filter, one value or several (0=Dashboard, 2=Main, 5=Mobile, 6=QuickCreate, 7=QuickView, 10=InteractiveExperience dashboard). Optional.
+    Form type filter, one value or several (0=Dashboard, 2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate, 10=InteractiveExperience dashboard). Optional.
 
     .PARAMETER Columns
     Specify expected columns to retrieve. (Default : all columns)
@@ -33,6 +33,9 @@
     .EXAMPLE
     # Include unpublished drafts
     $allForms = Get-XrmForms -EntityLogicalName "account" -Unpublished;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmForms.md
 #>
 function Get-XrmForms {
     [CmdletBinding()]

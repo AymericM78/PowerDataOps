@@ -27,6 +27,9 @@
     Get-XrmDocumentTemplate -TemplateName "Invoice Template";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmDocumentTemplate.md
+
+    .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function Get-XrmDocumentTemplate {

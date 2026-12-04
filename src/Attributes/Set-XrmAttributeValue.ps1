@@ -21,6 +21,9 @@
     .EXAMPLE
     $record = New-XrmEntity -LogicalName "account";
     $record = $record | Set-XrmAttributeValue -Name "name" -Value "Contoso";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmAttributeValue.md
 #>
 function Set-XrmAttributeValue {
     [CmdletBinding()]

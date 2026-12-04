@@ -35,6 +35,9 @@
     $solution = Add-XrmSolution -UniqueName "contoso_crm" -DisplayName "Contoso CRM" -PublisherReference $publisherRef -Version "2.0.0.0" -Description "Main CRM solution";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmSolution.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/solution
 #>
 function Add-XrmSolution {

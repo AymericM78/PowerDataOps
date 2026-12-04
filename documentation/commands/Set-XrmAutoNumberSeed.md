@@ -32,6 +32,7 @@ Set-XrmAutoNumberSeed -EntityLogicalName "new_invoice" -AttributeLogicalName "ne
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmAutoNumberSeed.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/create-auto-number-attributes
 
 

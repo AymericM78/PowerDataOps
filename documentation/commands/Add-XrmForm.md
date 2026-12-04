@@ -14,10 +14,9 @@ Name|String|named|true||Form display name.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Alternative to -Name. The stored 'name' attribute is resolved from -LanguageCode (fallback: lowest language code), and every provided language is persisted as a real translation via SetLocLabels so each user sees the label in their own language. Example: @{ 1033 = "Main Form"; 1036 = "Formulaire principal" }
 LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
 FormXml|String|named|true||Form XML definition.
-FormType|Int32|named|true|0|Form type (2=Main, 5=Mobile, 6=QuickCreate, 7=QuickView).
+FormType|Int32|named|true|0|Form type (2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate).
 Description|String|named|false||Form description.
-SourceReference|EntityReference|named|false||EntityReference of an existing systemform to initialize from using the InitializeFrom SDK message.
-When provided, the new form is pre-populated with values from the source form, then overridden by provided parameters.
+SourceReference|EntityReference|named|false||EntityReference of an existing systemform to initialize from using the InitializeFrom SDK message.<br/>When provided, the new form is pre-populated with values from the source form, then overridden by provided parameters.
 SolutionUniqueName|String|named|false||Unmanaged solution unique name. When provided, the created form is automatically added to this solution.
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
@@ -53,6 +52,7 @@ $ref = Add-XrmForm -EntityLogicalName "account" -Labels @{ 1033 = "Main Form"; 1
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmForm.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/initializefrom
 
 

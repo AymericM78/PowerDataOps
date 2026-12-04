@@ -17,6 +17,9 @@
     .EXAMPLE
     $roleRef = New-XrmEntityReference -LogicalName "role" -Id $roleId;
     Remove-XrmSecurityRole -RoleReference $roleRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmSecurityRole.md
 #>
 function Remove-XrmSecurityRole {
     [CmdletBinding(SupportsShouldProcess)]

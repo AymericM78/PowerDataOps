@@ -13,9 +13,19 @@
 
     .PARAMETER Version
     Version number to set.
+
+    .OUTPUTS
+    System.Void. A warning is displayed when the solution is not found.
+
+    .EXAMPLE
+    Set-XrmSolutionVersion -XrmClient $xrmClient -SolutionUniqueName "contoso_core" -Version "1.2.0.5";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmSolutionVersion.md
 #>
 function Set-XrmSolutionVersion {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

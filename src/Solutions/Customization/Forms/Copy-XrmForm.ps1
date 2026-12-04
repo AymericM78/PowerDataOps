@@ -21,6 +21,9 @@
     $newFormRef = Copy-XrmForm -SourceFormId $existingFormId -NewName "Account Main Form - Copy";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Copy-XrmForm.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/copysystemform
 #>
 function Copy-XrmForm {

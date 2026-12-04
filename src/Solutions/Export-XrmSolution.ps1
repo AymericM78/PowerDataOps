@@ -157,6 +157,9 @@ function Export-XrmSolution {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($ExportPath) { $ExportPath = Resolve-XrmPathInternal -Path $ExportPath; }
+        if ($UnpackPath) { $UnpackPath = Resolve-XrmPathInternal -Path $UnpackPath; }
 
         # Build solution file name
         $solutionFileName = $SolutionUniqueName;

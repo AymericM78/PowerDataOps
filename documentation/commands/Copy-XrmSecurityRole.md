@@ -38,4 +38,8 @@ $buRef = New-XrmEntityReference -LogicalName "businessunit" -Id $buId;
 $newRoleRef = Copy-XrmSecurityRole -SourceRoleReference $sourceRef -Name "Cloned Role" -BusinessUnitReference $buRef;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Copy-XrmSecurityRole.md
+
 

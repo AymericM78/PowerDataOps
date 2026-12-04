@@ -16,6 +16,9 @@
 
     .EXAMPLE
     Remove-XrmDashboard -DashboardReference $dashRef;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmDashboard.md
 #>
 function Remove-XrmDashboard {
     [CmdletBinding(SupportsShouldProcess)]

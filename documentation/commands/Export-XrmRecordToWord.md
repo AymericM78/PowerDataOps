@@ -21,11 +21,9 @@ System.String. The full path of the exported Word document.
 ## Usage
 
 ```Powershell 
-Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateReference <EntityReference> -OutputPath <String> 
-[<CommonParameters>]
+Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateReference <EntityReference> -OutputPath <String> [<CommonParameters>]
 
-Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateName <String> [-AssociatedEntityLogicalName <String>] 
--OutputPath <String> [<CommonParameters>]
+Export-XrmRecordToWord [-XrmClient <ServiceClient>] -RecordReference <EntityReference> -TemplateName <String> [-AssociatedEntityLogicalName <String>] -OutputPath <String> [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -36,6 +34,7 @@ Export-XrmRecordToWord -RecordReference $invoice.Reference -TemplateName "Factur
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmRecordToWord.md
 https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 
 

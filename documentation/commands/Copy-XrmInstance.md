@@ -14,11 +14,24 @@ CopyType|String|3|true||Copy type : MinimalCopy (schema only) / FullCopy (All)
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
+## Outputs
+System.Void. The progress of the copy is written to the host and to the log until the operation ends (see Watch-XrmOperation).
 
 ## Usage
 
 ```Powershell 
 Copy-XrmInstance [-SourceInstanceDomainName] <String> [-TargetInstanceDomainName] <String> [-CopyType] <String> [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
+
+## Examples
+
+```Powershell 
+Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+Copy-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -CopyType MinimalCopy;
+``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Copy-XrmInstance.md
 
 

@@ -16,6 +16,9 @@
     $collection = New-XrmEntityReferenceCollection -EntityReferences @($ref);
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmEntityReferenceCollection.md
+
+    .LINK
     https://learn.microsoft.com/en-us/dotnet/api/microsoft.xrm.sdk.entityreferencecollection
 #>
 function New-XrmEntityReferenceCollection {

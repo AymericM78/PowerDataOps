@@ -39,9 +39,20 @@
 
     .PARAMETER EdgeAppPath
     Edge executable path.
+
+    .OUTPUTS
+    System.Void. The profile folder, the shortcut and the favorites are written to disk; progress is written to the host and to the log.
+
+    .EXAMPLE
+    Connect-XrmAdmin -UserName "admin@contoso.onmicrosoft.com" -Password $password;
+    Export-XrmConnectionToBrowser -ProfileName "Contoso" -BrowserShortCutsPath "C:\Users\john\Desktop" -IsChrome $false;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmConnectionToBrowser.md
 #>
 function Export-XrmConnectionToBrowser {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (        
         [Parameter(Mandatory = $true)]
@@ -97,6 +108,13 @@ function Export-XrmConnectionToBrowser {
     }    
     process {
         Assert-XrmWindowsInternal -Feature "Export-XrmConnectionToBrowser (Windows browser profiles, shortcuts and registry)";
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($BrowserShortCutsPath) { $BrowserShortCutsPath = Resolve-XrmPathInternal -Path $BrowserShortCutsPath; }
+        if ($ChromeDefaultProfilesPath) { $ChromeDefaultProfilesPath = Resolve-XrmPathInternal -Path $ChromeDefaultProfilesPath; }
+        if ($ChromeX64AppPath) { $ChromeX64AppPath = Resolve-XrmPathInternal -Path $ChromeX64AppPath; }
+        if ($ChromeX32AppPath) { $ChromeX32AppPath = Resolve-XrmPathInternal -Path $ChromeX32AppPath; }
+        if ($EdgeDefaultProfilesPath) { $EdgeDefaultProfilesPath = Resolve-XrmPathInternal -Path $EdgeDefaultProfilesPath; }
+        if ($EdgeAppPath) { $EdgeAppPath = Resolve-XrmPathInternal -Path $EdgeAppPath; }
 
         if ($isChrome) {
             $browserProfilesPath = $ChromeDefaultProfilesPath;

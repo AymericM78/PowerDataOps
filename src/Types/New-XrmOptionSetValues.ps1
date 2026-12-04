@@ -5,14 +5,17 @@
     .DESCRIPTION
     Get new OptionSetValueCollection object from given int value array.
 
-    .PARAMETER Value
+    .PARAMETER Values
     Array of option integer value.
 
     .OUTPUTS
     Microsoft.Xrm.Sdk.OptionSetValueCollection. The initialized OptionSetValueCollection object.
 
     .EXAMPLE
-    $optionSets = New-XrmOptionSetValues -Value @(1, 2, 3);
+    $optionSets = New-XrmOptionSetValues -Values @(1, 2, 3);
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmOptionSetValues.md
 #>
 function New-XrmOptionSetValues {
     [CmdletBinding()]

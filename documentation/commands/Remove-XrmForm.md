@@ -28,4 +28,8 @@ Remove-XrmForm [[-XrmClient] <ServiceClient>] [-FormReference] <EntityReference>
 Remove-XrmForm -FormReference $formRef;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmForm.md
+
 

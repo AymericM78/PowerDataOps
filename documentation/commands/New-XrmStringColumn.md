@@ -25,9 +25,7 @@ Microsoft.Xrm.Sdk.Metadata.StringAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmStringColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [-MaxLength] <Int32> [[-Format] <String>] [[-Description] 
-<String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] 
-[<CommonParameters>]
+New-XrmStringColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [-MaxLength] <Int32> [[-Format] <String>] [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -39,6 +37,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmStringColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 
 

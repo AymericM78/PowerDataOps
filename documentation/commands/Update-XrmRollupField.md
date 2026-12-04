@@ -32,6 +32,7 @@ $result = Update-XrmRollupField -RecordReference $recordRef -FieldName "new_tota
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Update-XrmRollupField.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/calculaterollupfield
 
 

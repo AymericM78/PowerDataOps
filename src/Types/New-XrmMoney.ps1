@@ -13,6 +13,9 @@
 
     .EXAMPLE
     $money = New-XrmMoney -Value 100.50;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmMoney.md
 #>
 function New-XrmMoney {
     [CmdletBinding()]

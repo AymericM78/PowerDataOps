@@ -53,6 +53,9 @@
     if (-not $account) { Write-Host "Deleted meanwhile"; }
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmRecord.md
+
+    .LINK
     Samples: https://github.com/AymericM78/PowerDataOps/blob/main/documentation/samples/Working%20with%20data.md
 #>
 function Get-XrmRecord {

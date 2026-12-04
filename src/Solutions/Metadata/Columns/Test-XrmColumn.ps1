@@ -29,6 +29,9 @@
 
     .EXAMPLE
     Test-XrmColumn -EntityLogicalName "account" -LogicalName "new_status" -MetadataType ([Microsoft.Xrm.Sdk.Metadata.PicklistAttributeMetadata]);
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmColumn.md
 #>
 function Test-XrmColumn {
     [CmdletBinding()]

@@ -3,25 +3,40 @@
 ## Description
 
 **Write Excel Sheet.** : Push Microsoft Dataverse rows / entity records to Excel file on a specific sheet.
+A new workbook is created with the rows as a formatted table (header row from HeaderMappings), then saved to ExcelFilePath.
+Requires Windows and Microsoft Excel (COM automation).
 
 ## Inputs
 
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
-ExcelFilePath|String|1|true||Full path to Excel file.
-SheetName|String|2|true||Excel sheet name.
-Records|PSObject[]|3|true||Rows / Entity records array.
-HeaderMappings|OrderedDictionary|4|true||Key value pair collection that map Excel column name to record column (attribute logicalname)
-ColumnsSize|Int32[]|5|false|@()|Array that specify columns width.
-TableStyle|String|6|false|TableStyleMedium15|Specify table template name. (Default: TableStyleMedium15)
-More information : https://docs.devexpress.com/OfficeFileAPI/DevExpress.Spreadsheet.BuiltInTableStyleId
+ExcelFilePath|String|1|true||Full path to Excel file. An existing file is replaced. A relative path is read from the PowerShell location.
+SheetName|String|2|true||Excel sheet name (cut to 31 characters). The table is named Table followed by the sheet name.
+Records|PSObject[]|3|true||Rows as returned by Get-XrmMultipleRecords: values are read from their Record property (Entity), formatted value first (choice label, lookup name...).
+HeaderMappings|OrderedDictionary|4|true||Ordered dictionary that maps each record column (attribute logicalname, the key) to its Excel column header (the value). Its order gives the order of the columns.
+ColumnsSize|Int32[]|5|false|@()|Array that specify columns width, in column order.
+TableStyle|String|6|false|TableStyleMedium15|Specify table template name. (Default: TableStyleMedium15)<br/>More information : https://docs.devexpress.com/OfficeFileAPI/DevExpress.Spreadsheet.BuiltInTableStyleId
 
+## Outputs
+System.Void. The workbook is saved to ExcelFilePath.
 
 ## Usage
 
 ```Powershell 
-Write-XrmExcelSheet [-ExcelFilePath] <String> [-SheetName] <String> [-Records] <PSObject[]> [-HeaderMappings] <OrderedDictionary> [[-ColumnsSize] 
-<Int32[]>] [[-TableStyle] <String>] [<CommonParameters>]
+Write-XrmExcelSheet [-ExcelFilePath] <String> [-SheetName] <String> [-Records] <PSObject[]> [-HeaderMappings] <OrderedDictionary> [[-ColumnsSize] <Int32[]>] [[-TableStyle] <String>] [<CommonParameters>]
 ``` 
+
+## Examples
+
+```Powershell 
+$query = New-XrmQueryExpression -LogicalName "account" -Columns "name", "industrycode", "createdon";
+$accounts = Get-XrmMultipleRecords -XrmClient $xrmClient -Query $query;
+$headerMappings = [ordered]@{ "name" = "Account name"; "industrycode" = "Industry"; "createdon" = "Created on" };
+Write-XrmExcelSheet -ExcelFilePath "C:\Temp\Accounts.xlsx" -SheetName "Accounts" -Records $accounts -HeaderMappings $headerMappings -ColumnsSize 40, 25, 20;
+``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Write-XrmExcelSheet.md
 
 

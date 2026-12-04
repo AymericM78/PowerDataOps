@@ -8,6 +8,9 @@
     .DESCRIPTION
     Populate XrmToolbox connections with available instance for given user.
 
+    .PARAMETER XrmConnection
+    Connection whose instances and credentials are exported. (Default: the current connection, $Global:XrmContext.CurrentConnection)
+
     .PARAMETER Name
     XTB connection name.
     
@@ -15,17 +18,24 @@
     Provide the ConnectionString template in order to access to instances with different credentials.
 
     .PARAMETER XtbConnectionPath
-    XTB connections folder path. (Default: MscrmTools\XrmToolBox\Connections in APPDATA)
+    XTB connections folder path. A relative path is read from the PowerShell location. (Default: MscrmTools\XrmToolBox\Connections in APPDATA)
+
+    .OUTPUTS
+    System.Void. The connection file <Name>.xml is written in XtbConnectionPath and added to MscrmTools.ConnectionsList.xml when no connection file of this name is listed there yet.
 
     .EXAMPLE
-    Connect-XrmUser -AuthType Office365 -UserName "user@contoso.fake" -Password "MyPass123"
+    Connect-XrmAdmin -UserName "user@contoso.fake" -Password $password;
     Export-XrmConnectionToXrmToolBox -Name "Contoso"
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmConnectionToXrmToolBox.md
 
     .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/samples/XrmToolBox%20Connection%20Provisionning.md
 #>
 function Export-XrmConnectionToXrmToolBox {
     [CmdletBinding()]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline = $True)]
@@ -49,6 +59,8 @@ function Export-XrmConnectionToXrmToolBox {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($XtbConnectionPath) { $XtbConnectionPath = Resolve-XrmPathInternal -Path $XtbConnectionPath; }
         
         $filePath = [System.IO.Path]::Combine($XtbConnectionPath, "$($Name).xml");
         $instances = Get-XrmInstances;        

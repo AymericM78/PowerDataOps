@@ -54,4 +54,8 @@ $metadata = New-XrmTable -LogicalName "new_project" -DisplayName "Project" -Plur
 $metadata = New-XrmTable -LogicalName "new_project" -DisplayNameLabels @{ 1033 = "Project"; 1036 = "Projet" } -PluralNameLabels @{ 1033 = "Projects"; 1036 = "Projets" };
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmTable.md
+
 

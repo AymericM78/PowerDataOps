@@ -28,4 +28,8 @@ Remove-XrmView [[-XrmClient] <ServiceClient>] [-ViewReference] <EntityReference>
 Remove-XrmView -ViewReference $viewRef;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmView.md
+
 

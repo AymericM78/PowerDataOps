@@ -31,4 +31,8 @@ $roleRef = New-XrmEntityReference -LogicalName "role" -Id $roleId;
 Set-XrmSecurityRole -RoleReference $roleRef -Name "Updated Role Name";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmSecurityRole.md
+
 

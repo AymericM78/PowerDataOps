@@ -3,7 +3,7 @@
     Execute Multiple Organization Request.
 
     .Description
-    Send requests to Microsoft Dataverse for bulk execution.
+    Send requests to Microsoft Dataverse for bulk execution, in a single ExecuteMultiple request (at most 1000 requests: Invoke-XrmBulkRequests splits larger sets into batches).
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -12,10 +12,25 @@
     Array of organization requests to execute.
 
     .PARAMETER ContinueOnError
-    Indicates wether to continue or stop execution if an error occured. (Default: false = Continue)
+    Indicates whether to continue or stop execution if an error occurs. (Default: false = stop at the first error)
 
     .PARAMETER ReturnResponses
     Indicates if response are collected for each request execution. (Default: false = No response)
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.OrganizationResponse. The ExecuteMultiple response: IsFaulted tells whether a request failed, Responses holds the faults, and one response per request with ReturnResponses ($null when the call is skipped by -WhatIf).
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $requests = @("Contoso", "Fabrikam") | ForEach-Object {
+        $account = New-XrmEntity -LogicalName "account" -Attributes @{ "name" = $_ };
+        Add-XrmRecord -Record $account -AsRequest;
+    };
+    $response = $xrmClient | Invoke-XrmBulkRequest -Requests $requests -ContinueOnError $true -ReturnResponses $true;
+    $response.Responses | Where-Object { $_.Fault } | ForEach-Object { "Request $($_.RequestIndex): $($_.Fault.Message)" };
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Invoke-XrmBulkRequest.md
 #>
 function Invoke-XrmBulkRequest {
     [CmdletBinding(SupportsShouldProcess)]

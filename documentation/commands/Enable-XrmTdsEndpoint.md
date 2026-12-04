@@ -12,11 +12,24 @@ XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to t
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
+## Outputs
+System.Void. The EnableTDSEndpoint setting is set to true (see Set-XrmOrganizationDbSetting).
 
 ## Usage
 
 ```Powershell 
 Enable-XrmTdsEndpoint [[-XrmClient] <ServiceClient>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
+
+## Examples
+
+```Powershell 
+Enable-XrmTdsEndpoint -XrmClient $xrmClient;
+$accounts = Invoke-XrmSqlCommand -XrmClient $xrmClient -Command "SELECT TOP 10 name FROM account";
+``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Enable-XrmTdsEndpoint.md
 
 

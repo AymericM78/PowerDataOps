@@ -51,6 +51,9 @@
     .EXAMPLE
     $status = Add-XrmBulkDelete -XrmClient $xrmClient -Query $query -JobName "Clean inactive accounts" -Wait -TimeoutInMinutes 30;
     Write-Host "Bulk delete: $($status.Status)";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmBulkDelete.md
 #>
 function Add-XrmBulkDelete {
     [CmdletBinding(SupportsShouldProcess)]

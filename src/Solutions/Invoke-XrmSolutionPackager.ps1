@@ -31,9 +31,19 @@
 
     .PARAMETER LogFilePath
     Full path to log file. If the file already exists, new logging information is appended to the file.
+
+    .OUTPUTS
+    String[]. Console output of SolutionPackager, one line per string.
+
+    .EXAMPLE
+    $output = Invoke-XrmSolutionPackager -SolutionFilePath "C:\Temp\contoso_core.zip" -Action Extract -FolderPath "C:\Sources\contoso_core";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Invoke-XrmSolutionPackager.md
 #>
 function Invoke-XrmSolutionPackager {
     [CmdletBinding()]
+    [OutputType([String[]])]
     param
     (        
         [Parameter(Mandatory = $true)]

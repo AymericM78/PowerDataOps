@@ -27,9 +27,7 @@ Microsoft.Xrm.Sdk.Metadata.LookupAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmLookupColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [-Targets] <String[]> [[-Description] <String>] 
-[[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] 
-[<CommonParameters>]
+New-XrmLookupColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [-Targets] <String[]> [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -46,6 +44,7 @@ Add-XrmOneToManyRelationship -OneToManyRelationship $relationship -Lookup $attri
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmLookupColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/create-edit-entity-relationships
 
 

@@ -16,6 +16,9 @@
 
     .EXAMPLE
     $principalAccess = New-XrmPrincipalAccess -Principal $userRef -AccessRights ([Microsoft.Crm.Sdk.Messages.AccessRights]::ReadAccess);
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmPrincipalAccess.md
 #>
 function New-XrmPrincipalAccess {
     [CmdletBinding()]

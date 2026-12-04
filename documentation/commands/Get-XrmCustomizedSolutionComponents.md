@@ -22,8 +22,7 @@ PSCustomObject array.
 ## Usage
 
 ```Powershell 
-Get-XrmCustomizedSolutionComponents [[-XrmClient] <ServiceClient>] [-SolutionUniqueName] <String> [[-ComponentTypes] <Int32[]>] [[-ExcludedProperties] 
-<String[]>] [[-IncludedProperties] <String[]>] [-IncludeDetails] [<CommonParameters>]
+Get-XrmCustomizedSolutionComponents [[-XrmClient] <ServiceClient>] [-SolutionUniqueName] <String> [[-ComponentTypes] <Int32[]>] [[-ExcludedProperties] <String[]>] [[-IncludedProperties] <String[]>] [-IncludeDetails] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -36,5 +35,9 @@ $components = Get-XrmCustomizedSolutionComponents -SolutionUniqueName "MySolutio
 ```Powershell 
 $components = Get-XrmCustomizedSolutionComponents -SolutionUniqueName "MySolution" -ComponentTypes @(60, 26) -IncludeDetails;
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmCustomizedSolutionComponents.md
 
 

@@ -9,10 +9,21 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER Columns
-    Specify expected columns to retrieve. (Default : all columns)
+    Specify expected columns to retrieve. (Default : fullname, internalemailaddress)
+
+    .OUTPUTS
+    PSCustomObject[]. System user rows (XrmObject).
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $users = $xrmClient | Get-XrmUsers -Columns "fullname", "internalemailaddress", "isdisabled";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmUsers.md
 #>
 function Get-XrmUsers {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     ( 
         [Parameter(Mandatory = $false, ValueFromPipeline)]

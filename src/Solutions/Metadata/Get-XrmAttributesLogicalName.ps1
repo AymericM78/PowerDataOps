@@ -10,9 +10,19 @@
 
     .PARAMETER EntityLogicalName
     Table / Entity logical name.
+
+    .OUTPUTS
+    String[]. Logical names of the table columns, sorted.
+
+    .EXAMPLE
+    $columnNames = Get-XrmAttributesLogicalName -XrmClient $xrmClient -EntityLogicalName "account";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmAttributesLogicalName.md
 #>
 function Get-XrmAttributesLogicalName {
     [CmdletBinding()]
+    [OutputType([String[]])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]
@@ -20,8 +30,7 @@ function Get-XrmAttributesLogicalName {
         $XrmClient = $Global:XrmClient,
 
         [Parameter(Mandatory = $true)]
-        [ValidateNotNullOrEmpty()]   
-        [ArgumentCompleter( { Get-XrmEntitiesLogicalName })]
+        [ValidateNotNullOrEmpty()]
         [String]
         $EntityLogicalName
     )
@@ -45,7 +54,7 @@ function Get-XrmAttributesLogicalName {
 
 Export-ModuleMember -Function Get-XrmAttributesLogicalName -Alias *;
 
-Register-ArgumentCompleter -CommandName Get-XrmAttributesLogicalName -ParameterName "LogicalName" -ScriptBlock {
+Register-ArgumentCompleter -CommandName Get-XrmAttributesLogicalName -ParameterName "EntityLogicalName" -ScriptBlock {
 
     param($CommandName, $ParameterName, $WordToComplete, $CommandAst, $FakeBoundParameters)
 

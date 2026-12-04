@@ -30,6 +30,9 @@
     $lookup.SchemaName = "new_AccountId";
     $lookup.DisplayName = New-XrmLabel -Text "Account";
     Add-XrmOneToManyRelationship -OneToManyRelationship $rel -Lookup $lookup;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmOneToManyRelationship.md
 #>
 function Add-XrmOneToManyRelationship {
     [CmdletBinding(SupportsShouldProcess)]

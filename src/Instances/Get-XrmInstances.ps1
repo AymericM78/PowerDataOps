@@ -4,9 +4,22 @@
 
     .DESCRIPTION
     Get Microsoft Dataverse instance object collection according to current user rights.
+    Requires Connect-XrmAdmin: the environments are read through the Power Apps admin connection.
+
+    .OUTPUTS
+    PSCustomObject[]. Instance objects (see New-XrmInstance) sorted by display name, each with the connection string built from the current connection.
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    $instances = Get-XrmInstances;
+    $sandboxes = $instances | Where-Object -Property "Sku" -EQ -Value "Sandbox";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmInstances.md
 #>
 function Get-XrmInstances {
     [CmdletBinding()]
+    [OutputType([PSCustomObject[]])]
     param
     (        
     )

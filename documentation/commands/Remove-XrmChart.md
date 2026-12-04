@@ -28,4 +28,8 @@ Remove-XrmChart [[-XrmClient] <ServiceClient>] [-ChartReference] <EntityReferenc
 Remove-XrmChart -ChartReference $chartRef;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmChart.md
+
 

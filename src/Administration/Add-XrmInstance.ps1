@@ -22,9 +22,20 @@
     
     .PARAMETER LanguageName
     Language name LCID (English = 1033, French = 1036, ...)
+
+    .OUTPUTS
+    PSCustomObject. The new environment, as returned by Get-AdminPowerAppEnvironment (EnvironmentName, DisplayName, Location, Internal...). An error is raised when the provisioning fails.
+
+    .EXAMPLE
+    Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
+    $environment = Add-XrmInstance -InstanceDisplayName "Contoso Dev" -InstanceDomainName "contoso-dev" -Location "france" -Sku Sandbox -CurrencyCodeName "EUR" -LanguageName "1036";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmInstance.md
 #>
 function Add-XrmInstance {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = "Low")]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory)]

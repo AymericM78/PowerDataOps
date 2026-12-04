@@ -9,16 +9,28 @@
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
-SourceSolutionUniqueName|String|2|true||Unmanaged solution unique name where to add components.
-TargetSolutionUniqueName|String|3|true||Unmanaged solution unique name where to get components.
+SourceSolutionUniqueName|String|2|true||Solution unique name where to get components.
+TargetSolutionUniqueName|String|3|true||Unmanaged solution unique name where to add components.
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
+## Outputs
+System.Void.
 
 ## Usage
 
 ```Powershell 
 Copy-XrmSolutionComponents [[-XrmClient] <ServiceClient>] [-SourceSolutionUniqueName] <String> [-TargetSolutionUniqueName] <String> [-WhatIf] [-Confirm] [<CommonParameters>]
 ``` 
+
+## Examples
+
+```Powershell 
+Copy-XrmSolutionComponents -XrmClient $xrmClient -SourceSolutionUniqueName "contoso_core" -TargetSolutionUniqueName "contoso_hotfix";
+``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Copy-XrmSolutionComponents.md
 
 

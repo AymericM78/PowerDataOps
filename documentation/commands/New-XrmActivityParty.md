@@ -30,4 +30,8 @@ $to = New-XrmActivityParty -PartyReference $contactRef -AddressUsed "alt@contoso
 $unresolved = New-XrmActivityParty -AddressUsed "external@partner.com";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmActivityParty.md
+
 

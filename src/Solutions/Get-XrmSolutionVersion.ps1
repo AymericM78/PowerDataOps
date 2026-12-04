@@ -10,9 +10,19 @@
 
     .PARAMETER SolutionUniqueName
     Solution unique name to retrieve.
+
+    .OUTPUTS
+    String. Version number of the solution (e.g. 1.0.0.12), $null when the solution is not found.
+
+    .EXAMPLE
+    $version = Get-XrmSolutionVersion -XrmClient $xrmClient -SolutionUniqueName "contoso_core";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmSolutionVersion.md
 #>
 function Get-XrmSolutionVersion {
     [CmdletBinding()]
+    [OutputType([String])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

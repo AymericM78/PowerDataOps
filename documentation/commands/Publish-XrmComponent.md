@@ -14,10 +14,8 @@ components and avoid the overhead of a full publish cycle.
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
-ComponentName|String|2|true||XML element name of the component type to publish.
-Common values: appmodule, entity, optionset, webresource, ribbon, sitemap, workflow.
-ComponentId|String[]|3|true||Identifiers of the components: GUID strings for record-based components (appmodule,
-webresource), logical names for schema-based components (entity, optionset, ribbon).
+ComponentName|String|2|true||XML element name of the component type to publish.<br/>Common values: appmodule, entity, optionset, webresource, ribbon, sitemap, workflow.
+ComponentId|String[]|3|true||Identifiers of the components: GUID strings for record-based components (appmodule,<br/>webresource), logical names for schema-based components (entity, optionset, ribbon).
 TimeoutInMinutes|Int32|4|false|0|Maximum wait for the publish, which is synchronous. The request is sent through a clone of the connection created with this timeout (a ServiceClient keeps the timeout it was created with). (Default: the timeout of the connection)
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||

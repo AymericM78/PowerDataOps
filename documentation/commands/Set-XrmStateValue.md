@@ -36,6 +36,7 @@ Set-XrmStateValue -EntityLogicalName "incident" -AttributeLogicalName "statecode
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmStateValue.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/updatestatevalue
 
 

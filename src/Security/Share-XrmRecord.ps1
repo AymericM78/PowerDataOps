@@ -23,6 +23,9 @@
     $accountRef = New-XrmEntityReference -LogicalName "account" -Id $accountId;
     $principalAccess = New-XrmPrincipalAccess -Principal $userRef;
     Share-XrmRecord -XrmClient $xrmClient -TargetReference $accountRef -PrincipalAccess $principalAccess;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Share-XrmRecord.md
 #>
 function Share-XrmRecord {
     [CmdletBinding(SupportsShouldProcess)]

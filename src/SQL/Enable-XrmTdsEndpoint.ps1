@@ -7,9 +7,20 @@
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .OUTPUTS
+    System.Void. The EnableTDSEndpoint setting is set to true (see Set-XrmOrganizationDbSetting).
+
+    .EXAMPLE
+    Enable-XrmTdsEndpoint -XrmClient $xrmClient;
+    $accounts = Invoke-XrmSqlCommand -XrmClient $xrmClient -Command "SELECT TOP 10 name FROM account";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Enable-XrmTdsEndpoint.md
 #>
 function Enable-XrmTdsEndpoint {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

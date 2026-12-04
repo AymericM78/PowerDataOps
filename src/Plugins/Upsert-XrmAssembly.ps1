@@ -9,19 +9,30 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER AssemblyPath
-    Full file path to dll.
+    Full file path to dll. A relative path is read from the PowerShell location.
 
     .PARAMETER SolutionUniqueName
     Microsoft Dataverse solution unique name where to add new assembly.
 
     .PARAMETER IsolationMode
-    Specify if assembly will be deploy in sandbox or not. (Default = 2 | 1 = Not sandboxed, 2 = Sandbox)
+    Specify if assembly will be deploy in sandbox or not, on creation only. (Default = 2 | 1 = Not sandboxed, 2 = Sandbox)
 
     .PARAMETER SourceType
-    Specify where assembly will be stored. (Default = 0 | 0 = Database, 1 = Disk, 2 = Normal (OnPremise), 3 = AzureWebApp)
+    Specify where assembly will be stored, on creation only. (Default = 0 | 0 = Database, 1 = Disk, 2 = Normal (OnPremise), 3 = AzureWebApp)
+
+    .OUTPUTS
+    Microsoft.Xrm.Sdk.EntityReference. Reference of the created or updated assembly.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    $xrmClient | Upsert-XrmAssembly -AssemblyPath "C:\Sources\Contoso.Plugins\bin\Release\Contoso.Plugins.dll" -SolutionUniqueName "contoso_core";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmAssembly.md
 #>
 function Upsert-XrmAssembly {
     [CmdletBinding(SupportsShouldProcess)]    
+    [OutputType([Microsoft.Xrm.Sdk.EntityReference])]
     param
     (        
         [Parameter(Mandatory = $false, ValueFromPipeline)]
@@ -52,6 +63,8 @@ function Upsert-XrmAssembly {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);       
     }    
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($AssemblyPath) { $AssemblyPath = Resolve-XrmPathInternal -Path $AssemblyPath; }
         
         $assemblyFile = [System.Reflection.Assembly]::Load([System.IO.File]::ReadAllBytes($AssemblyPath));
         $assemblyProperties = $assemblyFile.GetName().FullName.Split(",=".ToCharArray(), [StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object { $_.Trim() };

@@ -22,6 +22,9 @@
     $result = Update-XrmRollupField -RecordReference $recordRef -FieldName "new_totalrevenue";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Update-XrmRollupField.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/calculaterollupfield
 #>
 function Update-XrmRollupField {

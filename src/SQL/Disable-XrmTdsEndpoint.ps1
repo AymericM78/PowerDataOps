@@ -7,9 +7,19 @@
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .OUTPUTS
+    System.Void. The EnableTDSEndpoint setting is set to false (see Set-XrmOrganizationDbSetting).
+
+    .EXAMPLE
+    Disable-XrmTdsEndpoint -XrmClient $xrmClient;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Disable-XrmTdsEndpoint.md
 #>
 function Disable-XrmTdsEndpoint {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

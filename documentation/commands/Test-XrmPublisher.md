@@ -26,4 +26,8 @@ Test-XrmPublisher [[-XrmClient] <ServiceClient>] [-PublisherUniqueName] <String>
 Test-XrmPublisher -PublisherUniqueName "contoso";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmPublisher.md
+
 

@@ -9,13 +9,23 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
     
     .PARAMETER Name
-    Setting name to define.
+    Setting name to define, with its exact case (e.g. AllowSaveAsDraftAppointment).
 
     .PARAMETER Value
     Setting value to define.
+
+    .OUTPUTS
+    System.Void. The orgdborgsettings column of the organization is updated.
+
+    .EXAMPLE
+    Set-XrmOrganizationDbSetting -XrmClient $xrmClient -Name "AllowSaveAsDraftAppointment" -Value "true";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmOrganizationDbSetting.md
 #>
 function Set-XrmOrganizationDbSetting {
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

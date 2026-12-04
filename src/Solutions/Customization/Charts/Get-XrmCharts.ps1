@@ -28,6 +28,9 @@
     .EXAMPLE
     # Include unpublished drafts
     $allCharts = Get-XrmCharts -EntityLogicalName "account" -Unpublished;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmCharts.md
 #>
 function Get-XrmCharts {
     [CmdletBinding()]

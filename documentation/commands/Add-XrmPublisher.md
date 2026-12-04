@@ -34,6 +34,7 @@ $publisher = Add-XrmPublisher -UniqueName "contoso" -DisplayName "Contoso Ltd" -
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmPublisher.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/reference/entities/publisher
 
 

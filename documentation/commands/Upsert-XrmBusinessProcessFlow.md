@@ -29,12 +29,10 @@ Id|Guid|named|true||Workflow Id (used as the upsert key - the BPF GUID consumed 
 UniqueName|String|named|true||Workflow unique name (publisher-prefixed, e.g. aaa_opportunitytocontractprocess).
 PrimaryEntity|String|named|true||Logical name of the entity the BPF is anchored on (e.g. aaa_opportunity).
 Name|String|named|true||Workflow display name. Used when -Labels is not provided.
-Labels|Hashtable|named|true||Hashtable of language code to display name. Persisted as real translations via SetLocLabels.
-Example: @{ 1033 = "Opportunity to Contract"; 1036 = "Opportunite vers Contrat" }.
+Labels|Hashtable|named|true||Hashtable of language code to display name. Persisted as real translations via SetLocLabels.<br/>Example: @{ 1033 = "Opportunity to Contract"; 1036 = "Opportunite vers Contrat" }.
 LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
 Description|String|named|false||Workflow description.
-Xaml|String|named|true||Workflow XAML definition (BPF activity tree). MUST embed the workflow Id (without dashes) in the
-Activity x:Class attribute.
+Xaml|String|named|true||Workflow XAML definition (BPF activity tree). MUST embed the workflow Id (without dashes) in the<br/>Activity x:Class attribute.
 Category|Int32|named|false|4|Workflow category. 4 = Business Process Flow. Default: 4.
 Type|Int32|named|false|1|Workflow type. 1 = Definition. Default: 1.
 Mode|Int32|named|false|0|Workflow mode. 0 = Background. Default: 0.
@@ -69,5 +67,9 @@ $ref = Upsert-XrmBusinessProcessFlow -Id $processId -UniqueName "aaa_opportunity
     -PrimaryEntity "aaa_opportunity" -Labels @{ 1033 = "Opportunity to Contract"; 1036 = "Opportunite vers Contrat" } `
     -Description "Opportunity BPF" -Xaml $xaml -SolutionUniqueName "svcmgr_workflows";
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmBusinessProcessFlow.md
 
 

@@ -34,7 +34,10 @@
 
     .EXAMPLE
     $response = Add-XrmStatusValue -EntityLogicalName "incident" -AttributeLogicalName "statuscode" -Label "Waiting for Customer" -StateCode 0;
-    $newValue = $response.Results["NewOptionalValue"];
+    $newValue = $response.Results["NewOptionValue"];
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmStatusValue.md
 
     .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/insertstatusvalue

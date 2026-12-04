@@ -62,6 +62,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attr -DisplayNameLabels @
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 
 

@@ -28,4 +28,8 @@ Remove-XrmDashboard [[-XrmClient] <ServiceClient>] [-DashboardReference] <Entity
 Remove-XrmDashboard -DashboardReference $dashRef;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmDashboard.md
+
 

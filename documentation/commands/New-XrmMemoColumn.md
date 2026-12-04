@@ -24,8 +24,7 @@ Microsoft.Xrm.Sdk.Metadata.MemoAttributeMetadata.
 ## Usage
 
 ```Powershell 
-New-XrmMemoColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [-MaxLength] <Int32> [[-Description] <String>] [[-RequiredLevel] 
-{None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
+New-XrmMemoColumn [-LogicalName] <String> [-SchemaName] <String> [-DisplayName] <String> [-MaxLength] <Int32> [[-Description] <String>] [[-RequiredLevel] {None | SystemRequired | ApplicationRequired | Recommended}] [-EnableForInteractiveExperience] [[-LanguageCode] <Int32>] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -37,6 +36,7 @@ Add-XrmColumn -EntityLogicalName "account" -Attribute $attribute;
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmMemoColumn.md
 https://learn.microsoft.com/power-apps/developer/data-platform/define-custom-columns
 
 

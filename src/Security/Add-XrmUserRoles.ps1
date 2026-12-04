@@ -5,8 +5,11 @@
     .DESCRIPTION
     Assign one or multiple roles to given user.
 
-    .PARAMETER UserId
-    System user unique identifier.
+    .PARAMETER XrmClient
+    Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .PARAMETER UserReference
+    Reference of the system user. (EntityReference)
     
     .PARAMETER Roles
     Roles unique identifier array to add.
@@ -15,7 +18,11 @@
     System.Void.
 
     .EXAMPLE
-    Add-XrmUserRoles -UserId $userId -Roles @($roleId1, $roleId2);
+    $user = Get-XrmUser -Email "user@contoso.com";
+    Add-XrmUserRoles -UserReference $user.Reference -Roles @($roleId1, $roleId2);
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmUserRoles.md
 #>
 function Add-XrmUserRoles {
     [CmdletBinding(SupportsShouldProcess)]

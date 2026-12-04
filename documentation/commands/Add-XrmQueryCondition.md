@@ -35,4 +35,8 @@ $query = $query | Add-XrmQueryCondition -Field "statecode" -Condition Equal -Val
 $query = $query | Add-XrmQueryCondition -Field "accountid" -Condition In -Values $accountIds;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmQueryCondition.md
+
 

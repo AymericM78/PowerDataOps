@@ -38,4 +38,8 @@ Upsert-XrmChart [-XrmClient <ServiceClient>] -Id <Guid> -EntityLogicalName <Stri
 $ref = Upsert-XrmChart -Id $chartId -EntityLogicalName "account" -Name "Revenue Chart" -DataDescription $dataXml -PresentationDescription $presXml -SolutionUniqueName "MySolution";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmChart.md
+
 

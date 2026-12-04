@@ -33,4 +33,8 @@ $principalAccess = New-XrmPrincipalAccess -Principal $userRef;
 Share-XrmRecord -XrmClient $xrmClient -TargetReference $accountRef -PrincipalAccess $principalAccess;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Share-XrmRecord.md
+
 

@@ -19,6 +19,9 @@
 
     .EXAMPLE
     Test-XrmTable -LogicalName "account";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Test-XrmTable.md
 #>
 function Test-XrmTable {
     [CmdletBinding()]

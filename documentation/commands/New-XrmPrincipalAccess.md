@@ -17,8 +17,7 @@ Microsoft.Crm.Sdk.Messages.PrincipalAccess.
 ## Usage
 
 ```Powershell 
-New-XrmPrincipalAccess [-Principal] <EntityReference> [[-AccessRights] {None | ReadAccess | WriteAccess | AppendAccess | AppendToAccess | CreateAccess | 
-DeleteAccess | ShareAccess | AssignAccess}] [<CommonParameters>]
+New-XrmPrincipalAccess [-Principal] <EntityReference> [[-AccessRights] {None | ReadAccess | WriteAccess | AppendAccess | AppendToAccess | CreateAccess | DeleteAccess | ShareAccess | AssignAccess}] [<CommonParameters>]
 ``` 
 
 ## Examples
@@ -26,5 +25,9 @@ DeleteAccess | ShareAccess | AssignAccess}] [<CommonParameters>]
 ```Powershell 
 $principalAccess = New-XrmPrincipalAccess -Principal $userRef -AccessRights ([Microsoft.Crm.Sdk.Messages.AccessRights]::ReadAccess);
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/New-XrmPrincipalAccess.md
 
 

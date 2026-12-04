@@ -19,6 +19,9 @@
 
     .EXAMPLE
     Remove-XrmAlternateKey -EntityLogicalName "account" -LogicalName "new_accountcode";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmAlternateKey.md
 #>
 function Remove-XrmAlternateKey {
     [CmdletBinding(SupportsShouldProcess)]

@@ -29,6 +29,9 @@
 
     .EXAMPLE
     Add-XrmSolutionComponent -SolutionUniqueName "MySolution" -ComponentId $tableId -ComponentType 1;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmSolutionComponent.md
 #>
 function Add-XrmSolutionComponent {
     [CmdletBinding(SupportsShouldProcess)]

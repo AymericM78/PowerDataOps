@@ -34,4 +34,8 @@ $key.KeyAttributes = @("new_code");
 Add-XrmAlternateKey -EntityLogicalName "account" -EntityKeyMetadata $key;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmAlternateKey.md
+
 

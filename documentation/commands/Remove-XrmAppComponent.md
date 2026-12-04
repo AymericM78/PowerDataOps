@@ -32,6 +32,7 @@ Remove-XrmAppComponent -AppModuleId $appId -ComponentId $viewId -ComponentEntity
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmAppComponent.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/reference/removeappcomponents
 
 

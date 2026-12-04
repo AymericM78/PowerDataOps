@@ -10,9 +10,23 @@
 
     .PARAMETER Mode
     Admin mode (Normal : users can access / AdminOnly : Only admins can access)
+
+    .OUTPUTS
+    System.Void.
+
+    .EXAMPLE
+    $xrmClient = New-XrmClient -ConnectionString $connectionString;
+    Connect-XrmAdmin;
+    Set-XrmInstanceMode -InstanceDomainName "contoso-uat" -Mode AdminOnly;
+    $xrmClient | Import-XrmSolution -SolutionUniqueName "contoso_core" -SolutionFilePath "C:\drop\contoso_core_managed.zip";
+    Set-XrmInstanceMode -InstanceDomainName "contoso-uat" -Mode Normal;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmInstanceMode.md
 #>
 function Set-XrmInstanceMode {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = "Low")]
+    [OutputType([System.Void])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]

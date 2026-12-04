@@ -12,8 +12,7 @@ Name|Type|Position|Required|Default|Description
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 Name|String|2|false||App display name filter. Optional.
 Columns|String[]|3|false|@("*")|Specify expected columns to retrieve. (Default : all columns)
-Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include apps that are in draft
-(unpublished) state. Without this switch only published apps are returned.
+Unpublished|SwitchParameter|named|false|False|When specified, uses RetrieveUnpublishedMultiple to include apps that are in draft<br/>(unpublished) state. Without this switch only published apps are returned.
 UniqueName|String|4|false||App unique name filter. Optional.
 Id|Guid|5|false||App unique identifier filter (appmoduleid). Optional.
 

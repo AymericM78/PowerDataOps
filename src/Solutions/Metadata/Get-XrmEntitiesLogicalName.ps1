@@ -7,9 +7,19 @@
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+
+    .OUTPUTS
+    String[]. Logical names of every table, sorted.
+
+    .EXAMPLE
+    $tableNames = Get-XrmEntitiesLogicalName -XrmClient $xrmClient;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmEntitiesLogicalName.md
 #>
 function Get-XrmEntitiesLogicalName {
     [CmdletBinding()]
+    [OutputType([String[]])]
     param
     (
         [Parameter(Mandatory = $false, ValueFromPipeline)]

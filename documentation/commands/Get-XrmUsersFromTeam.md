@@ -13,7 +13,7 @@ TeamReference|EntityReference|2|true||Team entity reference.
 Columns|String[]|3|false|@("fullname", "internalemailaddress")|Specify expected columns to retrieve. (Default : fullname, internalemailaddress)
 
 ## Outputs
-System.Management.Automation.PSObject[]
+PSCustomObject[]. System user rows (XrmObject) of the team members.
 
 ## Usage
 
@@ -28,5 +28,9 @@ $xrmClient = New-XrmClient -ConnectionString $connectionString;
 $teamRef = New-XrmEntityReference -LogicalName "team" -Id $teamId;
 $users = Get-XrmUsersFromTeam -XrmClient $xrmClient -TeamReference $teamRef;
 ``` 
+
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmUsersFromTeam.md
 
 

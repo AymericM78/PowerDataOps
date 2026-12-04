@@ -26,6 +26,9 @@
     $key.DisplayName = New-XrmLabel -Text "Account Code";
     $key.KeyAttributes = @("new_code");
     Add-XrmAlternateKey -EntityLogicalName "account" -EntityKeyMetadata $key;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmAlternateKey.md
 #>
 function Add-XrmAlternateKey {
     [CmdletBinding(SupportsShouldProcess)]

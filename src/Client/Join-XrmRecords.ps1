@@ -8,14 +8,17 @@
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
-    .PARAMETER Record
-    Row / Record to join. (Entity)
+    .PARAMETER RecordReference
+    Reference of the row to link the others to. (EntityReference)
 
     .PARAMETER RecordReferences
     Rows / Records references to link to Record. (EntityReference array)
 
     .PARAMETER RelationShipName
     RelationShip Logical name involve between these records.
+
+    .PARAMETER RelationShipRole
+    Role of RecordReference when the relationship links a table to itself: Referencing or Referenced. (Default: Referencing)
 
     .PARAMETER IgnoreExistings
     Prevent exceptions if record associations already exist (error => Cannot insert duplicate key).
@@ -24,9 +27,12 @@
     System.Void.
 
     .EXAMPLE
-    $record = Get-XrmRecord -LogicalName "account" -Id $accountId;
+    $account = Get-XrmRecord -LogicalName "account" -Id $accountId;
     $contactRefs = @(New-XrmEntityReference -LogicalName "contact" -Id $contactId);
-    Join-XrmRecords -Record $record -RecordReferences $contactRefs -RelationShipName "contact_customer_accounts";
+    Join-XrmRecords -RecordReference $account.Reference -RecordReferences $contactRefs -RelationShipName "contact_customer_accounts";
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Join-XrmRecords.md
 #>
 function Join-XrmRecords {
     [CmdletBinding(SupportsShouldProcess)]

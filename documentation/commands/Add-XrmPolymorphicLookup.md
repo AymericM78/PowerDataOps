@@ -45,6 +45,7 @@ Add-XrmPolymorphicLookup -Lookup $lookup -OneToManyRelationships @($rel1, $rel2)
 
 ## More informations
 
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmPolymorphicLookup.md
 https://learn.microsoft.com/en-us/power-apps/developer/data-platform/define-alternate-keys-entity#create-polymorphic-lookup
 
 

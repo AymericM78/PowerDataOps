@@ -27,6 +27,9 @@
     Export-XrmViewToExcel -EntityLogicalName "account" -ViewName "Active Accounts" -OutputPath "C:\Temp\Accounts.xlsx";
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Export-XrmViewToExcel.md
+
+    .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/usage.md
 #>
 function Export-XrmViewToExcel {
@@ -63,6 +66,8 @@ function Export-XrmViewToExcel {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # Relative to the PowerShell location, not to the folder of the process (M25)
+        if ($OutputPath) { $OutputPath = Resolve-XrmPathInternal -Path $OutputPath; }
         if ($PSCmdlet.ParameterSetName -eq 'ByReference') {
             if (-not [string]::IsNullOrWhiteSpace($ViewReference.LogicalName) -and @('savedquery', 'userquery') -notcontains $ViewReference.LogicalName) {
                 throw "ViewReference logical name must be 'savedquery' or 'userquery'.";

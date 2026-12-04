@@ -47,4 +47,8 @@ $status = Add-XrmBulkDelete -XrmClient $xrmClient -Query $query -JobName "Clean 
 Write-Host "Bulk delete: $($status.Status)";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmBulkDelete.md
+
 

@@ -50,6 +50,6 @@ Invoke-XrmBulkRequests -XrmClient $xrmClient -Requests $requests;
 
 ## More informations
 
-System.Object[]
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmRecord.md
 
 

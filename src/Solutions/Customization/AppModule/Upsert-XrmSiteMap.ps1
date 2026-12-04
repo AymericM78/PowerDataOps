@@ -43,6 +43,9 @@
 
     .EXAMPLE
     $sitemapRef = Upsert-XrmSiteMap -Id $sitemapId -Name "Custom SiteMap" -SiteMapXml $xml -ShowHome $true -ShowPinned $true -ShowRecents $true -EnableCollapsibleGroups $false;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Upsert-XrmSiteMap.md
 #>
 function Upsert-XrmSiteMap {
     [CmdletBinding(SupportsShouldProcess)]

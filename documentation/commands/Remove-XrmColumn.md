@@ -29,4 +29,8 @@ Remove-XrmColumn [[-XrmClient] <ServiceClient>] [-EntityLogicalName] <String> [-
 Remove-XrmColumn -EntityLogicalName "account" -LogicalName "new_code";
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmColumn.md
+
 

@@ -38,4 +38,8 @@ $lookup.DisplayName = New-XrmLabel -Text "Account";
 Add-XrmOneToManyRelationship -OneToManyRelationship $rel -Lookup $lookup;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmOneToManyRelationship.md
+
 

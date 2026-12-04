@@ -4,9 +4,19 @@
 
     .DESCRIPTION
     Get available datacenter regions.
+
+    .OUTPUTS
+    System.String. One region name per item (unitedstates, europe, france...), as completed for Add-XrmInstance -Location.
+
+    .EXAMPLE
+    $regions = Get-XrmRegions;
+
+    .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmRegions.md
 #>
 function Get-XrmRegions {
     [CmdletBinding()]
+    [OutputType([String])]
     param
     (
     )

@@ -44,4 +44,8 @@ $ref = Add-XrmView -EntityLogicalName "account" -Name "Active Accounts" -FetchXm
 $ref = Add-XrmView -EntityLogicalName "account" -Labels @{ 1033 = "Active accounts"; 1036 = "Comptes actifs" } -LanguageCode 1036 -FetchXml $fetchXml -LayoutXml $layoutXml;
 ``` 
 
+## More informations
+
+https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Add-XrmView.md
+
 

@@ -24,6 +24,9 @@
     Set-XrmAutoNumberSeed -EntityLogicalName "new_invoice" -AttributeLogicalName "new_invoicenumber" -Value 10000;
 
     .LINK
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Set-XrmAutoNumberSeed.md
+
+    .LINK
     https://learn.microsoft.com/en-us/power-apps/developer/data-platform/create-auto-number-attributes
 #>
 function Set-XrmAutoNumberSeed {
