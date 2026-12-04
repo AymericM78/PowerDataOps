@@ -5,6 +5,7 @@
     .DESCRIPTION
     Remove a Power Apps Component Framework (PCF) custom control binding from a field in a model-driven app form
     by modifying the FormXML of the systemform record.
+    The FormXML is read with its unpublished changes, which are kept. When no PCF control is left for the field, its binding is removed and the field gets its default control back.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -13,23 +14,23 @@
     EntityReference of the systemform record to modify.
 
     .PARAMETER FieldName
-    Logical name of the field to remove the control from.
+    Logical name of the field to remove the control from. The control of the form body is used when the field is also in the header.
 
     .PARAMETER ControlName
     Full unique name of the PCF control to remove. Optional. If not specified, removes all custom controls from the field.
 
     .PARAMETER Publish
-    Publish customizations after update. Default: true.
+    Publish the table of the form after the update. (Default: true)
 
     .OUTPUTS
     System.Void.
 
     .EXAMPLE
     $formRef = New-XrmEntityReference -LogicalName "systemform" -Id $formId;
-    Remove-XrmFormControl -FormReference $formRef -FieldName "revenue" -ControlName "MscrmControls.FieldControls.LinearSliderControl";
+    Remove-XrmFormControl -FormReference $formRef -FieldName "industrycode" -ControlName "MscrmControls.FieldControls.OptionSet";
 
     .LINK
-    https://learn.microsoft.com/en-us/power-apps/developer/component-framework/add-custom-controls-to-a-field-or-entity
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Remove-XrmFormControl.md
 #>
 function Remove-XrmFormControl {
     [CmdletBinding(SupportsShouldProcess)]
@@ -63,32 +64,49 @@ function Remove-XrmFormControl {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
-        $form = $XrmClient | Get-XrmRecord -LogicalName "systemform" -Id $FormReference.Id -Columns "formxml";
-        $formXmlString = $form["formxml"];
+        $form = Get-XrmFormXmlInternal -XrmClient $XrmClient -FormId $FormReference.Id -Unpublished;
+        $formXml = $form.FormXml;
 
-        [xml]$formXml = $formXmlString;
-
-        $controlNode = $formXml.SelectSingleNode("//control[@datafieldname='$FieldName']");
+        $controlNode = $formXml.SelectSingleNode("/form/tabs//control[@datafieldname='$FieldName']");
+        if (-not $controlNode) {
+            $controlNode = $formXml.SelectSingleNode("//control[@datafieldname='$FieldName']");
+        }
         if (-not $controlNode) {
             throw "Field '$FieldName' not found in the form XML.";
         }
 
-        $controlId = $controlNode.GetAttribute("id");
+        $uniqueId = $controlNode.GetAttribute("uniqueid");
+        $hasControlName = $PSBoundParameters.ContainsKey('ControlName');
         $removed = $false;
 
-        # Find controlDescription entries for this control
-        $descriptions = $formXml.SelectNodes("//controlDescription[@forControl='$controlId']");
-        foreach ($desc in $descriptions) {
-            if ($PSBoundParameters.ContainsKey('ControlName')) {
-                $customCtrl = $desc.SelectSingleNode("customControl[@name='$ControlName']");
-                if ($customCtrl) {
-                    $desc.ParentNode.RemoveChild($desc) | Out-Null;
+        $descriptions = @();
+        if ($uniqueId) {
+            $descriptions = @($formXml.SelectNodes("//controlDescription")) | Where-Object { $_.GetAttribute("forControl") -ieq $uniqueId };
+        }
+        foreach ($description in $descriptions) {
+            if ($hasControlName) {
+                $namedControls = @($description.SelectNodes("customControl[@name]")) | Where-Object { $_.GetAttribute("name") -eq $ControlName };
+                foreach ($namedControl in $namedControls) {
+                    $description.RemoveChild($namedControl) | Out-Null;
                     $removed = $true;
+                }
+                if (@($namedControls).Count -eq 0 -or $description.SelectNodes("customControl[@name]").Count -gt 0) {
+                    continue;
                 }
             }
             else {
-                $desc.ParentNode.RemoveChild($desc) | Out-Null;
                 $removed = $true;
+            }
+
+            # No PCF control left: remove the binding, the field gets its default control back
+            $defaultControl = $description.SelectSingleNode("customControl[@id]");
+            if ($defaultControl -and $controlNode.GetAttribute("classid") -ieq "{F9A8A302-114E-466A-B582-6771B2AE0D92}") {
+                $controlNode.SetAttribute("classid", $defaultControl.GetAttribute("id"));
+            }
+            $descriptionsNode = $description.ParentNode;
+            $descriptionsNode.RemoveChild($description) | Out-Null;
+            if (-not $descriptionsNode.HasChildNodes) {
+                $descriptionsNode.ParentNode.RemoveChild($descriptionsNode) | Out-Null;
             }
         }
 
@@ -97,15 +115,13 @@ function Remove-XrmFormControl {
             return;
         }
 
-        $updatedFormXml = $formXml.OuterXml;
-        $updateRecord = New-XrmEntity -LogicalName "systemform";
-        $updateRecord.Id = $FormReference.Id;
-        $updateRecord["formxml"] = $updatedFormXml;
-
+        $updateRecord = New-XrmEntity -LogicalName "systemform" -Id $FormReference.Id -Attributes @{
+            "formxml" = $formXml.OuterXml;
+        };
         $XrmClient | Update-XrmRecord -Record $updateRecord;
 
         if ($Publish) {
-            $XrmClient | Publish-XrmCustomizations;
+            $XrmClient | Publish-XrmComponent -ComponentName "entity" -ComponentId $form.EntityLogicalName | Out-Null;
         }
     }
     end {

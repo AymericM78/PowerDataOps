@@ -3,7 +3,8 @@
     List PCF custom controls configured on a form.
 
     .DESCRIPTION
-    Parse the FormXML of a systemform record and return all custom control bindings (PCF controls).
+    Parse the FormXML of a systemform record and return all custom control bindings (PCF controls): one row per control and form factor.
+    The default control kept by each binding (customControl with an id) is not listed.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -11,8 +12,11 @@
     .PARAMETER FormReference
     EntityReference of the systemform record to inspect.
 
+    .PARAMETER Unpublished
+    Read the draft of the form when it has one (RetrieveUnpublishedMultiple). (Default: the published form)
+
     .OUTPUTS
-    PSCustomObject[]. Array of objects with FieldName, ControlId, ControlName, and FormFactor properties.
+    PSCustomObject[]. FieldName, ControlId (id of the control in the form), ControlName (PCF control name), FormFactor (0 = Web, 1 = Phone, 2 = Tablet) and Parameters (ordered hashtable: parameter name => value; the bound parameter holds the field name).
 
     .EXAMPLE
     $formRef = New-XrmEntityReference -LogicalName "systemform" -Id $formId;
@@ -20,7 +24,7 @@
     $controls | Format-Table;
 
     .LINK
-    https://learn.microsoft.com/en-us/power-apps/developer/component-framework/add-custom-controls-to-a-field-or-entity
+    https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Get-XrmFormControls.md
 #>
 function Get-XrmFormControls {
     [CmdletBinding()]
@@ -34,41 +38,38 @@ function Get-XrmFormControls {
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]
         [Microsoft.Xrm.Sdk.EntityReference]
-        $FormReference
+        $FormReference,
+
+        [Parameter(Mandatory = $false)]
+        [switch]
+        $Unpublished
     )
     begin {
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
-        $form = $XrmClient | Get-XrmRecord -LogicalName "systemform" -Id $FormReference.Id -Columns "formxml";
-        $formXmlString = $form["formxml"];
+        $formXml = (Get-XrmFormXmlInternal -XrmClient $XrmClient -FormId $FormReference.Id -Unpublished:$Unpublished).FormXml;
 
-        [xml]$formXml = $formXmlString;
+        foreach ($description in $formXml.SelectNodes("//controlDescription")) {
+            # forControl holds the uniqueid of the control
+            $forControlId = $description.GetAttribute("forControl");
+            $controlNode = @($formXml.SelectNodes("//control[@uniqueid]")) | Where-Object { $_.GetAttribute("uniqueid") -ieq $forControlId } | Select-Object -First 1;
 
-        $results = @();
-
-        # Find all controlDescription elements
-        $descriptions = $formXml.SelectNodes("//controlDescription");
-        foreach ($desc in $descriptions) {
-            $forControlId = $desc.GetAttribute("forControl");
-
-            # Find the control node by id to get the field name
-            $controlNode = $formXml.SelectSingleNode("//control[@id='$forControlId']");
-            $fieldName = if ($controlNode) { $controlNode.GetAttribute("datafieldname") } else { "" };
-
-            $customControls = $desc.SelectNodes("customControl");
-            foreach ($cc in $customControls) {
-                $results += [PSCustomObject]@{
-                    FieldName   = $fieldName;
-                    ControlId   = $forControlId;
-                    ControlName = $cc.GetAttribute("name");
-                    FormFactor  = $cc.GetAttribute("formFactor");
+            foreach ($customControl in $description.SelectNodes("customControl[@name]")) {
+                $parameters = [ordered]@{};
+                foreach ($parameterNode in $customControl.SelectNodes("parameters/*")) {
+                    $parameters[$parameterNode.LocalName] = $parameterNode.InnerText;
+                }
+                [PSCustomObject]@{
+                    FieldName   = if ($controlNode) { $controlNode.GetAttribute("datafieldname") } else { "" };
+                    ControlId   = if ($controlNode) { $controlNode.GetAttribute("id") } else { $forControlId };
+                    ControlName = $customControl.GetAttribute("name");
+                    FormFactor  = [int]$customControl.GetAttribute("formFactor");
+                    Parameters  = $parameters;
                 };
             }
         }
-
-        $results;
     }
     end {
         $StopWatch.Stop();
