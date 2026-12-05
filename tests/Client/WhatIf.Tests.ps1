@@ -58,6 +58,10 @@ $createCalls = [ordered]@{
     "Add-XrmPublisher"       = { Add-XrmPublisher -XrmClient $Global:XrmClient -UniqueName "pdowhatifpub" -DisplayName "$prefix" -Prefix "pdw" -OptionValuePrefix 12345 -WhatIf -ErrorAction Stop };
     "Add-XrmSolution"        = { Add-XrmSolution -XrmClient $Global:XrmClient -UniqueName "pdowhatifsol" -DisplayName "$prefix" -PublisherReference $defaultPublisher -WhatIf -ErrorAction Stop };
     "Upsert-XrmWebResource"  = { Upsert-XrmWebResource -XrmClient $Global:XrmClient -FilePath (Join-Path $webResourceFolder "new_\pdowhatif.js") -SolutionUniqueName "Default" -Prefix "new_" -WhatIf -ErrorAction Stop };
+    # Batch 17: they returned a reference (and went on with translations and solution) after a skipped upsert
+    "Upsert-XrmChart"        = { Upsert-XrmChart -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -EntityLogicalName "account" -Labels @{ 1033 = "$prefix-chart"; 1036 = "$prefix-graphique" } -DataDescription "<datadefinition />" -PresentationDescription "<Chart />" -SolutionUniqueName "Default" -WhatIf -ErrorAction Stop };
+    "Upsert-XrmForm"         = { Upsert-XrmForm -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -EntityLogicalName "account" -Name "$prefix-form" -FormXml "<form />" -FormType 2 -SolutionUniqueName "Default" -WhatIf -ErrorAction Stop };
+    "Upsert-XrmSiteMap"      = { Upsert-XrmSiteMap -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -Name "$prefix-upsertsitemap" -SiteMapXml "<SiteMap />" -SolutionUniqueName "Default" -WhatIf -ErrorAction Stop };
 };
 foreach ($cmdletName in $createCalls.Keys) {
     $callError = $null;

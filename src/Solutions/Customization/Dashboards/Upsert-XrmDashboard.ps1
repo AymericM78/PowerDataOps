@@ -34,7 +34,7 @@
     Dashboard type: 0 = classic (default), 10 = interactive experience. When given, an existing dashboard of another type raises an error before anything is written: its type cannot change (delete it, then upsert it again).
 
     .OUTPUTS
-    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted systemform record.
+    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted systemform record; nothing when the upsert fails or is skipped by -WhatIf.
 
     .EXAMPLE
     $ref = Upsert-XrmDashboard -Id $dashboardId -Name "Sales Dashboard" -FormXml $xml -SolutionUniqueName "MySolution";

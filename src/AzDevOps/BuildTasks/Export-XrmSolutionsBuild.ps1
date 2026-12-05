@@ -157,7 +157,11 @@ function Export-XrmSolutionsBuild {
         Write-HostAndLog -Message " - Param : ExportRelationshipRoles = $ExportRelationshipRoles" -Level INFO;
         Write-HostAndLog -Message " - Param : ClearCreateStepFilteringAttributes = $ClearCreateStepFilteringAttributes" -Level INFO;
 
-        $solutionList = @($Solutions.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
+        $solutionList = @("$Solutions".Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
+        if ($solutionList.Count -eq 0) {
+            # An empty variable exported nothing and the task succeeded
+            throw "No solution to export: set -Solutions or the SOLUTIONS variable (unique names separated by commas).";
+        }
 
         # =========================================================================================================
         # Opt-in: filtering attributes of the Create steps of the exported solutions (source environment updated)

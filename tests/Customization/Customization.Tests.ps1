@@ -3,7 +3,8 @@
     Tests views, forms, charts, dashboards, commands cmdlets.
     Cmdlets: Add-XrmView, Get-XrmViews, Remove-XrmView,
              Get-XrmForms, Get-XrmCharts, Get-XrmDashboards,
-             Add-XrmDashboard, Upsert-XrmDashboard, Remove-XrmDashboard (dashboard type, known issue K18),
+             Add-XrmChart, Set-XrmChart, Upsert-XrmChart, Remove-XrmChart (read back unpublished, -Labels, -SolutionUniqueName),
+             Add-XrmDashboard, Upsert-XrmDashboard, Remove-XrmDashboard (dashboard type, known issue K18), Set-XrmDashboard,
              Add-XrmCommand, Get-XrmCommands, Remove-XrmCommand
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
@@ -99,6 +100,101 @@ Assert-Test "Get-XrmCharts (account) - returns charts (actual: $($charts.Count))
 };
 
 # ============================================================
+# Add-XrmChart / Set-XrmChart / Upsert-XrmChart / Remove-XrmChart
+# ============================================================
+Write-Section "Charts: Set-XrmChart / Upsert-XrmChart / Remove-XrmChart";
+
+# Data and presentation XML copied from two system charts of account
+$chartSources = @($Global:XrmClient | Get-XrmCharts -EntityLogicalName "account" -Columns "name", "datadescription", "presentationdescription" | Where-Object { $_.datadescription -and $_.presentationdescription } | Sort-Object { $_.presentationdescription.Length } | Select-Object -First 2);
+if ($chartSources.Count -lt 2 -or $chartSources[0].datadescription -eq $chartSources[1].datadescription) {
+    Write-Host "  [SKIP] Two account charts with different XML are needed to copy their data and presentation descriptions" -ForegroundColor Yellow;
+}
+else {
+    function Get-TestChart {
+        param([Guid]$Id)
+        # The name of an updated chart stays unpublished: Retrieve answers the previous one
+        $chartQuery = New-XrmQueryExpression -LogicalName "savedqueryvisualization" -Columns "name", "description", "datadescription", "presentationdescription", "primaryentitytypecode" | Add-XrmQueryCondition -Field "savedqueryvisualizationid" -Condition Equal -Values $Id;
+        @(Get-XrmMultipleComponents -XrmClient $Global:XrmClient -Query $chartQuery -Unpublished);
+    }
+
+    $chartSuffix = Get-Random -Minimum 10000 -Maximum 99999;
+    $chartName = Get-TestName -Prefix "Chart";
+    $chartRef = $null;
+    $upsertChartId = [Guid]::NewGuid();
+    $chartPublisherRef = $null;
+    $chartSolutionRef = $null;
+    $chartSolutionUniqueName = "pdochartsol$chartSuffix";
+    try {
+        $chartPublisherRef = $Global:XrmClient | Add-XrmPublisher -UniqueName "pdochartpub$chartSuffix" -DisplayName "PDO Chart $chartSuffix" -Prefix "pdoch" -OptionValuePrefix (10000 + ($chartSuffix % 89999)) -Description "Integration test publisher";
+        $chartSolutionRef = $Global:XrmClient | Add-XrmSolution -UniqueName $chartSolutionUniqueName -DisplayName "PDO Chart $chartSuffix" -PublisherReference $chartPublisherRef -Version "1.0.0.0" -Description "Integration test solution";
+        Assert-Test "Temporary publisher and solution created" { $null -ne $chartPublisherRef -and $null -ne $chartSolutionRef };
+
+        $chartRef = $Global:XrmClient | Add-XrmChart -EntityLogicalName "account" -Name $chartName -DataDescription $chartSources[0].datadescription -PresentationDescription $chartSources[0].presentationdescription;
+        Assert-Test "Add-XrmChart - created '$chartName'" { $null -ne $chartRef -and $chartRef.Id -ne [Guid]::Empty };
+
+        # Set-XrmChart: only the bound columns are written
+        $setChartOutput = @($Global:XrmClient | Set-XrmChart -ChartReference $chartRef -Name "$chartName v2" -Description "PDO chart v2");
+        $chartAfterName = Get-TestChart -Id $chartRef.Id;
+        Assert-Test "Set-XrmChart - returns the chart reference only" { $setChartOutput.Count -eq 1 -and $setChartOutput[0] -is [Microsoft.Xrm.Sdk.EntityReference] -and $setChartOutput[0].Id -eq $chartRef.Id };
+        Assert-Test "Set-XrmChart -Name -Description - both persisted (unpublished: '$($chartAfterName[0].name)')" {
+            $chartAfterName.Count -eq 1 -and $chartAfterName[0].name -eq "$chartName v2" -and $chartAfterName[0].description -eq "PDO chart v2" -and $chartAfterName[0].datadescription -eq $chartSources[0].datadescription;
+        };
+
+        $Global:XrmClient | Set-XrmChart -ChartReference $chartRef -DataDescription $chartSources[1].datadescription -PresentationDescription $chartSources[1].presentationdescription | Out-Null;
+        $chartAfterXml = Get-TestChart -Id $chartRef.Id;
+        Assert-Test "Set-XrmChart -DataDescription -PresentationDescription - XML replaced, name and description kept" {
+            $chartAfterXml[0].datadescription -eq $chartSources[1].datadescription -and $chartAfterXml[0].presentationdescription -eq $chartSources[1].presentationdescription -and $chartAfterXml[0].name -eq "$chartName v2" -and $chartAfterXml[0].description -eq "PDO chart v2";
+        };
+
+        # SetLocLabels writes the label of the base language (1033) into the name, whatever -LanguageCode picked
+        $Global:XrmClient | Set-XrmChart -ChartReference $chartRef -Labels @{ 1033 = "$chartName EN"; 1036 = "$chartName FR" } | Out-Null;
+        $chartLabels = Get-XrmLocalizedLabel -XrmClient $Global:XrmClient -EntityMoniker $chartRef -AttributeName "name" -AsHashtable;
+        $chartAfterLabels = Get-TestChart -Id $chartRef.Id;
+        Assert-Test "Set-XrmChart -Labels - name from the English label ('$($chartAfterLabels[0].name)'), both translations" {
+            $chartAfterLabels[0].name -eq "$chartName EN" -and $chartLabels[1033] -eq "$chartName EN" -and $chartLabels[1036] -eq "$chartName FR";
+        };
+
+        $Global:XrmClient | Set-XrmChart -ChartReference $chartRef -Name "$chartName v3" -SolutionUniqueName $chartSolutionUniqueName | Out-Null;
+        Assert-Test "Set-XrmChart -SolutionUniqueName - chart added to the solution (type 59)" {
+            $Global:XrmClient | Test-XrmSolutionComponent -SolutionUniqueName $chartSolutionUniqueName -ComponentId $chartRef.Id -ComponentType 59;
+        };
+
+        # Upsert-XrmChart: created with the given Id, then updated in place
+        $upsertChartRef = $Global:XrmClient | Upsert-XrmChart -Id $upsertChartId -EntityLogicalName "account" -Name "$chartName upsert" -DataDescription $chartSources[0].datadescription -PresentationDescription $chartSources[0].presentationdescription;
+        $upsertedChart = $Global:XrmClient | Get-XrmRecord -LogicalName "savedqueryvisualization" -Id $upsertChartId -Columns "name", "primaryentitytypecode", "datadescription" -IfExists;
+        Assert-Test "Upsert-XrmChart - created with the given Id on account" {
+            $upsertChartRef -is [Microsoft.Xrm.Sdk.EntityReference] -and $upsertChartRef.Id -eq $upsertChartId -and $null -ne $upsertedChart -and $upsertedChart.name -eq "$chartName upsert" -and ($upsertedChart | Get-XrmRowValue -Name "primaryentitytypecode") -eq "account" -and $upsertedChart.datadescription -eq $chartSources[0].datadescription;
+        };
+
+        $Global:XrmClient | Upsert-XrmChart -Id $upsertChartId -EntityLogicalName "account" -Labels @{ 1033 = "$chartName upsert EN"; 1036 = "$chartName upsert FR" } -DataDescription $chartSources[1].datadescription -PresentationDescription $chartSources[1].presentationdescription -Description "PDO upsert v2" -SolutionUniqueName $chartSolutionUniqueName | Out-Null;
+        $upsertedAgain = Get-TestChart -Id $upsertChartId;
+        $upsertLabels = Get-XrmLocalizedLabel -XrmClient $Global:XrmClient -EntityMoniker $upsertChartRef -AttributeName "name" -AsHashtable;
+        Assert-Test "Upsert-XrmChart on an existing chart - updated in place (name '$($upsertedAgain[0].name)', XML, description)" {
+            $upsertedAgain.Count -eq 1 -and $upsertedAgain[0].name -eq "$chartName upsert EN" -and $upsertedAgain[0].description -eq "PDO upsert v2" -and $upsertedAgain[0].presentationdescription -eq $chartSources[1].presentationdescription;
+        };
+        Assert-Test "Upsert-XrmChart -Labels - both translations" { $upsertLabels[1033] -eq "$chartName upsert EN" -and $upsertLabels[1036] -eq "$chartName upsert FR" };
+        Assert-Test "Upsert-XrmChart -SolutionUniqueName - chart added to the solution (type 59)" {
+            $Global:XrmClient | Test-XrmSolutionComponent -SolutionUniqueName $chartSolutionUniqueName -ComponentId $upsertChartId -ComponentType 59;
+        };
+
+        # Remove-XrmChart
+        $removeChartOutput = @($Global:XrmClient | Remove-XrmChart -ChartReference $chartRef);
+        $removeUpsertOutput = @($Global:XrmClient | Remove-XrmChart -ChartReference $upsertChartRef);
+        Assert-Test "Remove-XrmChart - returns nothing, both charts deleted" {
+            $removeChartOutput.Count -eq 0 -and $removeUpsertOutput.Count -eq 0 -and
+            $null -eq ($Global:XrmClient | Get-XrmRecord -LogicalName "savedqueryvisualization" -Id $chartRef.Id -Columns "name" -IfExists) -and
+            $null -eq ($Global:XrmClient | Get-XrmRecord -LogicalName "savedqueryvisualization" -Id $upsertChartId -Columns "name" -IfExists);
+        };
+    }
+    finally {
+        if ($chartRef) { $Global:XrmClient | Remove-XrmRecord -LogicalName "savedqueryvisualization" -Id $chartRef.Id -IfExists; }
+        $Global:XrmClient | Remove-XrmRecord -LogicalName "savedqueryvisualization" -Id $upsertChartId -IfExists;
+        if ($chartSolutionRef) { try { $Global:XrmClient | Remove-XrmRecord -LogicalName "solution" -Id $chartSolutionRef.Id -ErrorAction Stop; } catch { Write-Host "  Solution not removed: $($_.Exception.Message)" -ForegroundColor Yellow; } }
+        if ($chartPublisherRef) { try { $Global:XrmClient | Remove-XrmRecord -LogicalName "publisher" -Id $chartPublisherRef.Id -ErrorAction Stop; } catch { Write-Host "  Publisher not removed: $($_.Exception.Message)" -ForegroundColor Yellow; } }
+    }
+}
+
+# ============================================================
 # Get-XrmDashboards
 # ============================================================
 Write-Section "Get-XrmDashboards";
@@ -162,6 +258,45 @@ else {
     $classicId = [Guid]::NewGuid();
     $Global:XrmClient | Upsert-XrmDashboard -Id $classicId -Name (Get-TestName -Prefix "Dashboard") -FormXml $classicXml | Out-Null;
     Assert-Test "Upsert-XrmDashboard without -FormType: created classic (as before)" { (Get-TestDashboard -Id $classicId).Type -eq 0 };
+
+    # Set-XrmDashboard on the classic dashboard: only the bound columns are written, read back from the draft
+    function Get-TestDashboardDraft {
+        param([Guid]$Id)
+        $draftQuery = New-XrmQueryExpression -LogicalName "systemform" -Columns "name", "description", "formxml", "type" | Add-XrmQueryCondition -Field "formid" -Condition Equal -Values $Id;
+        @(Get-XrmMultipleComponents -XrmClient $Global:XrmClient -Query $draftQuery -Unpublished) | Select-Object -First 1;
+    }
+    $classicRef = New-XrmEntityReference -LogicalName "systemform" -Id $classicId;
+    $classicName = Get-TestName -Prefix "Dashboard";
+    $setDashboardOutput = @($Global:XrmClient | Set-XrmDashboard -DashboardReference $classicRef -Name $classicName -Description "PDO dashboard v2");
+    $dashboardAfterSet = Get-TestDashboardDraft -Id $classicId;
+    Assert-Test "Set-XrmDashboard - returns the dashboard reference only" { $setDashboardOutput.Count -eq 1 -and $setDashboardOutput[0] -is [Microsoft.Xrm.Sdk.EntityReference] -and $setDashboardOutput[0].Id -eq $classicId };
+    Assert-Test "Set-XrmDashboard -Name -Description - persisted (draft name '$($dashboardAfterSet.name)'), type kept" {
+        $dashboardAfterSet.name -eq $classicName -and $dashboardAfterSet.description -eq "PDO dashboard v2" -and ($dashboardAfterSet | Get-XrmAttributeValue -Name "type" -Raw) -eq 0;
+    };
+
+    # FormXml: a marker in the first English label of the copied XML
+    $markedDashboardXml = [xml]$classicXml;
+    $markerNode = $markedDashboardXml.SelectSingleNode("//label[@languagecode='1033']");
+    if ($null -eq $markerNode) {
+        Write-Host "  [SKIP] No English label in the classic dashboard FormXml: Set-XrmDashboard -FormXml not exercised" -ForegroundColor Yellow;
+    }
+    else {
+        $dashboardMarker = "PDO marker $(Get-Random -Minimum 10000 -Maximum 99999)";
+        $markerNode.SetAttribute("description", $dashboardMarker);
+        $Global:XrmClient | Set-XrmDashboard -DashboardReference $classicRef -FormXml $markedDashboardXml.OuterXml | Out-Null;
+        $dashboardAfterXml = Get-TestDashboardDraft -Id $classicId;
+        Assert-Test "Set-XrmDashboard -FormXml - draft FormXml holds the marker, name and description kept" {
+            $dashboardAfterXml.formxml -like "*$dashboardMarker*" -and $dashboardAfterXml.name -eq $classicName -and $dashboardAfterXml.description -eq "PDO dashboard v2";
+        };
+    }
+
+    $Global:XrmClient | Set-XrmDashboard -DashboardReference $classicRef -Labels @{ 1033 = "$classicName EN"; 1036 = "$classicName FR" } | Out-Null;
+    $dashboardLabels = Get-XrmLocalizedLabel -XrmClient $Global:XrmClient -EntityMoniker $classicRef -AttributeName "name" -AsHashtable;
+    $dashboardAfterLabels = Get-TestDashboardDraft -Id $classicId;
+    Assert-Test "Set-XrmDashboard -Labels - name from the English label ('$($dashboardAfterLabels.name)'), both translations" {
+        $dashboardAfterLabels.name -eq "$classicName EN" -and $dashboardLabels[1033] -eq "$classicName EN" -and $dashboardLabels[1036] -eq "$classicName FR";
+    };
+
     $Global:XrmClient | Remove-XrmDashboard -DashboardReference (New-XrmEntityReference -LogicalName "systemform" -Id $classicId);
 
     $addedRef = $Global:XrmClient | Add-XrmDashboard -Name (Get-TestName -Prefix "Dashboard") -FormXml $interactiveXml -FormType 10;

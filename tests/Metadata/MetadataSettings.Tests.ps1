@@ -43,7 +43,26 @@ $schemaNameError = $null;
 try { New-XrmTable -LogicalName $tableName -SchemaName "${prefix}_Other$suffix" | Out-Null; } catch { $schemaNameError = $_.Exception.Message; }
 Assert-Test "SchemaName that is not LogicalName in another casing: error" { $schemaNameError -like "*does not match LogicalName*" };
 Assert-Test "SchemaName alone: logical name derived in lower case" { (New-XrmTable -SchemaName "${prefix}_BankAccount").LogicalName -ceq "${prefix}_bankaccount" };
-Assert-Test "ConvertFrom-XrmLabel on table metadata" { (ConvertFrom-XrmLabel -Label $table.DisplayName)[1036] -eq "Reglages PDO $suffix" };
+# M38: the read right after the creation missed the 1036 label once in four runs on 2026-12-02 and once in six on 2026-12-05,
+# while CreateEntity sends both labels and the flags of the same call are read back. Then a read past the metadata cache
+# (Web API, Consistency: Strong) and a second read 10 s later tell a late cache from a label really missing
+$formatLabels = { param($labels) ($labels.GetEnumerator() | Sort-Object Key | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ', ' };
+$createdLabels = ConvertFrom-XrmLabel -Label $table.DisplayName;
+$labelDiagnostic = "read: $(& $formatLabels $createdLabels)";
+if ($createdLabels[1036] -ne "Reglages PDO $suffix") {
+    $strongTable = $null;
+    try { $strongTable = & (Get-Module PowerDataOps) { param($client, $path) Invoke-XrmWebApiRequestInternal -XrmClient $client -Method GET -Path $path -StrongConsistency -NotFoundRetryInSeconds 30 } $Global:XrmClient "EntityDefinitions(LogicalName='$tableName')?`$select=DisplayName" | ConvertFrom-Json; } catch { $labelDiagnostic += "; strong read failed: $($_.Exception.Message)"; }
+    if ($strongTable) {
+        $strongLabels = @{};
+        foreach ($localizedLabel in $strongTable.DisplayName.LocalizedLabels) { $strongLabels[[int]$localizedLabel.LanguageCode] = $localizedLabel.Label; }
+        $labelDiagnostic += "; strong read: $(& $formatLabels $strongLabels)";
+    }
+    Start-Sleep -Seconds 10;
+    $createdLabels = ConvertFrom-XrmLabel -Label (Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName $tableName -Filter Entity).DisplayName;
+    $labelDiagnostic += "; read 10 s later: $(& $formatLabels $createdLabels)";
+    Write-Host "  M38 diagnostic: $labelDiagnostic" -ForegroundColor Yellow;
+}
+Assert-Test "ConvertFrom-XrmLabel on table metadata ($labelDiagnostic)" { $createdLabels[1036] -eq "Reglages PDO $suffix" };
 
 $Global:XrmClient | Set-XrmTable -LogicalName $tableName -IsConnectionsEnabled $true -IsDocumentManagementEnabled $true -SyncToExternalSearchIndex $true -IsQuickCreateEnabled $false | Out-Null;
 $table = Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName $tableName -Filter Entity;

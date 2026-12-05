@@ -2,8 +2,8 @@
     Integration Test: Solutions
     Tests publisher, solution, solution component cmdlets.
     Cmdlets: Add-XrmPublisher, Get-XrmPublisher, Add-XrmSolution,
-             Get-XrmSolution, Add-XrmSolutionComponent, Get-XrmSolutionComponents,
-             Remove-XrmSolutionComponent, Uninstall-XrmSolution
+             Get-XrmSolution, Get-XrmBasicSolution, Add-XrmSolutionComponent, Get-XrmSolutionComponents,
+             Update-XrmSolutionComponent, Remove-XrmSolutionComponent, Uninstall-XrmSolution
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
 
@@ -82,6 +82,25 @@ Assert-Test "Test-XrmSolution - solution exists after create" {
 };
 
 # ============================================================
+# Get-XrmBasicSolution
+# ============================================================
+Write-Section "Get-XrmBasicSolution";
+
+$basicSolution = $Global:XrmClient | Get-XrmBasicSolution;
+Assert-Test "Get-XrmBasicSolution - row of the Basic solution" {
+    $null -ne $basicSolution -and $basicSolution.uniquename -eq "Basic" -and $basicSolution.Id -ne [Guid]::Empty -and $basicSolution.Reference.LogicalName -eq "solution";
+};
+Assert-Test "Get-XrmBasicSolution - default columns (version, ismanaged, publisherid...)" {
+    $propertyNames = $basicSolution.PSObject.Properties.Name;
+    @(@("solutionid", "uniquename", "friendlyname", "version", "ismanaged", "publisherid") | Where-Object { $propertyNames -notcontains $_ }).Count -eq 0;
+};
+$basicColumns = Get-XrmBasicSolution -XrmClient $Global:XrmClient -Columns "solutionid", "version";
+Assert-Test "Get-XrmBasicSolution -Columns - only the requested columns" {
+    $propertyNames = $basicColumns.PSObject.Properties.Name;
+    $basicColumns.Id -eq $basicSolution.Id -and $propertyNames -contains "version" -and $propertyNames -notcontains "friendlyname" -and $propertyNames -notcontains "uniquename";
+};
+
+# ============================================================
 # Add-XrmSolutionComponent + Get-XrmSolutionComponents
 # ============================================================
 Write-Section "Solution Components";
@@ -115,6 +134,62 @@ $entityComponents = @($Global:XrmClient | Get-XrmSolutionComponents -SolutionUni
 Assert-Test "Get-XrmSolutionComponents (Entity type) - returns entity component" {
     $entityComponents.Count -ge 1;
 };
+
+# ============================================================
+# Update-XrmSolutionComponent (rootcomponentbehavior: 1 = table metadata included, 2 = shell only)
+# ============================================================
+Write-Section "Update-XrmSolutionComponent";
+
+function Get-AccountComponentBehavior {
+    $accountComponent = @($Global:XrmClient | Get-XrmSolutionComponents -SolutionUniqueName $solutionUniqueName -ComponentTypes @(1)) | Where-Object { "$($_.objectid)" -eq "$accountMetadataId" } | Select-Object -First 1;
+    if (-not $accountComponent) { return $null; }
+    return $accountComponent | Get-XrmRowValue -Name "rootcomponentbehavior" -Raw;
+}
+
+Assert-Test "Account added with its metadata, without subcomponents (behavior 1)" { (Get-AccountComponentBehavior) -eq 1 };
+
+# An empty list of settings keeps the table as a shell (what the maker portal sends)
+$shellResponse = $null;
+$shellError = $null;
+try {
+    $shellResponse = $Global:XrmClient | Update-XrmSolutionComponent -SolutionUniqueName $solutionUniqueName -ComponentId $accountMetadataId -ComponentType 1 -IncludedComponentSettingsValues @() -ErrorAction Stop;
+}
+catch {
+    $shellError = $_.Exception.Message;
+}
+$shellBehavior = Get-AccountComponentBehavior;
+Assert-Test "Update-XrmSolutionComponent -IncludedComponentSettingsValues @() - shell only (behavior $shellBehavior)$(if ($shellError) { ": $shellError" })" {
+    $null -eq $shellError -and $null -ne $shellResponse -and $shellResponse.ResponseName -eq "UpdateSolutionComponent" -and $shellBehavior -eq 2;
+};
+if ($shellBehavior -ne 2) {
+    # Setup for the next checks, through a typed empty array, which the platform accepts
+    $shellRequest = New-XrmRequest -Name "UpdateSolutionComponent";
+    $shellRequest.Parameters.Add("SolutionUniqueName", $solutionUniqueName);
+    $shellRequest.Parameters.Add("ComponentId", $accountMetadataId);
+    $shellRequest.Parameters.Add("ComponentType", 1);
+    $shellRequest.Parameters.Add("IncludedComponentSettingsValues", [string[]]::new(0));
+    $Global:XrmClient | Invoke-XrmRequest -Request $shellRequest | Out-Null;
+}
+
+$updateWhatIfErrors = $null;
+$updateWhatIfResponse = $Global:XrmClient | Update-XrmSolutionComponent -SolutionUniqueName $solutionUniqueName -ComponentId $accountMetadataId -ComponentType 1 -WhatIf -ErrorVariable updateWhatIfErrors;
+Assert-Test "Update-XrmSolutionComponent -WhatIf - nothing returned, component unchanged, no error" {
+    $null -eq $updateWhatIfResponse -and $updateWhatIfErrors.Count -eq 0 -and (Get-AccountComponentBehavior) -eq 2;
+};
+
+$updateResponse = $Global:XrmClient | Update-XrmSolutionComponent -SolutionUniqueName $solutionUniqueName -ComponentId $accountMetadataId -ComponentType 1;
+Assert-Test "Update-XrmSolutionComponent without settings - response returned, table metadata included again (behavior 1)" {
+    $updateResponse -is [Microsoft.Xrm.Sdk.OrganizationResponse] -and $updateResponse.ResponseName -eq "UpdateSolutionComponent" -and (Get-AccountComponentBehavior) -eq 1;
+};
+
+$updateMissingError = $null;
+try {
+    $Global:XrmClient | Update-XrmSolutionComponent -SolutionUniqueName "pdo_missing_$randomSuffix" -ComponentId $accountMetadataId -ComponentType 1 -ErrorAction Stop | Out-Null;
+}
+catch {
+    $updateMissingError = $_.Exception.Message;
+}
+Assert-Test "Update-XrmSolutionComponent on a missing solution - error" { $updateMissingError -like "*pdo_missing_$randomSuffix*" };
 
 # ============================================================
 # Remove-XrmSolutionComponent

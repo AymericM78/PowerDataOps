@@ -39,7 +39,8 @@ function Import-XrmConnection {
 
         $connection = New-XrmConnection;
         $connection.Name = $connectionXml.CrmConnections.Name;
-        $connection.FilePath = $FilePath;
+        # Not a property of New-XrmConnection since 1.0.0.108: "$connection.FilePath = " raised an error, fatal inside a try
+        $connection | Add-Member -MemberType NoteProperty -Name "FilePath" -Value $FilePath -Force;
         $connection.Instances = @();
         foreach ($connectionDetail in $connectionXml.CrmConnections.Connections.ConnectionDetail) {
             $instance = New-XrmInstance;

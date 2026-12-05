@@ -88,9 +88,14 @@ function Import-XrmSolutionsBuild {
         Write-HostAndLog -Message " - Param : SolutionsImportIgnore = $SolutionsImportIgnore" -Level INFO;
         Write-HostAndLog -Message " - Param : Upgrade = $Upgrade" -Level INFO;
 
-        $solutionsToImport = @($SolutionsImportOrder.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
-        $solutionsToIgnore = @($SolutionsImportIgnore.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
-        $solutionsToUpgrade = @($SolutionsImportUpgrade.Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
+        $solutionsToImport = @("$SolutionsImportOrder".Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
+        if ($solutionsToImport.Count -eq 0) {
+            # An empty variable imported nothing and the task succeeded
+            throw "No solution to import: set -SolutionsImportOrder or the SOLUTIONS_IMPORTORDER variable (unique names separated by commas).";
+        }
+        # Optional lists: no variable means no solution ignored or upgraded
+        $solutionsToIgnore = @("$SolutionsImportIgnore".Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
+        $solutionsToUpgrade = @("$SolutionsImportUpgrade".Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
         $solutionFiles = @(Get-ChildItem -Path $ArtifactsPath -Filter "*.zip" -Recurse -File);
 
         $orderedSolutions = @();

@@ -1,6 +1,7 @@
 <#!
     Integration Test: AppComponent cmdlets
     Validates add / get / remove app module components, before publishing (Get-XrmAppComponents -Unpublished) and after.
+    Cmdlets: Add-XrmAppComponents, Remove-XrmAppComponents, Add-XrmAppComponent, Remove-XrmAppComponent (one component), Get-XrmAppComponents.
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
 
@@ -59,6 +60,22 @@ $afterRemoveTypes = @($afterRemove.Entities | ForEach-Object { $_["componenttype
 Assert-Test "Component removed (view gone, sitemap kept)" {
     $afterRemoveTypes -notcontains 26 -and $afterRemoveTypes -contains 62;
 };
+
+Write-Section "Add-XrmAppComponent / Remove-XrmAppComponent (one component)";
+$mainForm = @(Get-XrmForms -XrmClient $Global:XrmClient -EntityLogicalName "account" -FormType 2 -Columns "name")[0];
+$addOneResponse = $Global:XrmClient | Add-XrmAppComponent -AppModuleId $appRef.Id -ComponentId $mainForm.Id -ComponentEntityLogicalName "systemform";
+$afterAddOne = $Global:XrmClient | Get-XrmAppComponents -AppModuleId $appRef.Id -Unpublished;
+$formRowsAfterAdd = @($afterAddOne.Entities | Where-Object { $_["componenttype"].Value -eq 60 -and $_["objectid"] -eq $mainForm.Id });
+$afterAddOneTypes = @($afterAddOne.Entities | ForEach-Object { $_["componenttype"].Value });
+Assert-Test "Add-XrmAppComponent - returns the AddAppComponents response" { $addOneResponse -is [Microsoft.Xrm.Sdk.OrganizationResponse] -and $addOneResponse.ResponseName -eq "AddAppComponents" };
+Assert-Test "Add-XrmAppComponent - account main form '$($mainForm.name)' (60) in the app, sitemap kept" { $formRowsAfterAdd.Count -eq 1 -and $afterAddOneTypes -contains 62 };
+
+$removeOneResponse = $Global:XrmClient | Remove-XrmAppComponent -AppModuleId $appRef.Id -ComponentId $mainForm.Id -ComponentEntityLogicalName "systemform";
+$afterRemoveOne = $Global:XrmClient | Get-XrmAppComponents -AppModuleId $appRef.Id -Unpublished;
+$formRowsAfterRemove = @($afterRemoveOne.Entities | Where-Object { $_["componenttype"].Value -eq 60 -and $_["objectid"] -eq $mainForm.Id });
+$afterRemoveOneTypes = @($afterRemoveOne.Entities | ForEach-Object { $_["componenttype"].Value });
+Assert-Test "Remove-XrmAppComponent - returns the RemoveAppComponents response" { $removeOneResponse -is [Microsoft.Xrm.Sdk.OrganizationResponse] -and $removeOneResponse.ResponseName -eq "RemoveAppComponents" };
+Assert-Test "Remove-XrmAppComponent - form gone, sitemap kept" { $formRowsAfterRemove.Count -eq 0 -and $afterRemoveOneTypes -contains 62 };
 
 Write-Section "Cleanup";
 # Publishing added Dataverse search rows (dvtablesearch) for the app, one of which blocks a plain delete: Remove-XrmAppModule deletes them first

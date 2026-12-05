@@ -3,6 +3,7 @@
 ## Description
 
 **Retrieve solutions history.** : Get solution operation logs.
+The rows are read in one page of Take rows: the solution history (a virtual table) ignores the row limit of a query (TopCount, fetch top).
 
 ## Inputs
 

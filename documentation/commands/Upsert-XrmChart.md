@@ -22,7 +22,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedqueryvisualization record.
+Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedqueryvisualization record; nothing when the upsert fails or is skipped by -WhatIf.
 
 ## Usage
 

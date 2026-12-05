@@ -36,7 +36,7 @@
     Unique name (sitemapnameunique): letters and digits only, 40 characters at most. (Default on creation: Name without accents and without any other character than letters and digits, cut to 40; on update: unchanged)
 
     .OUTPUTS
-    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted sitemap record.
+    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted sitemap record; nothing when the upsert fails or is skipped by -WhatIf.
 
     .EXAMPLE
     $sitemapRef = Upsert-XrmSiteMap -Id $sitemapId -Name "Custom SiteMap" -SiteMapXml $xml -SolutionUniqueName "MySolution";
@@ -123,7 +123,11 @@ function Upsert-XrmSiteMap {
 
         $record = New-XrmEntity -LogicalName "sitemap" -Id $Id -Attributes $attributes;
 
-        $XrmClient | Upsert-XrmRecord -Record $record | Out-Null;
+        $upsertResponse = $XrmClient | Upsert-XrmRecord -Record $record;
+        # Failed or skipped by -WhatIf: no solution component, no reference (batch 17)
+        if (-not $upsertResponse) {
+            return;
+        }
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
             Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $Id -ComponentType 62 -DoNotIncludeSubcomponents $false | Out-Null;

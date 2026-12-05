@@ -4,6 +4,7 @@
     
     .DESCRIPTION
     Get record audit logs with date range and size.
+    Dataverse keeps its audit outside partitions: the list is then empty.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -34,6 +35,10 @@ function Get-XrmAuditPartitions {
     process {
         $request = New-XrmRequest -Name "RetrieveAuditPartitionList";
         $response = $XrmClient | Invoke-XrmRequest -Request $request;
+        if ($null -eq $response) {
+            # Request failed: the error is already written
+            return;
+        }
 
         $AuditPartitionDetailCollection = $response.Results["AuditPartitionDetailCollection"];
         $AuditPartitionDetailCollection | Select-Object PartitionNumber, StartDate, EndDate, Size;

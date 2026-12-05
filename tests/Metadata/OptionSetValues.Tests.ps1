@@ -1,8 +1,10 @@
 <#
     Integration Test: OptionSet Value Management
-    Validates New-XrmOption, Add-XrmGlobalOptionSet, Set-XrmGlobalOptionSetOptions,
+    Validates New-XrmOption, Add-XrmGlobalOptionSet, Set-XrmGlobalOptionSet, Set-XrmGlobalOptionSetOptions,
     Add-XrmOptionSetValue, Set-XrmOptionSetValue, Remove-XrmOptionSetValue,
     and Set-XrmLocalOptionSet using global and local option sets.
+    On the temporary table: Get-XrmEntitiesLogicalName, Get-XrmAttributesLogicalName, Get-XrmAllEntityMetadata,
+    Add-XrmStatusValue and Set-XrmStateValue.
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
 
@@ -39,6 +41,99 @@ Assert-Test "Test-XrmGlobalOptionSet - created option set exists" {
 $osCheck = Get-XrmGlobalOptionSet -Name $osName;
 Assert-Test "Global option set has 2 options" {
     $osCheck.Options.Count -eq 2;
+};
+
+# ============================================================
+# UPDATE GLOBAL OPTION SET PROPERTIES
+# ============================================================
+Write-Section "Set-XrmGlobalOptionSet";
+
+function Get-TestLabelText($Labels, [int] $LanguageCode) {
+    return ($Labels.LocalizedLabels | Where-Object { $_.LanguageCode -eq $LanguageCode } | Select-Object -First 1).Label;
+}
+
+# M38: right after a metadata write, the read sometimes misses the 1036 label (seen twice in a row on 2026-12-05, then never).
+# The labels read are printed; when 1036 is missing the option set is read again 10 s later, and the second read is checked
+function Get-TestOptionSetAfterWrite([string] $Name) {
+    $read = Get-XrmGlobalOptionSet -Name $Name;
+    $text = ($read.DisplayName.LocalizedLabels | ForEach-Object { "$($_.LanguageCode)=$($_.Label)" }) -join ', ';
+    if (-not ($read.DisplayName.LocalizedLabels | Where-Object { $_.LanguageCode -eq 1036 })) {
+        Start-Sleep -Seconds 10;
+        $read = Get-XrmGlobalOptionSet -Name $Name;
+        $text += "; 10 s later: " + (($read.DisplayName.LocalizedLabels | ForEach-Object { "$($_.LanguageCode)=$($_.Label)" }) -join ', ');
+        Write-Host "  M38 diagnostic: $text" -ForegroundColor Yellow;
+    }
+    return [pscustomobject]@{ OptionSet = $read; Text = $text };
+}
+
+$osToUpdate = Get-XrmGlobalOptionSet -Name $osName;
+$osToUpdate.DisplayName = New-XrmLabel -Labels @{ 1033 = "PdoTest OptionSet Renamed"; 1036 = "Groupe PdoTest renomme" };
+$osToUpdate.Description = New-XrmLabel -Text "Updated by Set-XrmGlobalOptionSet";
+$setOsResponse = Set-XrmGlobalOptionSet -XrmClient $Global:XrmClient -OptionSetMetadata $osToUpdate;
+$readSet = Get-TestOptionSetAfterWrite -Name $osName;
+$osAfterSet = $readSet.OptionSet;
+Assert-Test "Set-XrmGlobalOptionSet - UpdateOptionSet response returned" {
+    $setOsResponse -is [Microsoft.Xrm.Sdk.OrganizationResponse] -and $setOsResponse.ResponseName -eq "UpdateOptionSet";
+};
+$readAfterSet = $readSet.Text;
+Assert-Test "Set-XrmGlobalOptionSet - display name (1033, 1036) and description updated, options kept (read: $readAfterSet)" {
+    (Get-TestLabelText -Labels $osAfterSet.DisplayName -LanguageCode 1033) -eq "PdoTest OptionSet Renamed" -and
+    (Get-TestLabelText -Labels $osAfterSet.DisplayName -LanguageCode 1036) -eq "Groupe PdoTest renomme" -and
+    (Get-TestLabelText -Labels $osAfterSet.Description -LanguageCode 1033) -eq "Updated by Set-XrmGlobalOptionSet" -and
+    $osAfterSet.Options.Count -eq 2;
+};
+
+$osWhatIf = Get-XrmGlobalOptionSet -Name $osName;
+$osWhatIf.DisplayName = New-XrmLabel -Text "PdoTest OptionSet WhatIf";
+$setOsWhatIfErrors = $null;
+$setOsWhatIfResponse = Set-XrmGlobalOptionSet -XrmClient $Global:XrmClient -OptionSetMetadata $osWhatIf -WhatIf -ErrorVariable setOsWhatIfErrors;
+Assert-Test "Set-XrmGlobalOptionSet -WhatIf - nothing returned, display name unchanged, no error" {
+    $null -eq $setOsWhatIfResponse -and $setOsWhatIfErrors.Count -eq 0 -and
+    (Get-TestLabelText -Labels (Get-XrmGlobalOptionSet -Name $osName).DisplayName -LanguageCode 1033) -eq "PdoTest OptionSet Renamed";
+};
+
+$osMerge = Get-XrmGlobalOptionSet -Name $osName;
+$osMerge.DisplayName = New-XrmLabel -Text "PdoTest OptionSet Merged" -LanguageCode 1033;
+Set-XrmGlobalOptionSet -XrmClient $Global:XrmClient -OptionSetMetadata $osMerge | Out-Null;
+$readMerge = Get-TestOptionSetAfterWrite -Name $osName;
+$osAfterMerge = $readMerge.OptionSet;
+$readAfterMerge = $readMerge.Text;
+Assert-Test "Set-XrmGlobalOptionSet (MergeLabels default true) - English label replaced, French label kept (read: $readAfterMerge)" {
+    (Get-TestLabelText -Labels $osAfterMerge.DisplayName -LanguageCode 1033) -eq "PdoTest OptionSet Merged" -and
+    (Get-TestLabelText -Labels $osAfterMerge.DisplayName -LanguageCode 1036) -eq "Groupe PdoTest renomme";
+};
+
+$osReplace = Get-XrmGlobalOptionSet -Name $osName;
+$osReplace.DisplayName = New-XrmLabel -Text "PdoTest OptionSet Replaced" -LanguageCode 1033;
+Set-XrmGlobalOptionSet -XrmClient $Global:XrmClient -OptionSetMetadata $osReplace -MergeLabels $false | Out-Null;
+$osAfterReplace = Get-XrmGlobalOptionSet -Name $osName;
+$frenchAfterReplace = Get-TestLabelText -Labels $osAfterReplace.DisplayName -LanguageCode 1036;
+# The platform keeps the labels of the languages not sent, even with MergeLabels false (checked 2026-12-05): only the sent label is asserted
+Assert-Test "Set-XrmGlobalOptionSet -MergeLabels `$false - accepted, English label replaced (French label: '$frenchAfterReplace')" {
+    (Get-TestLabelText -Labels $osAfterReplace.DisplayName -LanguageCode 1033) -eq "PdoTest OptionSet Replaced";
+};
+
+# -SolutionUniqueName: the option set is added to the solution (temporary publisher and solution)
+$osSuffix = Get-Random -Minimum 10000 -Maximum 99999;
+$osPublisherName = "pdoospub$osSuffix";
+$osSolutionName = "pdoossol$osSuffix";
+$osPublisherRef = Upsert-XrmPublisher -XrmClient $Global:XrmClient -UniqueName $osPublisherName -DisplayName "PDO option set $osSuffix" -Prefix "pdoos" -OptionValuePrefix (10000 + ($osSuffix % 89999));
+Upsert-XrmSolution -XrmClient $Global:XrmClient -UniqueName $osSolutionName -DisplayName "PDO option set $osSuffix" -PublisherReference $osPublisherRef -Version "1.0.0.0" | Out-Null;
+$optionSetType = Get-XrmSolutionComponentType -XrmClient $Global:XrmClient -Name "OptionSet";
+$osInSolution = Get-XrmGlobalOptionSet -Name $osName;
+Assert-Test "Option set not in the temporary solution before the update" {
+    -not (Test-XrmSolutionComponent -XrmClient $Global:XrmClient -SolutionUniqueName $osSolutionName -ComponentId $osInSolution.MetadataId -ComponentType $optionSetType);
+};
+$osInSolution.Description = New-XrmLabel -Text "Updated in a solution";
+$solutionUpdateError = $null;
+try {
+    Set-XrmGlobalOptionSet -XrmClient $Global:XrmClient -OptionSetMetadata $osInSolution -SolutionUniqueName $osSolutionName -ErrorAction Stop | Out-Null;
+}
+catch {
+    $solutionUpdateError = $_.Exception.Message;
+}
+Assert-Test "Set-XrmGlobalOptionSet -SolutionUniqueName - option set added to the solution$(if ($solutionUpdateError) { ": $solutionUpdateError" })" {
+    $null -eq $solutionUpdateError -and (Test-XrmSolutionComponent -XrmClient $Global:XrmClient -SolutionUniqueName $osSolutionName -ComponentId $osInSolution.MetadataId -ComponentType $optionSetType);
 };
 
 # ============================================================
@@ -165,6 +260,36 @@ Assert-Test "Test-XrmColumn - local choice column exists" {
     $Global:XrmClient | Test-XrmColumn -EntityLogicalName $tableName -LogicalName $localChoiceLogicalName -MetadataType ([Microsoft.Xrm.Sdk.Metadata.PicklistAttributeMetadata]);
 };
 
+# ============================================================
+# METADATA READS ON THE TEMPORARY TABLE
+# ============================================================
+Write-Section "Get-XrmEntitiesLogicalName / Get-XrmAttributesLogicalName / Get-XrmAllEntityMetadata";
+
+$entityNames = @(Get-XrmEntitiesLogicalName -XrmClient $Global:XrmClient);
+Assert-Test "Get-XrmEntitiesLogicalName - temporary table and account listed, strings only ($($entityNames.Count) tables)" {
+    $entityNames -contains $tableName -and $entityNames -contains "account" -and @($entityNames | Where-Object { $_ -isnot [string] }).Count -eq 0;
+};
+Assert-Test "Get-XrmEntitiesLogicalName - sorted, no duplicate" {
+    ($entityNames -join ",") -eq (($entityNames | Sort-Object) -join ",") -and @($entityNames | Select-Object -Unique).Count -eq $entityNames.Count;
+};
+
+$attributeNames = @(Get-XrmAttributesLogicalName -XrmClient $Global:XrmClient -EntityLogicalName $tableName);
+Assert-Test "Get-XrmAttributesLogicalName - primary key, name, state, status and the new choice column listed ($($attributeNames.Count) columns)" {
+    @("$($tableName)id", "new_name", "statecode", "statuscode", $localChoiceLogicalName | Where-Object { $attributeNames -notcontains $_ }).Count -eq 0;
+};
+Assert-Test "Get-XrmAttributesLogicalName - sorted" {
+    ($attributeNames -join ",") -eq (($attributeNames | Sort-Object) -join ",");
+};
+
+$allEntityMetadata = @(Get-XrmAllEntityMetadata -XrmClient $Global:XrmClient -Filter Entity);
+$tableEntityMetadata = $allEntityMetadata | Where-Object { $_.LogicalName -eq $tableName } | Select-Object -First 1;
+Assert-Test "Get-XrmAllEntityMetadata -Filter Entity - one EntityMetadata per table ($($allEntityMetadata.Count))" {
+    $allEntityMetadata.Count -eq $entityNames.Count -and @($allEntityMetadata | Where-Object { $_ -isnot [Microsoft.Xrm.Sdk.Metadata.EntityMetadata] }).Count -eq 0;
+};
+Assert-Test "Get-XrmAllEntityMetadata -Filter Entity - temporary table found as custom, columns not loaded" {
+    $null -ne $tableEntityMetadata -and $tableEntityMetadata.IsCustomEntity -eq $true -and $null -eq $tableEntityMetadata.Attributes;
+};
+
 $desiredLocalOptions = @(
     (New-XrmOption -Value 100000001 -Label (New-XrmLabel -Text "Local B Updated") -Color "#FCE1E4"),
     (New-XrmOption -Value 100000002 -Label (New-XrmLabel -Text "Local C") -Color "#FBF8CC")
@@ -206,13 +331,68 @@ Assert-Test "Update-XrmOptionSetColors - labels kept" {
 };
 
 # ============================================================
+# Set-XrmStateValue (statecode of the temporary table)
+# ============================================================
+Write-Section "Set-XrmStateValue";
+
+function Get-TestStateOption([int] $Value) {
+    $stateColumn = $Global:XrmClient | Get-XrmColumn -EntityLogicalName $tableName -LogicalName "statecode" -MetadataType ([Microsoft.Xrm.Sdk.Metadata.StateAttributeMetadata]) -IfExists;
+    return $stateColumn.OptionSet.Options | Where-Object { $_.Value -eq $Value } | Select-Object -First 1;
+}
+
+$inactiveLabelBefore = Get-TestLabelText -Labels (Get-TestStateOption -Value 1).Label -LanguageCode 1033;
+$statusValueResponse = $Global:XrmClient | Add-XrmStatusValue -EntityLogicalName $tableName -Label "Waiting" -StateCode 0;
+$waitingStatus = $statusValueResponse.Results["NewOptionValue"];
+Assert-Test "Add-XrmStatusValue - status reason added to the Active state (value $waitingStatus)" { $null -ne $waitingStatus -and $waitingStatus -gt 0 };
+
+$stateResponse = $Global:XrmClient | Set-XrmStateValue -EntityLogicalName $tableName -AttributeLogicalName "statecode" -Value 0 `
+    -Label (New-XrmLabel -Labels @{ 1033 = "Open"; 1036 = "Ouvert" }) -Description (New-XrmLabel -Text "Rows still open") -DefaultStatusCode $waitingStatus;
+$openState = Get-TestStateOption -Value 0;
+Assert-Test "Set-XrmStateValue - UpdateStateValue response returned" {
+    $stateResponse -is [Microsoft.Xrm.Sdk.OrganizationResponse] -and $stateResponse.ResponseName -eq "UpdateStateValue";
+};
+Assert-Test "Set-XrmStateValue - label (1033, 1036), description and default status reason of state 0 updated (default $($openState.DefaultStatus))" {
+    (Get-TestLabelText -Labels $openState.Label -LanguageCode 1033) -eq "Open" -and (Get-TestLabelText -Labels $openState.Label -LanguageCode 1036) -eq "Ouvert" -and
+    (Get-TestLabelText -Labels $openState.Description -LanguageCode 1033) -eq "Rows still open" -and $openState.DefaultStatus -eq $waitingStatus;
+};
+Assert-Test "Set-XrmStateValue - state 1 unchanged ('$inactiveLabelBefore')" {
+    (Get-TestLabelText -Labels (Get-TestStateOption -Value 1).Label -LanguageCode 1033) -eq $inactiveLabelBefore;
+};
+
+$stateWhatIfErrors = $null;
+$stateWhatIfResponse = $Global:XrmClient | Set-XrmStateValue -EntityLogicalName $tableName -AttributeLogicalName "statecode" -Value 0 -Label (New-XrmLabel -Text "Open WhatIf") -WhatIf -ErrorVariable stateWhatIfErrors;
+Assert-Test "Set-XrmStateValue -WhatIf - nothing returned, label unchanged, no error" {
+    $null -eq $stateWhatIfResponse -and $stateWhatIfErrors.Count -eq 0 -and (Get-TestLabelText -Labels (Get-TestStateOption -Value 0).Label -LanguageCode 1033) -eq "Open";
+};
+
+$Global:XrmClient | Set-XrmStateValue -EntityLogicalName $tableName -AttributeLogicalName "statecode" -Value 0 -Label (New-XrmLabel -Text "Opened" -LanguageCode 1033) | Out-Null;
+$mergedState = Get-TestStateOption -Value 0;
+Assert-Test "Set-XrmStateValue (MergeLabels default true) - English label replaced, French label, description and default status reason kept (default $($mergedState.DefaultStatus))" {
+    (Get-TestLabelText -Labels $mergedState.Label -LanguageCode 1033) -eq "Opened" -and (Get-TestLabelText -Labels $mergedState.Label -LanguageCode 1036) -eq "Ouvert" -and
+    (Get-TestLabelText -Labels $mergedState.Description -LanguageCode 1033) -eq "Rows still open" -and $mergedState.DefaultStatus -eq $waitingStatus;
+};
+
+$Global:XrmClient | Set-XrmStateValue -EntityLogicalName $tableName -AttributeLogicalName "statecode" -Value 0 -Label (New-XrmLabel -Text "Open final" -LanguageCode 1033) -MergeLabels $false | Out-Null;
+$replacedState = Get-TestStateOption -Value 0;
+$frenchStateAfterReplace = Get-TestLabelText -Labels $replacedState.Label -LanguageCode 1036;
+# Same platform behavior as UpdateOptionSet: the French label stays
+Assert-Test "Set-XrmStateValue -MergeLabels `$false - accepted, English label replaced (French label: '$frenchStateAfterReplace')" {
+    (Get-TestLabelText -Labels $replacedState.Label -LanguageCode 1033) -eq "Open final";
+};
+
+# ============================================================
 # CLEANUP
 # ============================================================
 Write-Section "Cleanup";
 
+try { Uninstall-XrmSolution -XrmClient $Global:XrmClient -SolutionUniqueName $osSolutionName -IfExists | Out-Null; } catch { Write-Host "  Cleanup of solution $($osSolutionName): $($_.Exception.Message)" -ForegroundColor Yellow; }
 $Global:XrmClient | Remove-XrmGlobalOptionSet -Name $osName | Out-Null;
 Assert-Test "Global option set removed" {
     -not (Test-XrmGlobalOptionSet -Name $osName);
+};
+$Global:XrmClient | Remove-XrmRecord -LogicalName "publisher" -Id $osPublisherRef.Id -IfExists;
+Assert-Test "Temporary solution and publisher removed" {
+    -not (Test-XrmSolution -XrmClient $Global:XrmClient -SolutionUniqueName $osSolutionName) -and -not (Test-XrmPublisher -XrmClient $Global:XrmClient -PublisherUniqueName $osPublisherName);
 };
 
 if ($tableCreated) {

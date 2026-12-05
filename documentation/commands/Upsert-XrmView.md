@@ -25,7 +25,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedquery record.
+Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedquery record; nothing when the upsert fails or is skipped by -WhatIf.
 
 ## Usage
 

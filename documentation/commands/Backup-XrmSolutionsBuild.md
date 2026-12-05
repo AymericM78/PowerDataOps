@@ -15,6 +15,7 @@ Solutions|String|3|false|$env:SOLUTIONS|Solution uniquenames that will be export
 Managed|Boolean|4|false|False|Specify if solution should be export as managed or unmanaged. (Default: false = unmanaged)
 DefaultExportPath|String|5|false|[System.IO.Path]::GetTempPath()|Folder path where solutions will be exported before unpacked. (Default: Agent temp directory)
 TimeoutInMinutes|Int32|6|false|10|Maximum wait for the export system job of each solution, in minutes. (Default: 10)
+XrmClient|ServiceClient|7|false||Xrm connector initialized to source instance, used instead of ConnectionString. (Default: a connection opened with ConnectionString)
 
 ## Outputs
 System.String. Folder where each solution was unpacked, one per solution; progress and the SolutionPackager lines are written to the host and to the log.
@@ -22,7 +23,7 @@ System.String. Folder where each solution was unpacked, one per solution; progre
 ## Usage
 
 ```Powershell 
-Backup-XrmSolutionsBuild [[-ConnectionString] <String>] [[-UnpackPath] <String>] [[-Solutions] <String>] [[-Managed] <Boolean>] [[-DefaultExportPath] <String>] [[-TimeoutInMinutes] <Int32>] [<CommonParameters>]
+Backup-XrmSolutionsBuild [[-ConnectionString] <String>] [[-UnpackPath] <String>] [[-Solutions] <String>] [[-Managed] <Boolean>] [[-DefaultExportPath] <String>] [[-TimeoutInMinutes] <Int32>] [[-XrmClient] <ServiceClient>] [<CommonParameters>]
 ``` 
 
 ## Examples

@@ -76,6 +76,8 @@ $allTests = @(
     @{ Category = "Solutions";     File = "Solutions\Remove-XrmActiveCustomizations.Tests.ps1" },
     @{ Category = "Solutions";     File = "Solutions\SolutionPackager.Tests.ps1" },
     @{ Category = "AzDevOps";      File = "AzDevOps\SolutionsBuild.Tests.ps1" },
+    @{ Category = "AzDevOps";      File = "AzDevOps\BuildTasks.Tests.ps1" },
+    @{ Category = "Audit";         File = "Audit\Audit.Tests.ps1" },
     @{ Category = "WebResources";  File = "WebResources\WebResources.Tests.ps1" },
     @{ Category = "AppModule";     File = "AppModule\SiteMap.Tests.ps1" },
     @{ Category = "AppModule";     File = "AppModule\AppComponent.Tests.ps1" },
@@ -84,6 +86,20 @@ $allTests = @(
     @{ Category = "Views";         File = "Views\TestView.Tests.ps1" },
     @{ Category = "Views";         File = "Views\Export-XrmViewToExcel.Tests.ps1" },
     @{ Category = "Client";        File = "Client\Sync-XrmRecords.Tests.ps1" },
+    # Batch 17 (S5): commands no test ran before
+    @{ Category = "Types";          File = "Types\LabelsAndCollections.Tests.ps1" },
+    @{ Category = "Utilities";      File = "Utilities\UtilityCommands.Tests.ps1" },
+    @{ Category = "Connection";     File = "Connection\XrmToolBoxConnection.Tests.ps1" },
+    @{ Category = "Tracing";        File = "Tracing\Slack.Tests.ps1" },
+    @{ Category = "Client";         File = "Client\ClientHelpers.Tests.ps1" },
+    @{ Category = "Query";          File = "Query\FetchAndViews.Tests.ps1" },
+    @{ Category = "Security";       File = "Security\UserBusinessUnit.Tests.ps1" },
+    @{ Category = "Organization";   File = "Organization\SettingValue.Tests.ps1" },
+    @{ Category = "SQL";            File = "SQL\TdsEndpoint.Tests.ps1" },
+    @{ Category = "Plugins";        File = "Plugins\PluginsFromAssembly.Tests.ps1" },
+    @{ Category = "Themes";         File = "Themes\Theme.Tests.ps1" },
+    @{ Category = "Solutions";      File = "Solutions\SolutionUpgrade.Tests.ps1" },
+    @{ Category = "Administration"; File = "Administration\AddInstance.Tests.ps1" },
     @{ Category = "Administration"; File = "Administration\Instances.Tests.ps1" }
 );
 

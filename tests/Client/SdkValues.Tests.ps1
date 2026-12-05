@@ -99,6 +99,21 @@ Assert-Test "Homogeneous Object[] is typed (Guid[])" {
     $typedRequest.Parameters["Ids"] -is [Guid[]];
 };
 
+# Batch 17: "-isnot [object[]]" lets a string[] through until PowerShell compiles the function (about 16 calls), then not:
+# an empty string[] was then sent as Object[] (Update-XrmSolutionComponent -IncludedComponentSettingsValues @() refused).
+# 40 calls, so that the last ones run compiled; the serialized type is what the platform checks
+$serializer = [System.Runtime.Serialization.DataContractSerializer]::new([Microsoft.Xrm.Sdk.OrganizationRequest]);
+$serializedTypes = [System.Collections.Generic.HashSet[string]]::new();
+foreach ($index in 1..40) {
+    $emptyRequest = New-XrmRequest -Name "Test" | Add-XrmRequestParameter -Name "Values" -Value ([string[]]::new(0));
+    $stream = [System.IO.MemoryStream]::new();
+    $serializer.WriteObject($stream, $emptyRequest);
+    $serializedTypes.Add([regex]::Match([System.Text.Encoding]::UTF8.GetString($stream.ToArray()), 'i:type="b:(\w+)"').Groups[1].Value) | Out-Null;
+}
+Assert-Test "Empty string[]: sent as ArrayOfstring on every call ($($serializedTypes -join ', '))" { $serializedTypes.Count -eq 1 -and $serializedTypes.Contains("ArrayOfstring") };
+$wrappedRequest = New-XrmRequest -Name "Test" | Add-XrmRequestParameter -Name "Values" -Value ([psobject[]]@((New-Object psobject -ArgumentList "a"), (New-Object psobject -ArgumentList "b")));
+Assert-Test "PSObject[] of strings: unwrapped and typed (String[])" { $wrappedRequest.Parameters["Values"] -is [string[]] };
+
 $errorMessage = $null;
 try {
     $typedRequest | Add-XrmRequestParameter -Name "Bad" -Value ([PSCustomObject]@{ Id = 1 }) | Out-Null;

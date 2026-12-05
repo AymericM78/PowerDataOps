@@ -50,10 +50,11 @@ function Add-XrmFolder {
         $folderPath = [System.IO.Path]::Combine($Path, $FolderName);
         if ($CleanIfExists) {
             if (Test-Path $folderPath) {
-                Remove-Item -Recurse -Force $folderPath;
+                # Local operation: -WhatIf of a script run as "pwsh -File script.ps1 -WhatIf" only gates Dataverse writes (K02)
+                Remove-Item -Recurse -Force $folderPath -WhatIf:$false;
             }
         }
-        New-Item -ItemType Directory -Force -Path $folderPath | Out-Null;
+        New-Item -ItemType Directory -Force -Path $folderPath -WhatIf:$false | Out-Null;
         
         $folderPath;
     }

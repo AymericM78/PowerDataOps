@@ -36,7 +36,7 @@
     Unmanaged solution unique name. When provided, the chart is added to this solution.
 
     .OUTPUTS
-    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedqueryvisualization record.
+    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedqueryvisualization record; nothing when the upsert fails or is skipped by -WhatIf.
 
     .EXAMPLE
     $ref = Upsert-XrmChart -Id $chartId -EntityLogicalName "account" -Name "Revenue Chart" -DataDescription $dataXml -PresentationDescription $presXml -SolutionUniqueName "MySolution";
@@ -116,7 +116,11 @@ function Upsert-XrmChart {
 
         $record = New-XrmEntity -LogicalName "savedqueryvisualization" -Id $Id -Attributes $attributes;
 
-        $XrmClient | Upsert-XrmRecord -Record $record | Out-Null;
+        $upsertResponse = $XrmClient | Upsert-XrmRecord -Record $record;
+        # Failed or skipped by -WhatIf: no translations, no solution component, no reference (batch 17)
+        if (-not $upsertResponse) {
+            return;
+        }
         $chartReference = New-XrmEntityReference -LogicalName "savedqueryvisualization" -Id $Id;
 
         # Persist the multilingual name as real translations (SetLocLabels) so each language sees its own label.

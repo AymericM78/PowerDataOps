@@ -55,8 +55,13 @@ function Set-XrmSolutionVersion {
         }
         $solutionToUpdate = New-XrmEntity -LogicalName "solution" -Id $solution.Id;
         $solutionToUpdate = $solutionToUpdate | Set-XrmAttributeValue -Name version -Value $Version;
-        $solutionToUpdate | Update-XrmRecord -XrmClient $XrmClient;
-        
+        $updateErrors = $null;
+        $solutionToUpdate | Update-XrmRecord -XrmClient $XrmClient -ErrorVariable updateErrors;
+        # No success message after a failed or skipped (-WhatIf) update: the error is already written
+        if ($updateErrors -or $WhatIfPreference) {
+            return;
+        }
+
         Write-HostAndLog -Message "Solution $SolutionUniqueName has been successfully updated to version : $Version!" -Level SUCCESS;
     }
     end {

@@ -24,6 +24,9 @@
     .PARAMETER TimeoutInMinutes
     Maximum wait for the export system job of each solution, in minutes. (Default: 10)
 
+    .PARAMETER XrmClient
+    Xrm connector initialized to source instance, used instead of ConnectionString. (Default: a connection opened with ConnectionString)
+
     .OUTPUTS
     System.String. Folder where each solution was unpacked, one per solution; progress and the SolutionPackager lines are written to the host and to the log.
 
@@ -60,7 +63,11 @@ function Backup-XrmSolutionsBuild {
 
         [Parameter(Mandatory = $false)]
         [int]
-        $TimeoutInMinutes = 10
+        $TimeoutInMinutes = 10,
+
+        [Parameter(Mandatory = $false)]
+        [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]
+        $XrmClient
     )
     begin {   
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
@@ -70,11 +77,17 @@ function Backup-XrmSolutionsBuild {
         # Relative to the PowerShell location, not to the folder of the process (M25)
         if ($DefaultExportPath) { $DefaultExportPath = Resolve-XrmPathInternal -Path $DefaultExportPath; }
         if ($UnpackPath) { $UnpackPath = Resolve-XrmPathInternal -Path $UnpackPath; }
-        $XrmClient = New-XrmClient -ConnectionString $ConnectionString;
-        $solutionList = $Solutions.Split(",");
+        # " a, b" or a trailing comma: names trimmed, empty entries left out
+        $solutionList = @("$Solutions".Split(",") | ForEach-Object { $_.Trim() } | Where-Object { $_ });
+        if ($solutionList.Count -eq 0) {
+            throw "No solution to back up: set -Solutions or the SOLUTIONS variable (unique names separated by commas).";
+        }
+        if (-not $XrmClient) {
+            $XrmClient = New-XrmClient -ConnectionString $ConnectionString;
+        }
         $solutionList | ForEach-Object {
-            
-            Write-HostAndLog -Message "Exporting solution $($_)" -Level INFO;           
+
+            Write-HostAndLog -Message "Exporting solution $($_)" -Level INFO;
             $solutionFilePath = $XrmClient | Export-XrmSolution -SolutionUniqueName $_ -Managed $Managed -ExportPath $DefaultExportPath -ExportCalendarSettings $true -ExportCustomizationSettings $true -ExportEmailTrackingSettings $true  -ExportAutoNumberingSettings $true  -ExportIsvConfig $true  -ExportOutlookSynchronizationSettings $true  -ExportGeneralSettings $true  -ExportMarketingSettings $true  -ExportRelationshipRoles $true -TimeoutInMinutes $TimeoutInMinutes;                
             Write-HostAndLog -Message "Solution $($_) successfully exported to '$solutionFilePath' !" -Level SUCCESS;
 

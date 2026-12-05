@@ -4,6 +4,7 @@
 
     .DESCRIPTION
     Get solution operation logs.
+    The rows are read in one page of Take rows: the solution history (a virtual table) ignores the row limit of a query (TopCount, fetch top).
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -31,6 +32,7 @@ function Get-XrmSolutionHistory {
         $XrmClient = $Global:XrmClient,
 
         [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 5000)]
         [int]
         $Take = 50
     )
@@ -39,9 +41,10 @@ function Get-XrmSolutionHistory {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);       
     }    
     process {
-        $querySolutionHistory = New-XrmQueryExpression -LogicalName "msdyn_solutionhistory" -Columns *;
-        $querySolutionHistory = $querySolutionHistory | Add-XrmQueryOrder -Field "msdyn_endtime" -OrderType Descending;
-        $querySolutionHistory.TopCount = $Take;
+        # The virtual table ignores TopCount and fetch top (every row came back) but honors the page size: one page of Take rows,
+        # which Get-XrmMultipleRecords reads in one call (a fetch with count and page is not paged further)
+        $fetchXml = "<fetch count='$Take' page='1'><entity name='msdyn_solutionhistory'><all-attributes /><order attribute='msdyn_endtime' descending='true' /></entity></fetch>";
+        $querySolutionHistory = [Microsoft.Xrm.Sdk.Query.FetchExpression]::new($fetchXml);
         $solutionHistory = $XrmClient | Get-XrmMultipleRecords -Query $querySolutionHistory;
         $solutionHistory | Select-Object "msdyn_starttime", "msdyn_operation", "msdyn_suboperation", "msdyn_name", "msdyn_solutionversion", "msdyn_publishername", "msdyn_status", "msdyn_result", "msdyn_errorcode", "msdyn_endtime", "msdyn_totaltime", "msdyn_ismanaged", "msdyn_ispatch", "msdyn_isoverwritecustomizations", "msdyn_exceptionmessage", "msdyn_packagename", "msdyn_correlationid", "msdyn_activityid", "msdyn_solutionid";
     }

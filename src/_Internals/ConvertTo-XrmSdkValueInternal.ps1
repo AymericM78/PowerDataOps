@@ -25,7 +25,14 @@ function ConvertTo-XrmSdkValueInternal {
         $Value = $Value.PSObject.BaseObject;
     }
 
-    if ($Value -isnot [object[]]) {
+    # Only Object[] and PSObject[] are rebuilt: a typed array (string[], EntityReference[]...) is already what the request expects.
+    # Not "-isnot [object[]]": a string[] passes it once PowerShell compiles the function (after about 16 calls) and fails it before,
+    # so an empty string[] was sent as Object[] in a long session, which the request refused
+    $elementType = $null;
+    if ($Value -is [System.Array]) {
+        $elementType = $Value.GetType().GetElementType();
+    }
+    if ($elementType -ne [object] -and $elementType -ne [psobject]) {
         return ,$Value;
     }
 

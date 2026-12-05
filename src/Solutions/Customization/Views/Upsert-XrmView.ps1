@@ -43,7 +43,7 @@
     Make the view the default one of its type for the table. With $true, the flag is cleared on the previous default views of the same table and type (the platform keeps it otherwise).
 
     .OUTPUTS
-    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedquery record.
+    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted savedquery record; nothing when the upsert fails or is skipped by -WhatIf.
 
     .EXAMPLE
     $ref = Upsert-XrmView -Id $viewId -EntityLogicalName "account" -Name "Active Accounts" -FetchXml $fetchXml -LayoutXml $layoutXml -SolutionUniqueName "MySolution";

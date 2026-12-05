@@ -1,7 +1,7 @@
 <#
     Integration Test: model-driven apps and web resources (brief lot 6: A01 to A06)
     Add-/Set-/Upsert-XrmAppModule -Labels, Upsert-XrmAppModule on an unpublished app, Add-XrmAppModule -Id, Get-XrmAppModules -Id -UniqueName,
-    Get-XrmAppSettingValues, Add-XrmAppModuleRoles (idempotent), Publish-XrmComponent (several ids, -TimeoutInMinutes), Export-XrmWebResource.
+    Get-XrmAppSettingValues, Add-XrmAppModuleRoles (idempotent), Remove-XrmAppModuleRoles, Publish-XrmComponent (several ids, -TimeoutInMinutes), Export-XrmWebResource.
 #>
 . "$PSScriptRoot\..\_TestConfig.ps1";
 
@@ -64,6 +64,16 @@ $repeatError = $null;
 try { Add-XrmAppModuleRoles -XrmClient $Global:XrmClient -AppModuleReference $addRef -RoleReferences @($roles[0].Reference, $roles[1].Reference) -ErrorAction Stop | Out-Null; } catch { $repeatError = $_.Exception.Message; }
 $assigned = @(Get-XrmAppModuleRoles -XrmClient $Global:XrmClient -AppModuleReference $addRef);
 Assert-Test "Roles added again: no error, only the new one added (A04) $repeatError" { $null -eq $repeatError -and $assigned.Count -eq $initialRoleIds.Count + 2 };
+
+Write-Section "Remove-XrmAppModuleRoles";
+$removeRolesError = $null;
+$removeRolesOutput = @();
+try { $removeRolesOutput = @(Remove-XrmAppModuleRoles -XrmClient $Global:XrmClient -AppModuleReference $addRef -RoleReferences @($roles[0].Reference, $roles[1].Reference) -ErrorAction Stop); } catch { $removeRolesError = $_.Exception.Message; }
+$remainingRoleIds = @(Get-XrmAppModuleRoles -XrmClient $Global:XrmClient -AppModuleReference $addRef | ForEach-Object { $_.Id });
+Assert-Test "Both roles removed, the initial roles kept, nothing returned $removeRolesError" {
+    $null -eq $removeRolesError -and $removeRolesOutput.Count -eq 0 -and $remainingRoleIds -notcontains $roles[0].Id -and $remainingRoleIds -notcontains $roles[1].Id -and
+    $remainingRoleIds.Count -eq $initialRoleIds.Count -and @($initialRoleIds | Where-Object { $remainingRoleIds -notcontains $_ }).Count -eq 0;
+};
 
 # ============================================================
 # Publish-XrmComponent / Export-XrmWebResource

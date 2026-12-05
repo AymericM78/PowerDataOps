@@ -46,7 +46,11 @@ function Get-XrmQueryFromFetch {
         $conversionRequest = New-XrmRequest -Name "FetchXmlToQueryExpression"; ;        
         $conversionRequest = $conversionRequest | Add-XrmRequestParameter -Name "FetchXml" -Value $FetchXml;
         $conversionResponse = Invoke-XrmRequest -XrmClient $XrmClient -Request $conversionRequest;
-        
+        if ($null -eq $conversionResponse) {
+            # Conversion failed (invalid FetchXML): the error is already written, no second "Cannot index into a null array"
+            return;
+        }
+
         $conversionResponse.Results["Query"];
     }
     end {

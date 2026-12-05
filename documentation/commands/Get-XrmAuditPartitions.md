@@ -3,6 +3,7 @@
 ## Description
 
 **Retrieve audit partitions** : Get record audit logs with date range and size.
+Dataverse keeps its audit outside partitions: the list is then empty.
 
 ## Inputs
 

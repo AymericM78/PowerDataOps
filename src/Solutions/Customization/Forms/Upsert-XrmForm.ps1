@@ -36,7 +36,7 @@
     Unmanaged solution unique name. When provided, the form is added to this solution.
 
     .OUTPUTS
-    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted systemform record.
+    Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted systemform record; nothing when the upsert fails or is skipped by -WhatIf.
 
     .EXAMPLE
     $ref = Upsert-XrmForm -Id $formId -EntityLogicalName "account" -Name "Custom Main Form" -FormXml $xml -FormType 2 -SolutionUniqueName "MySolution";
@@ -117,7 +117,11 @@ function Upsert-XrmForm {
 
         $record = New-XrmEntity -LogicalName "systemform" -Id $Id -Attributes $attributes;
 
-        $XrmClient | Upsert-XrmRecord -Record $record | Out-Null;
+        $upsertResponse = $XrmClient | Upsert-XrmRecord -Record $record;
+        # Failed or skipped by -WhatIf: no translations, no solution component, no reference (batch 17)
+        if (-not $upsertResponse) {
+            return;
+        }
         $formReference = New-XrmEntityReference -LogicalName "systemform" -Id $Id;
 
         # Persist the multilingual name as real translations (SetLocLabels) so each language sees its own label.

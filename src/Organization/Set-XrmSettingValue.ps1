@@ -21,7 +21,7 @@
     Unique name of the solution to associate the change with. Optional.
 
     .OUTPUTS
-    [System.Void]
+    Microsoft.Xrm.Sdk.OrganizationResponse. The SaveSettingValue response.
 
     .EXAMPLE
     $xrmClient = New-XrmClient -ConnectionString $connectionString;
@@ -36,7 +36,7 @@
 #>
 function Set-XrmSettingValue {
     [CmdletBinding(SupportsShouldProcess)]
-    [OutputType([System.Void])]
+    [OutputType([Microsoft.Xrm.Sdk.OrganizationResponse])]
     param (
         [Parameter(Mandatory = $false, ValueFromPipeline)]
         [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]
