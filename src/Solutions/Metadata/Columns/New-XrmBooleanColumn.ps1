@@ -162,5 +162,6 @@ function New-XrmBooleanColumn {
     }
 }
 
-Set-Alias -Name New-BooleanColumn -Value New-XrmBooleanColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-BooleanColumn -Value PowerDataOps\New-XrmBooleanColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmBooleanColumn -Alias *;

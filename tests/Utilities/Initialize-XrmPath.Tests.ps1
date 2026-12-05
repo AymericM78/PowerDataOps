@@ -6,7 +6,8 @@
 
 Write-Section "Initialize Directory Path";
 
-$rootPath = Join-Path $env:TEMP (Get-TestName -Prefix 'InitPath');
+# GetTempPath, not $env:TEMP: TEMP may hold the short 8.3 form (C:\Users\ABCDEF~1), which the module returns expanded (full path, M25)
+$rootPath = Join-Path ([System.IO.Path]::GetTempPath()) (Get-TestName -Prefix 'InitPath');
 $directoryPath = Join-Path $rootPath 'Exports';
 $filePath = Join-Path $directoryPath 'Accounts\Export.xlsx';
 

@@ -231,6 +231,23 @@ $shippedProvided = @(Get-ChildItem -LiteralPath $corePath -Recurse -File -Filter
 Assert-Test "Core ships none of the DLLs PowerShell 7.6 provides" { $shippedProvided.Count -eq 0 };
 
 # ============================================================
+# Aliases (B31)
+# ============================================================
+Write-Section "Aliases module-qualified (B31)";
+$moduleAliases = @(Get-Alias | Where-Object { $_.ModuleName -eq "PowerDataOps" });
+$unqualified = @($moduleAliases | Where-Object { $_.Definition -notlike "PowerDataOps\*" } | ForEach-Object { "$($_.Name) -> $($_.Definition)" });
+Assert-Test "Every alias of the module targets PowerDataOps\<command> ($($moduleAliases.Count) aliases; unqualified: $($unqualified -join ', '))" { $moduleAliases.Count -ge 17 -and $unqualified.Count -eq 0 };
+# A function of the caller with the target's name must not win
+function New-XrmStringColumn { "caller's function" }
+try {
+    $aliasResult = New-StringColumn -LogicalName "x_a" -SchemaName "x_A" -DisplayName "A" -MaxLength 100;
+}
+finally {
+    Remove-Item -Path function:New-XrmStringColumn;
+}
+Assert-Test "New-StringColumn runs the module's command, not a caller's function of the same name" { $aliasResult -is [Microsoft.Xrm.Sdk.Metadata.StringAttributeMetadata] };
+
+# ============================================================
 # Cleanup
 # ============================================================
 Write-Section "Cleanup";

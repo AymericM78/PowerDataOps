@@ -84,8 +84,12 @@ function Get-XrmAttributeValue {
         $AsId
     )
     begin {
-        $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
-        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
+        # Called in loops: the trace is skipped without -Verbose, its call alone cost about 15 µs (B27)
+        $traced = $VerbosePreference -ne 'SilentlyContinue';
+        if ($traced) {
+            $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
+            Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
+        }
     }
     process {
 
@@ -152,12 +156,15 @@ function Get-XrmAttributeValue {
         return , $value;
     }
     end {
-        $StopWatch.Stop();
-        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;
+        if ($traced) {
+            $StopWatch.Stop();
+            Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;
+        }
     }
 }
 
-Set-Alias GetAttributeValue Get-XrmAttributeValue -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias GetAttributeValue PowerDataOps\Get-XrmAttributeValue -WhatIf:$false;
 # Module-qualified: an alias wins over a function of the same name, and its target is resolved from the caller's scope
 # -WhatIf:$false: a script run as "pwsh script.ps1 -WhatIf" sets $WhatIfPreference globally, which would skip the alias
 Set-Alias Get-XrmRowValue PowerDataOps\Get-XrmAttributeValue -WhatIf:$false;

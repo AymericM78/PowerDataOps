@@ -40,7 +40,8 @@ function Get-XrmThemes {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
-        $query = New-XrmQueryExpression -LogicalName theme -Columns "defaultentitycolor", "maincolor", "pageheaderbackgroundcolor", "themeid", "isdefaulttheme", "accentcolor", "backgroundcolor", "navbarshelfcolor", "type", "hoverlinkeffect",  "headercolor", "name", "processcontrolcolor", "globallinkcolor", "selectedlinkeffect", "controlshade", "controlborder", "logotooltip", "statuscode", "defaultcustomentitycolor", "statecode", "panelheaderbackgroundcolor", "navbarbackgroundcolor"
+        # Columns was ignored: a fixed list of columns was read (B10)
+        $query = New-XrmQueryExpression -LogicalName "theme" -Columns $Columns;
         $themes = Get-XrmMultipleRecords -XrmClient $XrmClient -Query $query;
         $themes;
     }

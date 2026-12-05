@@ -16,7 +16,7 @@ TenantId|String|3|false||AAD tenant ID (use with ApplicationId / ClientSecret or
 ApplicationId|String|4|false||AAD Application ID
 ClientSecret|String|5|false||AAD Application secret
 CertificateThumbprint|String|6|false||AAD Application Certificate Thumbprint
-IsEncrypted|Boolean|7|false|False|Specify if password or secret are encrypted.
+IsEncrypted|Boolean|7|false|False|Specify if password or secret are encrypted with the XrmToolBox scheme (the one of its connection file). This scheme uses fixed, public keys:<br/>it hides the value from a reader, it does not protect it. Keep secrets in a vault or a secret variable (B32).
 
 ## Outputs
 System.Void. The connection state is kept in $Global:XrmContext (IsAdminConnected), which the admin commands check.

@@ -30,8 +30,12 @@ function ConvertTo-XrmObject {
         $Record
     )
     begin {  
-        $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
-        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
+        # Called in loops: the trace is skipped without -Verbose, its call alone cost about 15 µs (B27)
+        $traced = $VerbosePreference -ne 'SilentlyContinue';
+        if ($traced) {
+            $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
+            Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
+        }
     }    
     process {               
         $hash = [ordered]@{
@@ -46,7 +50,12 @@ function ConvertTo-XrmObject {
             $value = "";
             if ($Record.FormattedValues.ContainsKey($attribute.Key)) {
                 $value = $Record.FormattedValues[$attribute.Key];
-                $hash["$($attribute.Key)_Value"] = $Record[$attribute.Key];
+                $rawValue = $Record[$attribute.Key];
+                # A column of a link entity (alias.column) holds an AliasedValue: its value, as for a column of the table (M15)
+                if ($rawValue -is [Microsoft.Xrm.Sdk.AliasedValue]) {
+                    $rawValue = $rawValue.Value;
+                }
+                $hash["$($attribute.Key)_Value"] = $rawValue;
             }
             else {             
                 $value = $Record[$attribute.Key];
@@ -64,8 +73,10 @@ function ConvertTo-XrmObject {
         $object;
     }
     end {
-        $StopWatch.Stop();
-        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;
+        if ($traced) {
+            $StopWatch.Stop();
+            Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;
+        }
     }
 }
 

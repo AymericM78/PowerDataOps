@@ -3,7 +3,8 @@
     Copy instance to another.
 
     .DESCRIPTION
-    Copy given source instance to target source instance.
+    Copy given source instance to target source instance, wait for the copy to end and return its result.
+    A refused request, a failed copy, or a copy not ended after TimeoutInMinutes raises an error (before 2.0.0.81 a failed copy was announced as ended).
 
     .PARAMETER SourceInstanceDomainName
     Instance domain name (myinstance => myinstance.crm.dynamics1.com) that you want to copy
@@ -14,19 +15,22 @@
     .PARAMETER CopyType
     Copy type : MinimalCopy (schema only) / FullCopy (All)
 
+    .PARAMETER TimeoutInMinutes
+    Maximum time to wait for the copy to end. (Default: 1440, one day)
+
     .OUTPUTS
-    System.Void. The progress of the copy is written to the host and to the log until the operation ends (see Watch-XrmOperation).
+    PSCustomObject. Result of the operation (see Watch-XrmOperation): OperationUrl, Type, State, Stages, Succeeded, Message. The progress is also written to the host and to the log.
 
     .EXAMPLE
     Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
-    Copy-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -CopyType MinimalCopy;
+    $result = Copy-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -CopyType MinimalCopy -TimeoutInMinutes 240;
 
     .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Copy-XrmInstance.md
 #>
 function Copy-XrmInstance {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = "Medium")]
-    [OutputType([System.Void])]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]
@@ -40,7 +44,12 @@ function Copy-XrmInstance {
         [Parameter(Mandatory = $true)]
         [ValidateSet("FullCopy", "MinimalCopy")]
         [String]
-        $CopyType
+        $CopyType,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 10080)]
+        [int]
+        $TimeoutInMinutes = 1440
     )
     begin {   
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
@@ -59,13 +68,18 @@ function Copy-XrmInstance {
 
         if (-not $PSCmdlet.ShouldProcess($targetInstance.Id, "Overwrite environment with a copy")) { return; }
         $response = Copy-PowerAppEnvironment -EnvironmentName $targetInstance.Id -CopyToRequestDefinition $copyToRequest;
-        if ($response.Code -eq 202) {
-            $operationStatusUrl = $response.Headers["Operation-Location"];
-            Watch-XrmOperation -OperationUrl $operationStatusUrl;
-            return;
+        # The copy is watched until it ends, and a failure raises an error (H22: it was announced as ended)
+        $operation = "Copy of environment '$SourceInstanceDomainName' to '$TargetInstanceDomainName'";
+        $operationStatusUrl = Assert-XrmAdminResponseInternal -Response $response -Operation $operation;
+        if (-not $operationStatusUrl) {
+            throw "$operation accepted without an operation to watch (HTTP $($response.Code)).";
         }
-        
-        throw "$($response.Error.code) : $($response.Error.message)";
+        try {
+            Watch-XrmOperation -OperationUrl $operationStatusUrl -TimeoutInMinutes $TimeoutInMinutes -ThrowOnFailure;
+        }
+        catch {
+            throw [System.InvalidOperationException]::new("$operation failed: $($_.Exception.Message)", $_.Exception);
+        }
     }
     end {
         $StopWatch.Stop();

@@ -10,7 +10,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 
 ## Outputs
-PSCustomObject. Settings with empty OrganizationName, ProjectName and Token, read by Invoke-XrmDevOpsApi from $Global:XrmContext.CurrentConnection.DevOpsSettings.
+PSCustomObject. Settings with empty OrganizationName, ProjectName and Token, kept in $Global:XrmContext.CurrentConnection.DevOpsSettings for the caller's own Azure DevOps calls (the module has no Azure DevOps API command).
 
 ## Usage
 

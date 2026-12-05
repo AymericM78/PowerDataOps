@@ -37,8 +37,10 @@ function ConvertTo-XrmObjects {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
-        $object = $InputObject | ConvertTo-XrmObject;
-        $records.Add($object) | Out-Null;
+        # One row per entity: entities given with -InputObject @($a, $b) came out as one Object[] (B34)
+        foreach ($entity in $InputObject) {
+            $records.Add(($entity | ConvertTo-XrmObject)) | Out-Null;
+        }
     }
     end {
         $records;

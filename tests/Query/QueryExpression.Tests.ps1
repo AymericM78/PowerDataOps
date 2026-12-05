@@ -123,6 +123,9 @@ $results = $Global:XrmClient | Get-XrmMultipleRecords -Query $query;
 Assert-Test "TopCount 2 - returns max 2 records (actual: $($results.Count))" {
     $results.Count -eq 2;
 };
+Assert-Test "Without -TopCount: no limit set (the declared default 1000 was never applied, B36)" {
+    $null -eq (New-XrmQueryExpression -LogicalName "account").TopCount -and -not (Get-Command New-XrmQueryExpression).Parameters["TopCount"].Attributes.Where({ $_ -is [System.Management.Automation.ParameterAttribute] -and $_.Mandatory });
+};
 
 # ============================================================
 # CLEANUP

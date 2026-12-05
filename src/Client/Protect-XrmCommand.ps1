@@ -1,16 +1,17 @@
 <#
     .SYNOPSIS
-    Protect command from API Limit issues.
+    Run a raw SDK call with tracing.
     
-    .Description
-    This cmdlet provide a core method for all API calls to Microsoft Dataverse.
-    The aim is to provide a retry pattern to prevent technical issues as API Limits or network connectivity 
+    .DESCRIPTION
+    Runs the script block once, traced, and returns its output; an error is not caught and the call is not repeated.
+    Requests refused by the service protection limits (429) are already retried by the Dataverse ServiceClient itself (MaxRetryCount, RetryPauseTime).
+    Use it only for reads that no module command covers: every write goes through Invoke-XrmRequest, where -WhatIf and -Confirm apply.
     
     .PARAMETER ScriptBlock
     Command to run against Microsoft Dataverse API.
 
     .PARAMETER Maximum
-    Maximum tries below raising an error.
+    Ignored, kept so that existing calls still bind. Until 2.0.0.81 the help announced a number of tries that was never applied (B8).
 
     .OUTPUTS
     System.Object. Whatever the script block returns.
@@ -37,36 +38,13 @@ function Protect-XrmCommand {
         $Maximum = 0
     )
     begin {       
-        $retryCount = 0
-
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
 
         $result = Invoke-Command -ScriptBlock $ScriptBlock;      
-        return $result;    
-
-        # TODO : Retry mechanism to be reviewed
-        # do {
-        #     $retryCount++;
-        #     try {
-        #         $result = $ScriptBlock.Invoke();      
-        #         return $result;         
-        #     } 
-        #     catch {                
-        #         $delay = [Random]::new().Next(50 * $retryCount);
-        #         
-        #         # TODO : Exit if error is not a API limit or lock issue
-        # 
-        #         Write-Error $_.Exception.InnerException.Message -ErrorAction Continue;
-        #         Start-Sleep -Seconds ($delay);
-        #     }
-        # } while ($retryCount -lt $Maximum)
-        # 
-        # # Throw an error after $Maximum unsuccessful invocations. 
-        # # Doesn't need a condition, since the function returns upon successful invocation.
-        # throw "Execution failed.";
+        return $result;
     }
     end {
         $StopWatch.Stop();

@@ -5,6 +5,8 @@
     .DESCRIPTION 
     Log given message to console with predefined color or level and output it to execution log.
     Execution log is created at module load and is kept in module temp folder.
+    The logs of that folder older than 30 days are deleted when the module loads: set the environment variable PDO_LOG_RETENTION_DAYS before importing the module to keep them longer (number of days), or to 0 to keep them all. Logs written elsewhere with -LogFilePath are never deleted.
+    In an Azure DevOps pipeline, a SUCCESS message is written as a section line (##[section]), WARN and FAIL as warnings and errors of the task (##vso[task.logissue]). Until 2.0.0.81 SUCCESS also sent ##vso[task.complete], which ends the task as succeeded.
 
     .PARAMETER Message
     Message to display and log.
@@ -94,7 +96,8 @@ function Write-HostAndLog {
     
         $targetLogFilePath = $(if ($PSBoundParameters.ContainsKey('LogFilePath')) { $LogFilePath } else { $Global:LogFilePath });
         # -WhatIf:$false: the log of a dry run is written too ($WhatIfPreference may be set globally by "pwsh script.ps1 -WhatIf")
-        $logMessage | Out-File -FilePath $targetLogFilePath -Encoding utf8 -Append -Force -WhatIf:$false;
+        # -NoNewline: the line end is in the message already; Out-File added a second one, an empty line after each entry (B26)
+        $logMessage | Out-File -FilePath $targetLogFilePath -Encoding utf8 -Append -Force -NoNewline -WhatIf:$false;
         
         if ($level -eq "VERB") {
             Write-Verbose $Message;
@@ -102,17 +105,19 @@ function Write-HostAndLog {
         elseif ($level -eq "INFO") {
             Write-Host $Message -ForegroundColor $ForegroundColor -NoNewline:$NoNewline;
         }
-        elseif ($level -eq "SUCCESS") { # TODO : Display Success only is weird
-            Write-Host $Message -ForegroundColor $ForegroundColor -NoNewline:$NoNewline;
-            
-            if ($env:SYSTEM_TEAMPROJECT) {                
-                Write-Host "##vso[task.complete result=Succeeded;] $Message";
+        elseif ($level -eq "SUCCESS") {
+            if ($env:SYSTEM_TEAMPROJECT -and -not $NoNewline) {
+                # Azure DevOps shows it in green; ##vso[task.complete] ended the task as succeeded at the first success message
+                Write-Host "##[section]$Message";
+            }
+            else {
+                Write-Host $Message -ForegroundColor $ForegroundColor -NoNewline:$NoNewline;
             }
         }
         elseif ($level -eq "WARN") {
             Write-Host $Message -ForegroundColor Yellow -NoNewline:$NoNewline;
             if ($env:SLACKURL) {
-                Write-XrmMessageToSlack -Message "[$level] $Message";
+                Send-XrmSlackMessageInternal -Message "[$level] $Message";
             }
             if ($env:SYSTEM_TEAMPROJECT) {                
                 Write-Host "##vso[task.LogIssue type=warning;] $Message";
@@ -121,7 +126,7 @@ function Write-HostAndLog {
         elseif ($level -eq "FAIL") {
             Write-Host $Message -ForegroundColor Red -NoNewline:$NoNewline;
             if ($env:SLACKURL) {
-                Write-XrmMessageToSlack -Message "<!channel> [$level] $Message";
+                Send-XrmSlackMessageInternal -Message "<!channel> [$level] $Message";
             }
             if ($env:SYSTEM_TEAMPROJECT) {                
                 Write-Host "##vso[task.LogIssue type=error;] $Message";

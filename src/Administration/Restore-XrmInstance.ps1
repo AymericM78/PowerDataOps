@@ -5,6 +5,8 @@
     .DESCRIPTION
     Restore a backup of given instance to itself or another instance.
     Give either BackupLabel (a labelled backup, see Get-XrmBackup) or RestoreTimeUtc (a point in time); without them, use Copy-XrmInstance.
+    Wait for the restore to end and return its result. A refused request, a failed restore, or a restore not ended after TimeoutInMinutes raises an error
+    (before 2.0.0.81 an accepted restore raised an empty error, and a failed one was announced as ended).
 
     .PARAMETER SourceInstanceDomainName
     Instance domain name (myinstance => myinstance.crm.dynamics1.com) that you want to restore
@@ -24,12 +26,15 @@
     .PARAMETER BackupLabel
     Name of the backup
 
+    .PARAMETER TimeoutInMinutes
+    Maximum time to wait for the restore to end. (Default: 1440, one day)
+
     .OUTPUTS
-    System.Void. The progress of the restore is written to the host and to the log until the operation ends (see Watch-XrmOperation).
+    PSCustomObject. Result of the operation (see Watch-XrmOperation): OperationUrl, Type, State, Stages, Succeeded, Message. The progress is also written to the host and to the log.
 
     .EXAMPLE
     Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
-    Restore-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -BackupLabel "Before release 2.4";
+    $result = Restore-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -BackupLabel "Before release 2.4";
 
     .EXAMPLE
     Restore-XrmInstance -SourceInstanceDomainName "contoso-prod" -TargetInstanceDomainName "contoso-uat" -RestoreTimeUtc ([DateTime]::UtcNow.AddHours(-2)) -TargetInstanceNewDisplayName "Contoso UAT (restored)";
@@ -39,7 +44,7 @@
 #>
 function Restore-XrmInstance {
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = "Medium")]
-    [OutputType([System.Void])]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]
@@ -69,7 +74,12 @@ function Restore-XrmInstance {
         [Parameter(Mandatory = $false)]
         [ValidateNotNullOrEmpty()]
         [string]
-        $BackupLabel
+        $BackupLabel,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 10080)]
+        [int]
+        $TimeoutInMinutes = 1440
     )
     begin {   
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
@@ -119,12 +129,18 @@ function Restore-XrmInstance {
 
         if (-not $PSCmdlet.ShouldProcess($targetInstance.Id, "Overwrite environment with a backup")) { return; }
         $response = Restore-PowerAppEnvironment -EnvironmentName $targetInstance.Id -RestoreToRequestDefinition $restoreRequest -WaitUntilFinished $false;
-        if ($response.Code) {
-            throw "$($response.Error.code) : $($response.Error.message)";
+        # 202 (Accepted) is the normal answer: "if ($response.Code) { throw }" raised an empty error on it (H28), and a failed restore was announced as ended (H22)
+        $operation = "Restore of environment '$SourceInstanceDomainName' to '$($targetInstance.Name)'";
+        $operationStatusUrl = Assert-XrmAdminResponseInternal -Response $response -Operation $operation;
+        if (-not $operationStatusUrl) {
+            throw "$operation accepted without an operation to watch (HTTP $($response.Code)).";
         }
-        $operationStatusUrl = $response.Headers["Operation-Location"];
-        Watch-XrmOperation -OperationUrl $operationStatusUrl;
-        
+        try {
+            Watch-XrmOperation -OperationUrl $operationStatusUrl -TimeoutInMinutes $TimeoutInMinutes -ThrowOnFailure;
+        }
+        catch {
+            throw [System.InvalidOperationException]::new("$operation failed: $($_.Exception.Message)", $_.Exception);
+        }
     }
     end {
         $StopWatch.Stop();

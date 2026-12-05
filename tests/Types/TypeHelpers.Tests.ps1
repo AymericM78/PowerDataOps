@@ -118,4 +118,30 @@ Assert-Test "New-XrmOptionSetValues - 3 values" {
 };
 
 # ============================================================
+# ConvertTo-XrmObject(s) (M15, B34), Get-XrmAuthTypes (B41)
+# ============================================================
+Write-Section "ConvertTo-XrmObject(s), Get-XrmAuthTypes";
+
+# A column of a link entity with a formatted value: alias.column_Value was the AliasedValue, not its value (M15)
+$parentId = [Guid]::NewGuid();
+$withAlias = [Microsoft.Xrm.Sdk.Entity]::new("contact", [Guid]::NewGuid());
+$withAlias["acc.parentaccountid"] = [Microsoft.Xrm.Sdk.AliasedValue]::new("account", "parentaccountid", [Microsoft.Xrm.Sdk.EntityReference]::new("account", $parentId));
+$withAlias.FormattedValues["acc.parentaccountid"] = "Parent";
+$withAlias["acc.industrycode"] = [Microsoft.Xrm.Sdk.AliasedValue]::new("account", "industrycode", [Microsoft.Xrm.Sdk.OptionSetValue]::new(7));
+$withAlias.FormattedValues["acc.industrycode"] = "Consulting";
+$row = $withAlias | ConvertTo-XrmObject;
+Assert-Test "Aliased lookup: formatted value, and _Value is the EntityReference (M15)" { $row.'acc.parentaccountid' -eq "Parent" -and $row.'acc.parentaccountid_Value' -is [Microsoft.Xrm.Sdk.EntityReference] -and $row.'acc.parentaccountid_Value'.Id -eq $parentId };
+Assert-Test "Aliased choice: _Value is the OptionSetValue" { $row.'acc.industrycode_Value'.Value -eq 7 };
+
+# Entities given with -InputObject came out as one Object[] (B34)
+$entityA = [Microsoft.Xrm.Sdk.Entity]::new("account", [Guid]::NewGuid()); $entityA["name"] = "A";
+$entityB = [Microsoft.Xrm.Sdk.Entity]::new("account", [Guid]::NewGuid()); $entityB["name"] = "B";
+$byParameter = @(ConvertTo-XrmObjects -InputObject @($entityA, $entityB));
+$byPipeline = @($entityA, $entityB | ConvertTo-XrmObjects);
+Assert-Test "ConvertTo-XrmObjects -InputObject @(a, b): two rows (B34)" { $byParameter.Count -eq 2 -and $byParameter[0].name -eq "A" -and $byParameter[1].name -eq "B" };
+Assert-Test "ConvertTo-XrmObjects through the pipeline: two rows" { $byPipeline.Count -eq 2 -and $byPipeline[1].name -eq "B" };
+
+Assert-Test "Get-XrmAuthTypes lists Certificate (B41)" { (Get-XrmAuthTypes) -contains "Certificate" };
+
+# ============================================================
 Write-TestSummary;

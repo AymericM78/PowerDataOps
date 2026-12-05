@@ -13,7 +13,7 @@
     Solution component unique identifier.
 
     .PARAMETER SolutionComponentName
-    Solution component name (for example: Entity, Attribute, SavedQuery, SystemForm).
+    Solution component name, as returned by Get-XrmSolutionComponentName, with or without -PlatformName (for example: Entity, Attribute, SavedQuery, SystemForm, "Option Set" or "OptionSet"): it is turned into the name the platform reads.
 
     .PARAMETER ExcludedProperties
     Changed properties to ignore when evaluating meaningful customizations.
@@ -72,6 +72,8 @@ function Test-XrmComponentCustomization {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # The layer table wants the platform name, case-sensitive: "Option Set" found no layer (M21)
+        $SolutionComponentName = Resolve-XrmSolutionComponentNameInternal -Name $SolutionComponentName;
 
         $queryUnmanagedComponent = New-XrmQueryExpression -LogicalName "msdyn_componentlayer" -Columns "msdyn_changes", "msdyn_componentid", "msdyn_solutioncomponentname" -TopCount 1;
         $queryUnmanagedComponent = $queryUnmanagedComponent | Add-XrmQueryCondition -Field "msdyn_solutionname" -Condition Equal -Values "Active";

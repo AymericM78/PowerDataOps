@@ -5,6 +5,7 @@
     .DESCRIPTION
     Set or create a BPF instance for a target record at a specified stage. If a BPF record already exists, 
     updates the active stage and traversed path. Otherwise, creates a new BPF instance.
+    The target stage is added to the traversed path; when it is already in it (going back), the path is cut after it.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -76,7 +77,26 @@ function Apply-XrmBusinessProcessFlowStage {
 
         $processRecord = Get-XrmRecord -XrmClient $XrmClient -LogicalName $BpfEntityLogicalName -AttributeName $BpfLookupAttributeName -Value $TargetRecordReference.Id -Columns "activestageid", "traversedpath";
         if ($processRecord) {
-            $traversedPath = "$($processRecord.traversedpath),$($targetStage.Id)";
+            # Going back to a stage already traversed cuts the path after it; it was always appended (B25)
+            $pathIds = [System.Collections.Generic.List[string]]::new();
+            foreach ($pathId in ([string]$processRecord.traversedpath -split ',')) {
+                if (-not [string]::IsNullOrWhiteSpace($pathId)) { $pathIds.Add($pathId.Trim()); }
+            }
+            $targetIndex = -1;
+            for ($i = 0; $i -lt $pathIds.Count; $i++) {
+                $parsedId = [Guid]::Empty;
+                if ([Guid]::TryParse($pathIds[$i], [ref]$parsedId) -and $parsedId -eq $targetStage.Id) {
+                    $targetIndex = $i;
+                    break;
+                }
+            }
+            if ($targetIndex -ge 0) {
+                $pathIds.RemoveRange($targetIndex + 1, $pathIds.Count - $targetIndex - 1);
+            }
+            else {
+                $pathIds.Add($targetStage.Id.ToString());
+            }
+            $traversedPath = $pathIds -join ',';
 
             $processRecordUpdate = New-XrmEntity -LogicalName $BpfEntityLogicalName -Id $processRecord.Id -Attributes @{
                 "activestageid" = $targetStage.Reference

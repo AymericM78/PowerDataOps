@@ -122,7 +122,8 @@ function Uninstall-XrmSolution {
     }
 }
 
-Set-Alias -Name Remove-XrmSolution -Value Uninstall-XrmSolution -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name Remove-XrmSolution -Value PowerDataOps\Uninstall-XrmSolution -WhatIf:$false;
 Export-ModuleMember -Function Uninstall-XrmSolution -Alias *;
 
 Register-ArgumentCompleter -CommandName Uninstall-XrmSolution -ParameterName "SolutionUniqueName" -ScriptBlock {

@@ -16,7 +16,7 @@
     Column display name.
 
     .PARAMETER MaxSizeInKb
-    Max file size in kilobytes.
+    Max file size in kilobytes, up to 10485760 (10 GB, the platform limit; 131072 before 2.0.0.81). Default: 10240 (10 MB).
 
     .PARAMETER Description
     Column description label.
@@ -64,7 +64,7 @@ function New-XrmFileColumn {
         $DisplayName,
 
         [Parameter(Mandatory = $false)]
-        [ValidateRange(1, 131072)]
+        [ValidateRange(1, 10485760)]
         [int]
         $MaxSizeInKb = 10240,
 
@@ -113,5 +113,6 @@ function New-XrmFileColumn {
     }
 }
 
-Set-Alias -Name New-FileColumn -Value New-XrmFileColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-FileColumn -Value PowerDataOps\New-XrmFileColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmFileColumn -Alias *;

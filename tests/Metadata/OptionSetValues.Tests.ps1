@@ -115,6 +115,25 @@ Assert-Test "Option set has 2 options remaining after delete" {
     $osCheckRemove.Options.Count -eq 2;
 };
 
+# Without -RemoveAbsentOptions, only the given options were sent to OrderOption (M27)
+$partialOptions = @(
+    (New-XrmOption -Value 100004 -Label (New-XrmLabel -Text "Option E")),
+    (New-XrmOption -Value 100002 -Label (New-XrmLabel -Text "Option C"))
+);
+$partialError = $null;
+try {
+    Set-XrmGlobalOptionSetOptions -Name $osName -Options $partialOptions -ErrorAction Stop | Out-Null;
+}
+catch {
+    $partialError = $_.Exception.Message;
+}
+$osCheckPartial = Get-XrmGlobalOptionSet -Name $osName;
+$partialValues = @($osCheckPartial.Options | ForEach-Object { [int]$_.Value });
+Assert-Test "Sync without -RemoveAbsentOptions keeps the other options, after the given ones ($($partialValues -join ', '))$(if ($partialError) { ": $partialError" })" {
+    -not $partialError -and ($partialValues -join ',') -eq "100004,100002,100001";
+};
+Remove-XrmOptionSetValue -OptionSetName $osName -Value 100004 | Out-Null;
+
 # ============================================================
 # LOCAL OPTION SET SYNC
 # ============================================================

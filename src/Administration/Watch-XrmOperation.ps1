@@ -3,7 +3,9 @@
     Monitor operation completion.
 
     .DESCRIPTION
-    Poll operation status from given url until its done.
+    Poll an admin operation (environment copy, restore...) from its status URL until it ends, display its state and stages when they change, and return its result.
+    The operation ends in state Succeeded or Completed (success), or Failed, Canceled or Aborted (failure). NotStarted and the other states are waited for.
+    An operation not ended after TimeoutInMinutes, or a status URL that keeps answering an error (10 checks in a row), raises an error.
 
     .PARAMETER OperationUrl
     Operation Url provided when admin operation is invoked.
@@ -11,20 +13,26 @@
     .PARAMETER PollingIntervalSeconds
     Delay between each status check. (Default: 5)
 
+    .PARAMETER TimeoutInMinutes
+    Maximum time to wait for the operation to end. (Default: 1440, one day)
+
+    .PARAMETER ThrowOnFailure
+    Raise an error when the operation fails, with its message.
+
     .OUTPUTS
-    System.Void. Each status check (operation state and stages) is written to the host and to the log. The command returns when the operation is no longer running, without raising an error when it failed.
+    PSCustomObject. OperationUrl, Type, State, Stages (Name, State), Succeeded, Message. The state and stages are also written to the host and to the log when they change.
 
     .EXAMPLE
     Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
     $response = Copy-PowerAppEnvironment -EnvironmentName $targetEnvironmentId -CopyToRequestDefinition $copyRequest;
-    Watch-XrmOperation -OperationUrl $response.Headers["Operation-Location"] -PollingIntervalSeconds 30;
+    $result = Watch-XrmOperation -OperationUrl $response.Headers["Operation-Location"] -PollingIntervalSeconds 30 -TimeoutInMinutes 240 -ThrowOnFailure;
 
     .LINK
     https://github.com/AymericM78/PowerDataOps/blob/main/documentation/commands/Watch-XrmOperation.md
 #>
 function Watch-XrmOperation {
     [CmdletBinding()]
-    [OutputType([System.Void])]
+    [OutputType([PSCustomObject])]
     param
     (
         [Parameter(Mandatory, ValueFromPipeline)]
@@ -32,62 +40,100 @@ function Watch-XrmOperation {
         $OperationUrl,
 
         [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 3600)]
         [int]
-        $PollingIntervalSeconds = 5
+        $PollingIntervalSeconds = 5,
+
+        [Parameter(Mandatory = $false)]
+        [ValidateRange(1, 10080)]
+        [int]
+        $TimeoutInMinutes = 1440,
+
+        [Parameter(Mandatory = $false)]
+        [switch]
+        $ThrowOnFailure
     )
-    begin {   
-        $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 
-        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
+    begin {
+        $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
+        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
         Assert-XrmAdminConnected;
-    }    
+    }
     process {
-        $monitor = $true;
-        while ($monitor) {
+        # Before 2.0.0.81 the loop ended on any state but Running (NotStarted included), never raised a failure and had no timeout (M42)
+        $startedAt = Get-Date;
+        $lastLine = $null;
+        $lastError = $null;
+        $errorCount = 0;
+        $status = $null;
+        while ($true) {
             Start-Sleep -Seconds $PollingIntervalSeconds;
-                
-            $operationData = Get-AdminPowerAppOperationStatus -OperationStatusUrl $OperationUrl;            
-            if(-not $operationData.Internal.Content) { 
-                continue;
+
+            $operationData = Get-AdminPowerAppOperationStatus -OperationStatusUrl $OperationUrl;
+            $code = if ($operationData -and $operationData.PSObject.Properties["Code"] -and $null -ne $operationData.Code -and "$($operationData.Code)" -ne "") { [int]$operationData.Code } else { $null };
+            $content = $null;
+            if ($operationData -and $operationData.PSObject.Properties["Internal"] -and $operationData.Internal -and $operationData.Internal.PSObject.Properties["Content"]) {
+                $content = [string]$operationData.Internal.Content;
             }
-            $operation = $operationData.Internal.Content | ConvertFrom-Json;
 
-            $state = $operation.state.id;
-
-            $monitor = ($state -eq "Running");
-            $timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss";
-
-            Write-HostAndLog $timestamp -NoNewline -ForegroundColor Gray -NoTimeStamp;
-            Write-HostAndLog " Operation $($operation.type.id): " -NoNewline -ForegroundColor White -NoTimeStamp;
-            $stateColor = "Gray";
-            switch ($state) {
-                "Running" { $stateColor = "Yellow" }
-                "Completed" { $stateColor = "Green" }
-                "Succeeded" { $stateColor = "Green" }
-                "Failed" { $stateColor = "Red" }
-            }
-            Write-HostAndLog "$state" -NoNewline -ForegroundColor $stateColor -NoTimeStamp;
-
-            Write-HostAndLog " [" -NoNewline -ForegroundColor White -NoTimeStamp;
-            foreach ($stage in $operation.stages) {
-                Write-HostAndLog "$($stage.name) = " -NoNewline -ForegroundColor White -NoTimeStamp;
-                $stageColor = "Gray";
-                $stageStatus = $stage.state.id;
-                switch ($stageStatus) {
-                    "Running" { $stageColor = "Yellow" }
-                    "Succeeded" { $stageColor = "Green" }
-                    "Completed" { $stageColor = "Green" }
-                    "Failed" { $stageColor = "Red" }
+            if ($null -ne $code -and $code -ge 400) {
+                $errorCount++;
+                $lastError = "HTTP $code";
+                if ($operationData.PSObject.Properties["Error"] -and $operationData.Error) {
+                    $lastError += ": $(if ($operationData.Error.PSObject.Properties['message']) { $operationData.Error.message } else { $operationData.Error })";
                 }
-                Write-HostAndLog "$stageStatus" -NoNewline -ForegroundColor $stageColor -NoTimeStamp;
-                Write-HostAndLog " | " -NoNewline -ForegroundColor White -NoTimeStamp;
+                # Throttling and server errors are retried until the timeout; other errors 10 times in a row
+                if ($code -ne 429 -and $code -lt 500 -and $errorCount -ge 10) {
+                    throw "Operation status '$OperationUrl' not readable: $lastError";
+                }
             }
-            Write-HostAndLog "]" -ForegroundColor White -NoTimeStamp;
+            else {
+                $errorCount = 0;
+                $status = ConvertFrom-XrmAdminOperationInternal -Content $content;
+            }
+
+            if ($status) {
+                $stagesText = ($status.Stages | ForEach-Object { "$($_.Name) = $($_.State)" }) -join " | ";
+                $line = "Operation $($status.Type): $($status.State) [$stagesText]";
+                if ($line -ne $lastLine) {
+                    $stateColor = switch ($status.State) {
+                        "Running" { "Yellow" }
+                        "Succeeded" { "Green" }
+                        "Completed" { "Green" }
+                        "Failed" { "Red" }
+                        default { "Gray" }
+                    };
+                    Write-HostAndLog "$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') " -NoNewline -ForegroundColor Gray -NoTimeStamp;
+                    Write-HostAndLog $line -ForegroundColor $stateColor -NoTimeStamp;
+                    $lastLine = $line;
+                }
+                if ($status.IsCompleted) {
+                    break;
+                }
+            }
+
+            if (((Get-Date) - $startedAt).TotalMinutes -ge $TimeoutInMinutes) {
+                $lastState = if ($status) { $status.State } elseif ($lastError) { $lastError } else { "unknown" };
+                throw "Operation '$OperationUrl' not ended after $TimeoutInMinutes minutes (last state: $lastState).";
+            }
         }
+
+        if (-not $status.Succeeded -and $ThrowOnFailure) {
+            throw $status.Message;
+        }
+
+        [PSCustomObject]@{
+            OperationUrl = $OperationUrl;
+            Type         = $status.Type;
+            State        = $status.State;
+            Stages       = $status.Stages;
+            Succeeded    = $status.Succeeded;
+            Message      = $status.Message;
+        };
     }
     end {
         $StopWatch.Stop();
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;
-    }    
+    }
 }
 
 Export-ModuleMember -Function Watch-XrmOperation -Alias *;

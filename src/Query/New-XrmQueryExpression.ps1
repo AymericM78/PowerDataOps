@@ -12,7 +12,7 @@
     Gets or sets the columns to return in the query results. "*" returns all columns; without this parameter, only the primary key is returned.
 
     .PARAMETER TopCount
-    Gets or sets the number of rows to be returned. Without this parameter, no limit is set.
+    Gets or sets the number of rows to be returned. Without this parameter, no limit is set (the declaration said 1000 until 2.0.0.81, a value that was never applied: B36).
 
     .OUTPUTS
     Microsoft.Xrm.Sdk.Query.QueryExpression. The query, for pipeline chaining.
@@ -43,7 +43,7 @@ function New-XrmQueryExpression {
         [Parameter(Mandatory = $false)]
         [ValidateNotNullOrEmpty()]
         [int]
-        $TopCount = 1000
+        $TopCount
     )
     begin {   
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew(); 

@@ -45,8 +45,12 @@ function Set-XrmAttributeValue {
         $Value
     )
     begin {   
-        $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
-        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);       
+        # Called in loops: the trace is skipped without -Verbose, its call alone cost about 15 µs (B27)
+        $traced = $VerbosePreference -ne 'SilentlyContinue';
+        if ($traced) {
+            $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
+            Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
+        }
     }    
     process {
         $sdkValue = ConvertTo-XrmSdkValueInternal -Value $Value;
@@ -54,8 +58,10 @@ function Set-XrmAttributeValue {
         $Record;
     }
     end {
-        $StopWatch.Stop();
-        Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;
+        if ($traced) {
+            $StopWatch.Stop();
+            Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;
+        }
     }    
 }
 

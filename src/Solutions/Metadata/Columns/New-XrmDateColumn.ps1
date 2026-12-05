@@ -131,5 +131,6 @@ function New-XrmDateColumn {
     }
 }
 
-Set-Alias -Name New-DateColumn -Value New-XrmDateColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-DateColumn -Value PowerDataOps\New-XrmDateColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmDateColumn -Alias *;

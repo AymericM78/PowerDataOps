@@ -13,10 +13,10 @@
     The MetadataId (GUID) of the table to update. Either MetadataId or LogicalName is required.
 
     .PARAMETER DisplayName
-    New display name for the table.
+    New display name for the table, in the language given by LanguageCode. The other languages keep their label (with MergeLabels).
 
     .PARAMETER DisplayCollectionName
-    New plural display name for the table.
+    New plural display name for the table, in the language given by LanguageCode. The other languages keep their label (with MergeLabels).
 
     .PARAMETER Description
     New description for the table, in the language given by LanguageCode. An empty value leaves the description unchanged.
@@ -40,7 +40,7 @@
     Solution unique name context for the update.
 
     .PARAMETER MergeLabels
-    Whether to merge labels. Default: true. With DisplayNameLabels, PluralNameLabels or DescriptionLabels, the current labels of the other languages are read and sent too: the platform would otherwise copy the given text into the language of the caller when it is missing.
+    Whether to merge labels. Default: true. With DisplayName, DisplayCollectionName, Description or their *Labels hashtables, the current labels of the other languages are read and sent too: the platform would otherwise copy the given text into the language of the caller when it is missing.
 
     .PARAMETER LanguageCode
     Language code for labels. Default: 1033.
@@ -235,6 +235,19 @@ function Set-XrmTable {
         if ($PSBoundParameters.ContainsKey('DisplayNameLabels')) { $tableParams['DisplayNameLabels'] = $DisplayNameLabels; }
         if ($PSBoundParameters.ContainsKey('PluralNameLabels')) { $tableParams['PluralNameLabels'] = $PluralNameLabels; }
         if ($PSBoundParameters.ContainsKey('DescriptionLabels')) { $tableParams['DescriptionLabels'] = $DescriptionLabels; }
+
+        # With MergeLabels, a text given for one language (-DisplayName -LanguageCode 1036) is merged as a label of that language:
+        # sent alone, the platform copied it into the language of the caller too (M26)
+        if ($MergeLabels) {
+            $textParameters = @{ DisplayName = "DisplayNameLabels"; PluralName = "PluralNameLabels"; Description = "DescriptionLabels" };
+            foreach ($textParameter in $textParameters.Keys) {
+                $labelsParameter = $textParameters[$textParameter];
+                if ($tableParams.ContainsKey($textParameter) -and -not $tableParams.ContainsKey($labelsParameter) -and -not [string]::IsNullOrEmpty([string]$tableParams[$textParameter])) {
+                    $tableParams[$labelsParameter] = @{ [int]$LanguageCode = [string]$tableParams[$textParameter] };
+                    $tableParams.Remove($textParameter);
+                }
+            }
+        }
 
         # With MergeLabels, the languages not given are sent with their current text: the platform
         # otherwise copies the given text into the language of the caller when that one is missing

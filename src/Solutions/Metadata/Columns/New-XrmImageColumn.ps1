@@ -134,5 +134,6 @@ function New-XrmImageColumn {
     }
 }
 
-Set-Alias -Name New-ImageColumn -Value New-XrmImageColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-ImageColumn -Value PowerDataOps\New-XrmImageColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmImageColumn -Alias *;

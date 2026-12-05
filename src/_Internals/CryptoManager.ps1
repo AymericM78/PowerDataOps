@@ -1,4 +1,6 @@
 
+# Scheme of the XrmToolBox connection file (MsCrmTools): fixed, public keys, salt and IV. It obfuscates, it does not protect:
+# the help of -IsEncrypted says so (B32). Kept for compatibility with the files XrmToolBox reads and writes.
 $CryptoHashAlgorythm = "SHA1";
 $CryptoInitVector = "ahC3@bCa2Didfc3d";
 $CryptoKeySize = 256;

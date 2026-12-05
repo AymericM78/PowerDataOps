@@ -14,7 +14,7 @@
     Excel sheet name.
 
     .PARAMETER HeaderRowIndex
-    Excel row number that contains the column headers. Default is 1.
+    Row number of the sheet that contains the column headers (row 3 when the table starts at A3). Default: the first row that holds a value.
 
     .PARAMETER AsArray
     Return the raw Excel value array instead of PSCustomObject rows.
@@ -72,7 +72,8 @@ function Read-XrmExcelSheet {
         try {    
             $excelApplication.Visible = $false;
             $excelApplication.ScreenUpdating = $false;
-            $excelApplication.DisplayAlerts = 'False';
+            # $false, not 'False': a non-empty string is $true for COM (M33)
+            $excelApplication.DisplayAlerts = $false;
             $workbook = $excelApplication.Workbooks.Open($ExcelFilePath);
             
             $sheet = $workbook.Sheets | Where-Object -Property Name -EQ -Value $SheetName | Select-Object -First 1;
@@ -89,8 +90,15 @@ function Read-XrmExcelSheet {
 
             $rowCount = [int]$sheetContentRange.Rows.Count;
             $columnCount = [int]$sheetContentRange.Columns.Count;
-            if ($rowCount -lt $HeaderRowIndex) {
-                throw "Excel sheet '$SheetName' does not contain header row $HeaderRowIndex.";
+            # HeaderRowIndex is the row number of the sheet: the used range starts at its first non-empty row, which was read as row 1 (M32).
+            # Without HeaderRowIndex, the header is still the first used row, wherever it is.
+            $firstRow = [int]$sheetContentRange.Row;
+            $headerIndex = 1;
+            if ($PSBoundParameters.ContainsKey("HeaderRowIndex")) {
+                $headerIndex = $HeaderRowIndex - $firstRow + 1;
+            }
+            if ($headerIndex -lt 1 -or $headerIndex -gt $rowCount) {
+                throw "Excel sheet '$SheetName' does not contain header row $HeaderRowIndex (its cells are used from row $firstRow to row $($firstRow + $rowCount - 1)).";
             }
 
             if ($null -eq $sheetValuesArray) {
@@ -101,7 +109,7 @@ function Read-XrmExcelSheet {
             $headerNamesCount = @{};
             for ($columnIndex = 1; $columnIndex -le $columnCount; $columnIndex++) {
                 if ($sheetValuesArray -is [System.Array]) {
-                    $headerValue = $sheetValuesArray[$HeaderRowIndex, $columnIndex];
+                    $headerValue = $sheetValuesArray[$headerIndex, $columnIndex];
                 }
                 else {
                     $headerValue = $sheetValuesArray;
@@ -124,7 +132,7 @@ function Read-XrmExcelSheet {
             }
 
             $rows = @();
-            for ($rowIndex = ($HeaderRowIndex + 1); $rowIndex -le $rowCount; $rowIndex++) {
+            for ($rowIndex = ($headerIndex + 1); $rowIndex -le $rowCount; $rowIndex++) {
                 $row = [ordered]@{};
                 $hasValue = $false;
                 for ($columnIndex = 1; $columnIndex -le $columnCount; $columnIndex++) {
@@ -144,40 +152,12 @@ function Read-XrmExcelSheet {
             return $rows;
         }
         finally {
-            try {
-                if ($null -ne $workbook) {
-                    $workbook.Close();
-                }
+            if ($null -ne $workbook) {
+                try { $workbook.Close($false); } catch { Write-Verbose "Workbook not closed: $($_.Exception.Message)"; }
             }
-            catch {
-                # Ignore
-            }
-            try {
-                $excelApplication.DisplayAlerts = 'False';
-                $excelProcess = Get-Process Excel | Where-Object { $_.MainWindowHandle -eq $excelApplication.Hwnd }
-                $excelApplication.Quit();
-
-                if ($null -ne $sheetContentRange) {
-                    [void][System.Runtime.Interopservices.Marshal]::ReleaseComObject($sheetContentRange);
-                }
-                if ($null -ne $sheet) {
-                    [void][System.Runtime.Interopservices.Marshal]::ReleaseComObject($sheet);
-                }
-                if ($null -ne $workbook) {
-                    [void][System.Runtime.Interopservices.Marshal]::ReleaseComObject($workbook);
-                }
-                [void][System.Runtime.Interopservices.Marshal]::ReleaseComObject($excelApplication);
-                [GC]::Collect();
-                [GC]::WaitForPendingFinalizers();
-                
-                if ($null -ne $excelProcess) {
-                    Stop-Process -Id $excelProcess.Id;
-                }
-            }
-            catch {
-                # Ignore
-            }
-        }                
+            # EXCEL.EXE stayed in memory after each call (M33)
+            Stop-XrmExcelApplicationInternal -Application $excelApplication -ComObjects @($sheetContentRange, $sheet, $workbook);
+        }
     }
     end {
         $StopWatch.Stop();

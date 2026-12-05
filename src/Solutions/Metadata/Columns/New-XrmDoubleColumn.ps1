@@ -128,5 +128,6 @@ function New-XrmDoubleColumn {
     }
 }
 
-Set-Alias -Name New-DoubleColumn -Value New-XrmDoubleColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-DoubleColumn -Value PowerDataOps\New-XrmDoubleColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmDoubleColumn -Alias *;

@@ -129,5 +129,6 @@ function New-XrmDecimalColumn {
     }
 }
 
-Set-Alias -Name New-DecimalColumn -Value New-XrmDecimalColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-DecimalColumn -Value PowerDataOps\New-XrmDecimalColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmDecimalColumn -Alias *;

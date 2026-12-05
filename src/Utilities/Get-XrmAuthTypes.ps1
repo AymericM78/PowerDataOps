@@ -6,7 +6,7 @@
     Get available authentication types.
 
     .OUTPUTS
-    System.String. One authentication type name per item: Office365, OAuth, AD, Ifd, ClientSecret.
+    System.String. One authentication type name per item: Office365, OAuth, AD, Ifd, ClientSecret, Certificate.
 
     .EXAMPLE
     if ((Get-XrmAuthTypes) -notcontains $authType) {
@@ -27,7 +27,8 @@ function Get-XrmAuthTypes {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
-        "Office365", "OAuth", "AD", "Ifd", "ClientSecret";
+        # Certificate was missing (B41)
+        "Office365", "OAuth", "AD", "Ifd", "ClientSecret", "Certificate";
     }
     end {
         $StopWatch.Stop();

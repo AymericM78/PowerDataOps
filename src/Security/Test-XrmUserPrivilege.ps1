@@ -16,7 +16,7 @@
     System user unique identifier. (Default: current user)
 
     .PARAMETER Depth
-    Minimum depth (Basic < Local < Deep < Global). (Default: any depth)
+    Minimum depth (Basic < Local < Deep < Global). RecordFilter is matched only by RecordFilter privileges. (Default: any depth)
 
     .OUTPUTS
     System.Boolean. True when the user holds the privilege (at the minimum depth, if given).
@@ -76,7 +76,14 @@ function Test-XrmUserPrivilege {
 
         $privileges = @($response.Results["RolePrivileges"]);
         if ($PSBoundParameters.ContainsKey('Depth')) {
-            $privileges = @($privileges | Where-Object { [int]$_.Depth -ge [int]$Depth });
+            # Basic < Local < Deep < Global. RecordFilter (4) is not a wider scope than Global: it was counted as one (B18)
+            $recordFilter = [Microsoft.Crm.Sdk.Messages.PrivilegeDepth]::RecordFilter;
+            if ($Depth -eq $recordFilter) {
+                $privileges = @($privileges | Where-Object { $_.Depth -eq $recordFilter });
+            }
+            else {
+                $privileges = @($privileges | Where-Object { $_.Depth -ne $recordFilter -and [int]$_.Depth -ge [int]$Depth });
+            }
         }
         $privileges.Count -gt 0;
     }

@@ -15,7 +15,7 @@
     Logical name of the table holding the component (e.g. "connectionreference", "savedquery", "webresource").
 
     .PARAMETER Name
-    Component type name (e.g. "SavedQuery", "connectionreference"), as returned by Get-XrmSolutionComponentName.
+    Component type name (e.g. "SavedQuery", "connectionreference"), as returned by Get-XrmSolutionComponentName, with or without -PlatformName ("Option Set" or "OptionSet"). Spaces and case are ignored.
 
     .PARAMETER Cache
     Hashtable owned by the caller, used to store and reuse the codes read from the organization. (Default: no cache)
@@ -93,8 +93,10 @@ function Get-XrmSolutionComponentType {
             }
         }
         else {
+            # Former names are accepted too ("Option Set" => OptionSet, M21)
+            $resolvedName = Resolve-XrmSolutionComponentNameInternal -Name $key;
             $table = Get-XrmSolutionComponentTypeTableInternal;
-            $match = $table.GetEnumerator() | Where-Object { $_.Value -eq $key } | Select-Object -First 1;
+            $match = $table.GetEnumerator() | Where-Object { $_.Value -eq $resolvedName } | Select-Object -First 1;
             if ($match) {
                 $componentType = [int]$match.Key;
             }

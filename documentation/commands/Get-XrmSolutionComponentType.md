@@ -13,7 +13,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|named|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 LogicalName|String|named|true||Logical name of the table holding the component (e.g. "connectionreference", "savedquery", "webresource").
-Name|String|named|true||Component type name (e.g. "SavedQuery", "connectionreference"), as returned by Get-XrmSolutionComponentName.
+Name|String|named|true||Component type name (e.g. "SavedQuery", "connectionreference"), as returned by Get-XrmSolutionComponentName, with or without -PlatformName ("Option Set" or "OptionSet"). Spaces and case are ignored.
 Cache|Hashtable|named|false||Hashtable owned by the caller, used to store and reuse the codes read from the organization. (Default: no cache)
 
 ## Outputs

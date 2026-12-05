@@ -10,7 +10,7 @@ Returns the RemoveActiveCustomizations response. A failure raises an error, exce
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
-SolutionComponentName|String|2|true||Solution component type name, as returned by Get-XrmSolutionComponentName (e.g. "SavedQuery", "SystemForm", "WebResource").
+SolutionComponentName|String|2|true||Solution component type name, as returned by Get-XrmSolutionComponentName, with or without -PlatformName (e.g. "SavedQuery", "SystemForm", "Option Set" or "OptionSet"): it is turned into the name the platform reads.
 ComponentId|Guid|3|true||Solution component unique identifier to clean.
 IgnoreMissing|SwitchParameter|named|false|False|Do not raise an error when the component or its active layer cannot be found.
 WhatIf|SwitchParameter|named|false||

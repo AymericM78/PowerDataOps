@@ -16,7 +16,7 @@
     Specify expected columns to retrieve. (Default : all columns)
 
     .PARAMETER Email
-    Primary email of the user (internalemailaddress, case-insensitive). Cannot be combined with UserId.
+    Primary email of the user (internalemailaddress, case-insensitive). Cannot be combined with UserId. Enabled users come first: a disabled user is returned only when no user with this email is enabled. Several users left: error.
 
     .OUTPUTS
     PSCustomObject. System user row (XrmObject).
@@ -70,11 +70,15 @@ function Get-XrmUser {
             $queryUsers = New-XrmQueryExpression -LogicalName "systemuser" -Columns $queryColumns;
             $queryUsers = $queryUsers | Add-XrmQueryCondition -Field "internalemailaddress" -Condition Equal -Values $Email;
             $users = $XrmClient | Get-XrmMultipleRecords -Query $queryUsers -AsArray;
-            if ($users.Count -gt 1) {
-                $users = @($users | Where-Object { -not ($_ | Get-XrmAttributeValue -Name "isdisabled") });
+            # Enabled users first; the disabled ones only when no user with this email is enabled.
+            # Before 2.0.0.81, one disabled user was returned but two gave nothing (B21)
+            $enabledUsers = @($users | Where-Object { -not ($_ | Get-XrmAttributeValue -Name "isdisabled") });
+            if ($enabledUsers.Count -gt 0) {
+                $users = $enabledUsers;
             }
             if ($users.Count -gt 1) {
-                throw "Several enabled users have the email '$Email': $(($users | ForEach-Object { $_.Id }) -join ', ').";
+                $state = $(if ($enabledUsers.Count -gt 0) { "enabled" } else { "disabled" });
+                throw "Several $state users have the email '$Email': $(($users | ForEach-Object { $_.Id }) -join ', ').";
             }
             if ($users.Count -eq 1) {
                 $users[0];

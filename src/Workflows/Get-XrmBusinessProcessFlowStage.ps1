@@ -4,6 +4,7 @@
 
     .DESCRIPTION
     Get a process stage record by stage name and process identifier.
+    The stage named exactly StageName (case-insensitive) is returned; without one, the only stage whose name ends with StageName. Several stages left: error.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -47,16 +48,24 @@ function Get-XrmBusinessProcessFlowStage {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }    
     process {
-        $query = New-XrmQueryExpression -LogicalName "processstage" -TopCount 1;
+        # The exact name first: with EndsWith and the first row, "Qualify" could return "Disqualify" (B25).
+        # Then the names ending with StageName, as before, when only one does.
+        $query = New-XrmQueryExpression -LogicalName "processstage" -Columns "stagename", "processid", "stagecategory";
         $query = $query | Add-XrmQueryCondition -Field "processid" -Condition Equal -Values @($ProcessId);
         $query = $query | Add-XrmQueryCondition -Field "stagename" -Condition EndsWith -Values @($StageName);
-        $stages = Get-XrmMultipleRecords -XrmClient $XrmClient -Query $query;
+        $stages = @(Get-XrmMultipleRecords -XrmClient $XrmClient -Query $query);
 
-        $stage = $stages | Select-Object -First 1;
-        if (-not $stage) {
+        $exactStages = @($stages | Where-Object { $_.stagename -eq $StageName });
+        if ($exactStages.Count -gt 0) {
+            $stages = $exactStages;
+        }
+        if ($stages.Count -eq 0) {
             throw "Stage '$StageName' not found for process '$ProcessId'.";
-        };
-        $stage;
+        }
+        if ($stages.Count -gt 1) {
+            throw "Several stages of process '$ProcessId' match '$StageName': $(($stages | ForEach-Object { "'$($_.stagename)' ($($_.Id))" }) -join ', ').";
+        }
+        $stages[0];
     }
     end {
         $StopWatch.Stop();

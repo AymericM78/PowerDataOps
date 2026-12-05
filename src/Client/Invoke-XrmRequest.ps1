@@ -112,8 +112,19 @@ function Invoke-XrmRequest {
             }
         }
 
+        # Client connected with a token: the token is asked first, in the same expression, so that an expired token or a
+        # failing provider stops the request with its own message (the SDK said "External Authentication Requested but not configured correctly. 005", M39)
+        $tokenProvider = Get-XrmAccessTokenProviderInternal -XrmClient $XrmClient;
+        $tokenUrl = [string]$XrmClient.ConnectedOrgUriActual;
         try {
-            $response = Protect-XrmCommand -ScriptBlock { $requestClient.Execute($Request) };
+            $response = Protect-XrmCommand -ScriptBlock {
+                if ($tokenProvider) {
+                    ($tokenProvider.GetToken($tokenUrl), $requestClient.Execute($Request))[1];
+                }
+                else {
+                    $requestClient.Execute($Request);
+                }
+            };
             $response;
         }
         finally {

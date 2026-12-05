@@ -44,10 +44,12 @@ $allTests = @(
     @{ Category = "Client";        File = "Client\Export-XrmRecordToWord.Tests.ps1" },
     @{ Category = "Client";        File = "Client\CustomApi.Tests.ps1" },
     @{ Category = "Client";        File = "Client\Merge.Tests.ps1" },
+    @{ Category = "Client";        File = "Client\LegacyCommands.Tests.ps1" },
     @{ Category = "Security";      File = "Security\Security.Tests.ps1" },
     @{ Category = "Security";      File = "Security\SecurityRoles.Tests.ps1" },
     @{ Category = "Security";      File = "Security\Privileges.Tests.ps1" },
     @{ Category = "Organization";  File = "Organization\EnvironmentVariables.Tests.ps1" },
+    @{ Category = "Organization";  File = "Organization\OrganizationSettings.Tests.ps1" },
     @{ Category = "Email";         File = "Email\Email.Tests.ps1" },
     @{ Category = "Workflows";     File = "Workflows\Workflows.Tests.ps1" },
     @{ Category = "Workflows";     File = "Workflows\ConnectionReferences.Tests.ps1" },
@@ -56,6 +58,7 @@ $allTests = @(
     @{ Category = "Customization"; File = "Customization\Customization.Tests.ps1" },
     @{ Category = "Customization"; File = "Customization\Ribbon.Tests.ps1" },
     @{ Category = "Customization"; File = "Customization\PCF.Tests.ps1" },
+    @{ Category = "Customization"; File = "Customization\AddForm.Tests.ps1" },
     @{ Category = "Customization"; File = "Customization\Commands.Tests.ps1" },
     @{ Category = "Metadata";      File = "Metadata\MetadataCrud.Tests.ps1" },
     @{ Category = "Metadata";      File = "Metadata\ColumnTypes.Tests.ps1" },
@@ -80,7 +83,8 @@ $allTests = @(
     @{ Category = "Customization"; File = "Customization\ViewsAndRibbons.Tests.ps1" },
     @{ Category = "Views";         File = "Views\TestView.Tests.ps1" },
     @{ Category = "Views";         File = "Views\Export-XrmViewToExcel.Tests.ps1" },
-    @{ Category = "Client";        File = "Client\Sync-XrmRecords.Tests.ps1" }
+    @{ Category = "Client";        File = "Client\Sync-XrmRecords.Tests.ps1" },
+    @{ Category = "Administration"; File = "Administration\Instances.Tests.ps1" }
 );
 
 # Filter by category if specified

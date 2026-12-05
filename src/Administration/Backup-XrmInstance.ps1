@@ -3,7 +3,7 @@
     Backup instance
 
     .DESCRIPTION
-    Add a backup for given instance
+    Add a backup for given instance. A refused request raises an error (before 2.0.0.81 the error details were returned).
 
     .PARAMETER InstanceDomainName
     Instance domain name (myinstance => myinstance.crm.dynamics1.com)
@@ -15,7 +15,7 @@
     Backup description
 
     .OUTPUTS
-    PSCustomObject. Response of Backup-PowerAppEnvironment: the new backup, or the error details when the request fails (no error is raised).
+    PSCustomObject. The new backup, as returned by Backup-PowerAppEnvironment.
 
     .EXAMPLE
     Connect-XrmAdmin -TenantId $tenantId -ApplicationId $applicationId -ClientSecret $clientSecret;
@@ -54,7 +54,10 @@ function Backup-XrmInstance {
         }
 
         if (-not $PSCmdlet.ShouldProcess($instance.Id, "Back up environment")) { return; }
-        Backup-PowerAppEnvironment -EnvironmentName $instance.Id -BackupRequestDefinition $backupRequest;
+        $response = Backup-PowerAppEnvironment -EnvironmentName $instance.Id -BackupRequestDefinition $backupRequest;
+        # The response was returned unchecked: a refused backup raised nothing (M43)
+        Assert-XrmAdminResponseInternal -Response $response -Operation "Backup '$BackupLabel' of environment '$InstanceDomainName'" | Out-Null;
+        $response;
     }
     end {
         $StopWatch.Stop();

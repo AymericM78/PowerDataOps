@@ -11,8 +11,8 @@ Requires Windows and Microsoft Excel (COM automation).
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 ExcelFilePath|String|1|true||Full path to Excel file. An existing file is replaced. A relative path is read from the PowerShell location.
-SheetName|String|2|true||Excel sheet name (cut to 31 characters). The table is named Table followed by the sheet name.
-Records|PSObject[]|3|true||Rows as returned by Get-XrmMultipleRecords: values are read from their Record property (Entity), formatted value first (choice label, lookup name...).
+SheetName|String|2|true||Excel sheet name (cut to 31 characters). The table is named Table followed by the sheet name, its characters other than letters, digits and _ replaced by _.
+Records|PSObject[]|3|true||Rows to write: rows as returned by Get-XrmMultipleRecords or Get-XrmRecord (values read from their Record entity), SDK entities (formatted value first: choice label, lookup name...),<br/>or other objects (values read from their properties).
 HeaderMappings|OrderedDictionary|4|true||Ordered dictionary that maps each record column (attribute logicalname, the key) to its Excel column header (the value). Its order gives the order of the columns.
 ColumnsSize|Int32[]|5|false|@()|Array that specify columns width, in column order.
 TableStyle|String|6|false|TableStyleMedium15|Specify table template name. (Default: TableStyleMedium15)<br/>More information : https://docs.devexpress.com/OfficeFileAPI/DevExpress.Spreadsheet.BuiltInTableStyleId

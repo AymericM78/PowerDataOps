@@ -10,7 +10,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 
 ## Outputs
-System.String. One authentication type name per item: Office365, OAuth, AD, Ifd, ClientSecret.
+System.String. One authentication type name per item: Office365, OAuth, AD, Ifd, ClientSecret, Certificate.
 
 ## Usage
 

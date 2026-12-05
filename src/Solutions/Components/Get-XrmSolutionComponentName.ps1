@@ -4,7 +4,7 @@
 
     .DESCRIPTION
     Retrieve component name from its number.
-    Classic component types come from a fixed table. The types added by solution-aware tables (connection references, custom APIs, environment variables...) depend on the organization: when XrmClient is available they are read from solutioncomponentdefinition.
+    Classic component types come from a fixed table. By default the name is the one this command has always returned, with spaces for several types ("Option Set", "Plugin Assembly", "Email Template"). With -PlatformName it is the name the platform reads in RemoveActiveCustomizations and in the component layers: the schema name of the table, case included (OptionSet, PluginAssembly, Template). Test-XrmComponentCustomization, Remove-XrmActiveCustomizations and Get-XrmSolutionComponentType accept both. The types added by solution-aware tables (connection references, custom APIs, environment variables...) depend on the organization: when XrmClient is available they are read from solutioncomponentdefinition, and both forms are then the same.
 
     .PARAMETER SolutionComponentType
     Solution component type number.
@@ -15,11 +15,17 @@
     .PARAMETER Cache
     Hashtable owned by the caller, used to store and reuse the names read from the organization. (Default: no cache)
 
+    .PARAMETER PlatformName
+    Return the name the platform reads (schema name of the table: "OptionSet") instead of the name returned by default ("Option Set"). (Default: false)
+
     .OUTPUTS
     System.String. Component type name.
 
     .EXAMPLE
     $name = Get-XrmSolutionComponentName -SolutionComponentType 26;   # SavedQuery
+
+    .EXAMPLE
+    $name = Get-XrmSolutionComponentName -SolutionComponentType 9 -PlatformName;   # OptionSet ("Option Set" without -PlatformName)
 
     .EXAMPLE
     $name = Get-XrmSolutionComponentName -SolutionComponentType $component.componenttype_Value.Value -XrmClient $xrmClient;
@@ -47,7 +53,11 @@ function Get-XrmSolutionComponentName {
         [Parameter(Mandatory = $false)]
         [ValidateNotNull()]
         [Hashtable]
-        $Cache
+        $Cache,
+
+        [Parameter(Mandatory = $false)]
+        [switch]
+        $PlatformName
     )
     begin {
         $StopWatch = [System.Diagnostics.Stopwatch]::StartNew();
@@ -56,6 +66,13 @@ function Get-XrmSolutionComponentName {
     process {
         $componentTypeDefinitions = Get-XrmSolutionComponentTypeTableInternal;
         if ($componentTypeDefinitions.Contains($SolutionComponentType)) {
+            if (-not $PlatformName) {
+                # Output kept: the names returned before 2.0.0.81 where they differ from the platform names (M21)
+                $legacyNames = Get-XrmSolutionComponentLegacyNameTableInternal;
+                if ($legacyNames.Contains($SolutionComponentType)) {
+                    return $legacyNames[$SolutionComponentType];
+                }
+            }
             return $componentTypeDefinitions[$SolutionComponentType];
         }
 

@@ -67,7 +67,17 @@ function Invoke-XrmWebApiRequestInternal {
         try {
             # The client adds its Cookie header to the dictionary it is given, and fails when it is already there: one copy per request
             $sentHeaders = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[string]]]::new($customHeaders);
-            $response = Protect-XrmCommand -ScriptBlock { $XrmClient.ExecuteWebRequest([System.Net.Http.HttpMethod]::new($Method), $Path, $content, $sentHeaders, "application/json", [System.Threading.CancellationToken]::None) };
+            # Token asked first in the same expression, as in Invoke-XrmRequest (M39)
+            $tokenProvider = Get-XrmAccessTokenProviderInternal -XrmClient $XrmClient;
+            $tokenUrl = [string]$XrmClient.ConnectedOrgUriActual;
+            $response = Protect-XrmCommand -ScriptBlock {
+                if ($tokenProvider) {
+                    ($tokenProvider.GetToken($tokenUrl), $XrmClient.ExecuteWebRequest([System.Net.Http.HttpMethod]::new($Method), $Path, $content, $sentHeaders, "application/json", [System.Threading.CancellationToken]::None))[1];
+                }
+                else {
+                    $XrmClient.ExecuteWebRequest([System.Net.Http.HttpMethod]::new($Method), $Path, $content, $sentHeaders, "application/json", [System.Threading.CancellationToken]::None);
+                }
+            };
             break;
         }
         catch {

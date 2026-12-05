@@ -61,13 +61,14 @@ function Set-XrmOrganizationFeature {
             $featureValue = $features[$featureKey];
 
             $featuresXml += '<feature xmlns:i="http://www.w3.org/2001/XMLSchema-instance">';
-            $featuresXml += "<name>$featureKey</name>";
-            $featuresXml += "<value>$featureValue</value>";
+            # Escaped: a value with < or & made the whole feature set invalid (B22)
+            $featuresXml += "<name>$([System.Security.SecurityElement]::Escape([string]$featureKey))</name>";
+            $featuresXml += "<value>$([System.Security.SecurityElement]::Escape([string]$featureValue))</value>";
             $featuresXml += '</feature>';
         }
         $featuresXml += '<feature xmlns:i="http://www.w3.org/2001/XMLSchema-instance">';
-        $featuresXml += "<name>$Name</name>";
-        $featuresXml += "<value>$Value</value>";
+        $featuresXml += "<name>$([System.Security.SecurityElement]::Escape([string]$Name))</name>";
+        $featuresXml += "<value>$([System.Security.SecurityElement]::Escape([string]$Value))</value>";
         $featuresXml += "</feature>";
         $featuresXml += "</features>";
 

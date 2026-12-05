@@ -12,14 +12,15 @@ Name|Type|Position|Required|Default|Description
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 Command|String|2|true||SQL Statement
 IgnoreDbNull|SwitchParameter|named|false|False|Leave out the columns whose value is NULL instead of returning them with a DBNull value. (Default: False)
+AccessToken|String|3|false||Access token for the environment, when the client has none to give (connected with AccessToken or AccessTokenProvider: CurrentAccessToken is empty). (Default: CurrentAccessToken of the client)
 
 ## Outputs
-PSCustomObject. One object per row, with one property per column (in no particular order).
+PSCustomObject. One object per row, with one property per column, in the order of the statement.
 
 ## Usage
 
 ```Powershell 
-Invoke-XrmSqlCommand [[-XrmClient] <ServiceClient>] [-Command] <String> [-IgnoreDbNull] [<CommonParameters>]
+Invoke-XrmSqlCommand [[-XrmClient] <ServiceClient>] [-Command] <String> [-IgnoreDbNull] [[-AccessToken] <String>] [<CommonParameters>]
 ``` 
 
 ## Examples

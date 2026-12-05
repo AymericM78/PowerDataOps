@@ -33,6 +33,9 @@ New-Item -ItemType Directory -Path $Global:PowerDataOpsModuleFolderPath -Name "L
 $Global:LogFolderPath = [System.IO.Path]::Combine($Global:PowerDataOpsModuleFolderPath, "Logs");
 $Global:LogFilePath = [System.IO.Path]::Combine($Global:LogFolderPath, "$timestamp.log");
 
+# Delete the logs of that folder older than PDO_LOG_RETENTION_DAYS days (30 by default, 0 keeps them all)
+Remove-XrmOldLogsInternal -FolderPath $Global:LogFolderPath -RetentionDays $env:PDO_LOG_RETENTION_DAYS;
+
 # Show the version being loaded (read from the manifest next to this file), then the other installed versions
 $loadedVersion = (Import-PowerShellDataFile -Path ([System.IO.Path]::Combine($PSScriptRoot, "PowerDataOps.psd1"))).ModuleVersion;
 Write-Host "PowerDataOps version = $loadedVersion";

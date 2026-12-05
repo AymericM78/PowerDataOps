@@ -121,5 +121,6 @@ function New-XrmLookupColumn {
     }
 }
 
-Set-Alias -Name New-LookupColumn -Value New-XrmLookupColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-LookupColumn -Value PowerDataOps\New-XrmLookupColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmLookupColumn -Alias *;

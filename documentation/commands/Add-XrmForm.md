@@ -9,14 +9,14 @@
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|named|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
-EntityLogicalName|String|named|false||Table / Entity logical name the form belongs to. Optional for dashboards.
+EntityLogicalName|String|named|false||Table / Entity logical name the form belongs to. Optional for dashboards. With SourceReference, the new form belongs to this table instead of the table of the source form.
 Name|String|named|true||Form display name.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Alternative to -Name. The stored 'name' attribute is resolved from -LanguageCode (fallback: lowest language code), and every provided language is persisted as a real translation via SetLocLabels so each user sees the label in their own language. Example: @{ 1033 = "Main Form"; 1036 = "Formulaire principal" }
 LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
 FormXml|String|named|true||Form XML definition.
 FormType|Int32|named|true|0|Form type (2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate).
 Description|String|named|false||Form description.
-SourceReference|EntityReference|named|false||EntityReference of an existing systemform to initialize from using the InitializeFrom SDK message.<br/>When provided, the new form is pre-populated with values from the source form, then overridden by provided parameters.
+SourceReference|EntityReference|named|false||EntityReference of an existing systemform: the new form takes its table and its description, unless EntityLogicalName or Description is given.<br/>Name, FormXml and FormType are always the given ones. (Before 2.0.0.81 the InitializeFrom message was used, which always failed: there is no entity map from systemform to systemform)
 SolutionUniqueName|String|named|false||Unmanaged solution unique name. When provided, the created form is automatically added to this solution.
 WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||

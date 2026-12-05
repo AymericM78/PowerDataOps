@@ -11,7 +11,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 ComponentId|Guid|2|true||Solution component unique identifier.
-SolutionComponentName|String|3|true||Solution component name (for example: Entity, Attribute, SavedQuery, SystemForm).
+SolutionComponentName|String|3|true||Solution component name, as returned by Get-XrmSolutionComponentName, with or without -PlatformName (for example: Entity, Attribute, SavedQuery, SystemForm, "Option Set" or "OptionSet"): it is turned into the name the platform reads.
 ExcludedProperties|String[]|4|false|@("displaymask", "createdon", "modifiedon", "attributetypeid", "attributelogicaltypeid")|Changed properties to ignore when evaluating meaningful customizations.
 IncludedProperties|String[]|5|false|@()|If provided, only these changed properties are evaluated.
 ReturnDetails|SwitchParameter|named|false|False|Return a detailed object instead of a boolean.

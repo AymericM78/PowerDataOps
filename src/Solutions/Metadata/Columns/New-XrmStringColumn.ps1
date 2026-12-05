@@ -122,5 +122,6 @@ function New-XrmStringColumn {
     }
 }
 
-Set-Alias -Name New-StringColumn -Value New-XrmStringColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-StringColumn -Value PowerDataOps\New-XrmStringColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmStringColumn -Alias *;

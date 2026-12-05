@@ -13,7 +13,8 @@ if ($null -eq $view) {
     return;
 }
 
-$excelFilePath = Join-Path $env:TEMP "$(Get-TestName -Prefix 'ViewExport').xlsx";
+# GetTempPath, not $env:TEMP: TEMP may hold the short 8.3 form (C:\Users\ABCDEF~1), which the module returns expanded (full path, M25)
+$excelFilePath = Join-Path ([System.IO.Path]::GetTempPath()) "$(Get-TestName -Prefix 'ViewExport').xlsx";
 $outputPath = Export-XrmViewToExcel -XrmClient $Global:XrmClient -ViewReference $view.Reference -OutputPath $excelFilePath;
 
 Write-Host "  Generated file path: $outputPath" -ForegroundColor Gray;

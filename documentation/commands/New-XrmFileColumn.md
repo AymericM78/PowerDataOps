@@ -12,7 +12,7 @@ Name|Type|Position|Required|Default|Description
 LogicalName|String|1|true||Column logical name.
 SchemaName|String|2|true||Column schema name.
 DisplayName|String|3|true||Column display name.
-MaxSizeInKb|Int32|4|false|10240|Max file size in kilobytes.
+MaxSizeInKb|Int32|4|false|10240|Max file size in kilobytes, up to 10485760 (10 GB, the platform limit; 131072 before 2.0.0.81). Default: 10240 (10 MB).
 Description|String|5|false||Column description label.
 RequiredLevel|AttributeRequiredLevel|6|false|None|Required level. Default: None.
 EnableForInteractiveExperience|SwitchParameter|named|false|False|Enables the column for interactive dashboards (sets IsGlobalFilterEnabled and IsSortableEnabled).

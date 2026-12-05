@@ -9,7 +9,7 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER EntityLogicalName
-    Table / Entity logical name the form belongs to. Optional for dashboards.
+    Table / Entity logical name the form belongs to. Optional for dashboards. With SourceReference, the new form belongs to this table instead of the table of the source form.
 
     .PARAMETER Name
     Form display name.
@@ -30,8 +30,8 @@
     Form description.
 
     .PARAMETER SourceReference
-    EntityReference of an existing systemform to initialize from using the InitializeFrom SDK message.
-    When provided, the new form is pre-populated with values from the source form, then overridden by provided parameters.
+    EntityReference of an existing systemform: the new form takes its table and its description, unless EntityLogicalName or Description is given.
+    Name, FormXml and FormType are always the given ones. (Before 2.0.0.81 the InitializeFrom message was used, which always failed: there is no entity map from systemform to systemform)
 
     .PARAMETER SolutionUniqueName
     Unmanaged solution unique name. When provided, the created form is automatically added to this solution.
@@ -116,15 +116,22 @@ function Add-XrmForm {
 
         $formTypeCode = (New-XrmOptionSetValue -Value $FormType);
         if ($PSBoundParameters.ContainsKey('SourceReference')) {
-            $initRequest = New-XrmRequest -Name "InitializeFrom";
-            $initRequest = $initRequest | Add-XrmRequestParameter -Name "EntityMoniker" -Value $SourceReference;
-            $initRequest = $initRequest | Add-XrmRequestParameter -Name "TargetEntityName" -Value "systemform";
-            $initRequest = $initRequest | Add-XrmRequestParameter -Name "TargetFieldType" -Value ([Microsoft.Crm.Sdk.Messages.TargetFieldType]::All);
-            $initResponse = $XrmClient | Invoke-XrmRequest -Request $initRequest;
-            $record = $initResponse.Results["Entity"];
-            $record.Attributes["name"] = $Name;
-            $record.Attributes["formxml"] = $FormXml;
-            $record.Attributes["type"] = $formTypeCode;
+            # InitializeFrom always failed here ("There is no entity map defined for the given entities", M46): the source form is read instead
+            $sourceForm = $XrmClient | Get-XrmRecord -LogicalName "systemform" -Id $SourceReference.Id -Columns "objecttypecode", "description" -AsEntity;
+            if (-not $sourceForm) {
+                # Read failed (the error is already written)
+                return;
+            }
+            $record = New-XrmEntity -LogicalName "systemform" -Attributes @{
+                "name"    = $Name;
+                "formxml" = $FormXml;
+                "type"    = $formTypeCode;
+            };
+            # The table of the source form was kept even with -EntityLogicalName (M29)
+            $record.Attributes["objecttypecode"] = $(if ($PSBoundParameters.ContainsKey('EntityLogicalName')) { $EntityLogicalName } else { $sourceForm["objecttypecode"] });
+            if ($sourceForm.Contains("description")) {
+                $record.Attributes["description"] = $sourceForm["description"];
+            }
         }
         else {
             $attributes = @{

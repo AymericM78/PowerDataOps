@@ -130,4 +130,66 @@ else {
     Assert-Test "Get-XrmBusinessProcessFlowStage - skipped (no BPF)" { $true };
 }
 
+# ============================================================
+# B25: stage name and traversed path (offline, stand-ins in the module scope)
+# ============================================================
+Write-Section "Stage by name, traversed path (B25)";
+
+$module = Get-Module PowerDataOps;
+$qualifyId = [Guid]::NewGuid(); $disqualifyId = [Guid]::NewGuid(); $developId = [Guid]::NewGuid(); $proposeId = [Guid]::NewGuid();
+function Invoke-WithStages {
+    param([string] $TraversedPath, [scriptblock] $ScriptBlock)
+    return & $module {
+        param($client, $stages, $traversedPath, $scriptBlock)
+        $names = @("Get-XrmMultipleRecords", "Get-XrmRecord", "Update-XrmRecord");
+        $originals = @{};
+        foreach ($name in $names) { $originals[$name] = (Get-Item -Path "function:script:$name").ScriptBlock; }
+        $script:pdoStages = $stages;
+        $script:pdoTraversedPath = $traversedPath;
+        $script:pdoUpdates = [System.Collections.Generic.List[object]]::new();
+        try {
+            # EndsWith condition of the query: the stand-in applies it to the stage names
+            Set-Item -Path function:script:Get-XrmMultipleRecords -Value {
+                param($XrmClient, $Query)
+                $suffix = [string]($Query.Criteria.Conditions | Where-Object { $_.AttributeName -eq "stagename" } | Select-Object -First 1).Values[0];
+                $script:pdoStages | Where-Object { $_.stagename.EndsWith($suffix, [StringComparison]::OrdinalIgnoreCase) };
+            };
+            Set-Item -Path function:script:Get-XrmRecord -Value {
+                $id = [Guid]"22222222-2222-2222-2222-222222222222";
+                [PSCustomObject]@{ Id = $id; traversedpath = $script:pdoTraversedPath; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("opportunitysalesprocess", $id) };
+            };
+            Set-Item -Path function:script:Update-XrmRecord -Value { param($XrmClient, $Record) $script:pdoUpdates.Add($Record); };
+            $result = & $scriptBlock $client;
+            return [PSCustomObject]@{ Result = $result; Updates = $script:pdoUpdates.ToArray() };
+        }
+        finally {
+            foreach ($name in $names) { Set-Item -Path "function:script:$name" -Value $originals[$name]; }
+        }
+    } $Global:XrmClient $testStages $TraversedPath $ScriptBlock;
+}
+$testStages = @(
+    [PSCustomObject]@{ Id = $disqualifyId; stagename = "Disqualify"; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("processstage", $disqualifyId) },
+    [PSCustomObject]@{ Id = $qualifyId; stagename = "Qualify"; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("processstage", $qualifyId) },
+    [PSCustomObject]@{ Id = $developId; stagename = "Develop"; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("processstage", $developId) },
+    [PSCustomObject]@{ Id = $proposeId; stagename = "Propose"; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("processstage", $proposeId) }
+);
+$processId = [Guid]::NewGuid();
+
+$found = (Invoke-WithStages -ScriptBlock { param($client) Get-XrmBusinessProcessFlowStage -XrmClient $client -StageName "Qualify" -ProcessId $processId }).Result;
+Assert-Test "'Qualify': the Qualify stage, not Disqualify (first row before)" { $found.Id -eq $qualifyId };
+$found = (Invoke-WithStages -ScriptBlock { param($client) Get-XrmBusinessProcessFlowStage -XrmClient $client -StageName "elop" -ProcessId $processId }).Result;
+Assert-Test "Only one name ending with the text: found as before" { $found.Id -eq $developId };
+$ambiguous = $null;
+try { Invoke-WithStages -ScriptBlock { param($client) Get-XrmBusinessProcessFlowStage -XrmClient $client -StageName "ify" -ProcessId $processId -ErrorAction Stop } | Out-Null; } catch { $ambiguous = $_.Exception.Message; }
+Assert-Test "Several names ending with the text, none exact: error naming them ($ambiguous)" { $ambiguous -like "*Several stages*" };
+
+$target = [Microsoft.Xrm.Sdk.EntityReference]::new("opportunity", [Guid]::NewGuid());
+$forward = Invoke-WithStages -TraversedPath "$qualifyId,$developId" -ScriptBlock { param($client) Apply-XrmBusinessProcessFlowStage -XrmClient $client -TargetRecordReference $target -TargetStageName "Propose" -ProcessId $processId -BpfEntityLogicalName "opportunitysalesprocess" -BpfLookupAttributeName "bpf_opportunityid" };
+Assert-Test "Next stage: added to the path" { $forward.Updates[0]["traversedpath"] -eq "$qualifyId,$developId,$proposeId" -and $forward.Updates[0]["activestageid"].Id -eq $proposeId };
+$back = Invoke-WithStages -TraversedPath "$qualifyId,$developId,$proposeId" -ScriptBlock { param($client) Apply-XrmBusinessProcessFlowStage -XrmClient $client -TargetRecordReference $target -TargetStageName "Develop" -ProcessId $processId -BpfEntityLogicalName "opportunitysalesprocess" -BpfLookupAttributeName "bpf_opportunityid" };
+Assert-Test "Back to a traversed stage: path cut after it (was appended)" { $back.Updates[0]["traversedpath"] -eq "$qualifyId,$developId" };
+$empty = Invoke-WithStages -TraversedPath "" -ScriptBlock { param($client) Apply-XrmBusinessProcessFlowStage -XrmClient $client -TargetRecordReference $target -TargetStageName "Qualify" -ProcessId $processId -BpfEntityLogicalName "opportunitysalesprocess" -BpfLookupAttributeName "bpf_opportunityid" };
+Assert-Test "Empty path: no leading comma" { $empty.Updates[0]["traversedpath"] -eq "$qualifyId" };
+Assert-Test "Stand-ins removed" { $null -ne (Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query (New-XrmQueryExpression -LogicalName "workflow" -Columns "name" -TopCount 1)) };
+
 Write-TestSummary;

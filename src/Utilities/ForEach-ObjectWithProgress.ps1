@@ -57,6 +57,7 @@ function ForEach-ObjectWithProgress {
         $ParentId = -1,
 
         [Parameter(Mandatory = $false)]
+        [ValidateRange(1, [int]::MaxValue)]
         [int]
         $ProgressStep = 1,
 
@@ -90,12 +91,8 @@ function ForEach-ObjectWithProgress {
             if($current % $ProgressStep -eq 0) {
                 Write-Progress -Id $Id -ParentId $ParentId -Activity $OperationName -Status "Processing item $current of $total ($($percent.ToString('#.##')) %)..." -PercentComplete $percent;
             }
-            if($item -is [Array]){
-                Invoke-Command -ScriptBlock $ScriptBlock -ArgumentList (,$item);
-            }
-            else {
-                Invoke-Command -ScriptBlock $ScriptBlock -ArgumentList $item;
-            }
+            # Always one argument: a List[T] or another collection that is not an array was spread over the parameters (B29)
+            Invoke-Command -ScriptBlock $ScriptBlock -ArgumentList (, $item);
         } 
         $StopWatch.Stop();
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Stop -StopWatch $StopWatch;

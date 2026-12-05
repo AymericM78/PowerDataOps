@@ -10,7 +10,7 @@ New-XrmClient stores its result in $Global:XrmContext.
 
 Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
-XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
+XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector whose connection fills the context (Dataverse ServiceClient). Only when passed: $Global:XrmClient is not read by default (B35), so the context is empty without it.
 ConnectionString|String|2|false||Connection string whose parameters (Url, AuthType, UserName, ClientId...) fill the CurrentConnection property (see New-XrmConnection).
 
 ## Outputs

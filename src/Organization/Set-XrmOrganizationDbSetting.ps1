@@ -47,20 +47,22 @@ function Set-XrmOrganizationDbSetting {
     }    
     process {
         $organization = $XrmClient | Get-XrmOrganization -Columns "orgdborgsettings";
-        $settingsXml = [xml] $organization.orgdborgsettings;
+        $settingsXml = [xml]$(if ([string]::IsNullOrWhiteSpace($organization.orgdborgsettings)) { "<OrgSettings />" } else { $organization.orgdborgsettings });
+        $parentNode = $settingsXml.SelectSingleNode("OrgSettings");
 
-        # Check if setting exist
-        $settingProperty = $settingsXml.OrgSettings | Get-Member -MemberType Property | Where-Object Name -EQ $Name;
-        if (-not $settingProperty) {
-            $childNode = $settingsXml.CreateElement($Name);
-            $childNode.InnerText = $Value;
-            $parentNode = $settingsXml.SelectSingleNode("OrgSettings");
-            $parentNode.AppendChild($childNode) | Out-Null;
+        # The existence check ignored the case and the XPath did not: a setting given in another case failed on a null node (B22).
+        # Same name first, then the same name in another case (the setting is updated under its stored name)
+        $settingNodes = @($parentNode.ChildNodes | Where-Object { $_.NodeType -eq [System.Xml.XmlNodeType]::Element });
+        $node = $settingNodes | Where-Object { $_.LocalName -ceq $Name } | Select-Object -First 1;
+        if (-not $node) {
+            $node = $settingNodes | Where-Object { $_.LocalName -eq $Name } | Select-Object -First 1;
         }
-        else {
-            $node = $settingsXml.SelectSingleNode("OrgSettings/$Name");
-            $node.InnerText = $Value;
+        if (-not $node) {
+            $node = $settingsXml.CreateElement($Name);
+            $parentNode.AppendChild($node) | Out-Null;
         }
+        # InnerText escapes the value
+        $node.InnerText = $Value;
 
         $organizationUpdate = New-XrmEntity -LogicalName "organization" -Id $organization.Id -Attributes @{
             "orgdborgsettings" = $settingsXml.OuterXml

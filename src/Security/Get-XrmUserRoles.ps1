@@ -51,7 +51,7 @@ function Get-XrmUserRoles {
     process {
         $queryUserRoles = New-XrmQueryExpression -LogicalName "systemuserroles" -Columns "systemuserid", "roleid";
         $queryUserRoles = $queryUserRoles | Add-XrmQueryCondition -Field "systemuserid" -Condition Equal -Values $UserId;
-        $queryUserRoles.TopCount = 100;
+        # Every role: the list was cut at 100 (B19)
         $userRoles = Get-XrmMultipleRecords -XrmClient $XrmClient -Query $queryUserRoles;
 
         $roles = @();

@@ -28,7 +28,8 @@
     AAD Application Certificate Thumbprint
     
     .PARAMETER IsEncrypted
-    Specify if password or secret are encrypted.
+    Specify if password or secret are encrypted with the XrmToolBox scheme (the one of its connection file). This scheme uses fixed, public keys:
+    it hides the value from a reader, it does not protect it. Keep secrets in a vault or a secret variable (B32).
 
     .OUTPUTS
     System.Void. The connection state is kept in $Global:XrmContext (IsAdminConnected), which the admin commands check.

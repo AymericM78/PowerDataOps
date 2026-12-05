@@ -65,6 +65,14 @@ $Global:XrmClient | Set-XrmTable -LogicalName $tableName -IsBusinessProcessEnabl
 $table = Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName $tableName -Filter Entity;
 Assert-Test "Set-XrmTable -IsBusinessProcessEnabled `$true: applied" { $table.IsBusinessProcessEnabled -eq $true };
 
+# M26: a text for one language overwrote the other languages
+$Global:XrmClient | Set-XrmTable -LogicalName $tableName -DisplayName "Reglages PDO bis $suffix" -LanguageCode 1036 | Out-Null;
+$table = Get-XrmEntityMetadata -XrmClient $Global:XrmClient -LogicalName $tableName -Filter Entity;
+$tableLabels = ConvertFrom-XrmLabel -Label $table.DisplayName;
+Assert-Test "Set-XrmTable -DisplayName -LanguageCode 1036: 1036 changed, 1033 kept ($($tableLabels[1033]) / $($tableLabels[1036]))" {
+    $tableLabels[1036] -eq "Reglages PDO bis $suffix" -and $tableLabels[1033] -eq "PDO settings $suffix";
+};
+
 Write-Section "Activity table";
 $rulesError = $null;
 try { $Global:XrmClient | Add-XrmTable -LogicalName $activityName -DisplayName "PDO activity $suffix" -PluralName "PDO activities" -IsActivity $true -PrimaryAttributeSchemaName "Subject" -PrimaryAttributeDisplayName "Subject" | Out-Null; } catch { $rulesError = $_.Exception.Message; }
@@ -86,8 +94,13 @@ Write-Section "Set-XrmColumn -LogicalName -RequiredLevel -MinValue -MaxValue";
 
 $integer = New-XrmIntegerColumn -LogicalName "${prefix}_score" -SchemaName "${prefix}_Score" -DisplayName "Score" -MinValue 0 -MaxValue 100;
 $Global:XrmClient | Add-XrmColumn -EntityLogicalName $tableName -Attribute $integer | Out-Null;
-$money = New-XrmMoneyColumn -LogicalName "${prefix}_budget" -SchemaName "${prefix}_Budget" -DisplayName "Budget" -Precision 2 -MinValue 0 -MaxValue 1000;
+$money = New-XrmMoneyColumn -LogicalName "${prefix}_budget" -SchemaName "${prefix}_Budget" -DisplayName "Budget" -Precision 3 -MinValue 0 -MaxValue 1000;
 $Global:XrmClient | Add-XrmColumn -EntityLogicalName $tableName -Attribute $money | Out-Null;
+# B14: Precision was sent without PrecisionSource, so the platform could ignore it
+$budget = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_budget";
+Assert-Test "Currency column -Precision 3: PrecisionSource 0, precision 3 ($($budget.PrecisionSource), $($budget.Precision))" { $budget.PrecisionSource -eq 0 -and $budget.Precision -eq 3 };
+Assert-Test "New-XrmMoneyColumn -PrecisionSource 2: currency precision" { (New-XrmMoneyColumn -LogicalName "x_a" -SchemaName "x_A" -DisplayName "A" -PrecisionSource 2).PrecisionSource -eq 2 };
+Assert-Test "New-XrmMoneyColumn without -Precision: PrecisionSource not set" { $null -eq (New-XrmMoneyColumn -LogicalName "x_a" -SchemaName "x_A" -DisplayName "A").PrecisionSource };
 
 # UpdateAttribute accepts the requirement level of an existing column and ignores it (K17): Set-XrmColumn sets it with a
 # Web API PUT of the definition, after the other settings of the same call, which the PUT must not undo
@@ -140,6 +153,12 @@ Assert-Test "Range moved above the old one in one call (200..300)" { $score.MinV
 $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_score" -MaxValue 250 | Out-Null;
 $score = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_score";
 Assert-Test "-MaxValue alone: minimum kept" { $score.MinValue -eq 200 -and $score.MaxValue -eq 250 };
+
+# B12: 3e9 on an integer column became $null without error
+$rangeError = $null;
+try { $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_score" -MaxValue 3e9 -ErrorAction Stop | Out-Null; } catch { $rangeError = $_.Exception.Message; }
+$score = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_score";
+Assert-Test "-MaxValue 3e9 on an integer column: error before sending, range kept ($rangeError)" { $rangeError -like "*MaxValue (3000000000) does not fit*Int32*" -and $score.MaxValue -eq 250 };
 
 $Global:XrmClient | Set-XrmColumn -EntityLogicalName $tableName -LogicalName "${prefix}_budget" -MinValue -500 -MaxValue 5000.5 | Out-Null;
 $budget = Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_budget";
@@ -263,8 +282,10 @@ foreach ($column in $defaultColumns) {
 
 Write-Section "Set-XrmColumn on a file column: requirement level kept (K20)";
 
-$fileColumn = New-XrmFileColumn -LogicalName "${prefix}_contract" -SchemaName "${prefix}_Contract" -DisplayName "Contract" -RequiredLevel ApplicationRequired;
+$fileColumn = New-XrmFileColumn -LogicalName "${prefix}_contract" -SchemaName "${prefix}_Contract" -DisplayName "Contract" -RequiredLevel ApplicationRequired -MaxSizeInKb 10485760;
 $Global:XrmClient | Add-XrmColumn -EntityLogicalName $tableName -Attribute $fileColumn | Out-Null;
+# B13: the constructor refused more than 131072 KB, the platform accepts 10 GB
+Assert-Test "File column of 10 GB (-MaxSizeInKb 10485760)" { (Get-XrmColumn -XrmClient $Global:XrmClient -EntityLogicalName $tableName -LogicalName "${prefix}_contract").MaxSizeInKB -eq 10485760 };
 function Get-FileColumnLevel { return Get-ColumnDefinitionValue -ColumnName "${prefix}_contract" -TypeName "FileAttributeMetadata" -Property "RequiredLevel.Value"; }
 Assert-Test "File column created required" { (Get-FileColumnLevel) -eq "ApplicationRequired" };
 

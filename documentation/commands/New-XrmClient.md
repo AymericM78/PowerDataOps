@@ -12,7 +12,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 ConnectionString|String|1|false||Connection String to Microsoft Dataverse instance (https://docs.microsoft.com/fr-fr/powerapps/developer/common-data-service/xrm-tooling/use-connection-strings-xrm-tooling-connect)
 MaxCrmConnectionTimeOutMinutes|Int32|2|false|0|Timeout of the connection, in minutes: maximum wait for the response of each request sent with this client. A clone of the client gets the default value. See also Set-XrmClientTimeout (existing client) and Invoke-XrmRequest -TimeoutInMinutes (one request). (Default: the SDK value, 4 minutes)
-IsEncrypted|Boolean|3|false|False|Specify if password or secret are encrypted.
+IsEncrypted|Boolean|3|false|False|Specify if password or secret are encrypted with the XrmToolBox scheme (the one of its connection file). This scheme uses fixed, public keys:<br/>it hides the value from a reader, it does not protect it. Keep secrets in a vault or a secret variable (B32).
 Quiet|SwitchParameter|named|false|False|Do not display the connection message.
 ConfigPath|String|4|false||Configuration file holding the connection string, in the standard .NET format (connectionStrings.config, app.config...), with ConnectionName, instead of ConnectionString. See Get-XrmConnectionString.
 ConnectionName|String|5|false||Name of the connection string entry in ConfigPath.

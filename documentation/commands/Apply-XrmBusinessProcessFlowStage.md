@@ -4,6 +4,7 @@
 
 **Apply a business process flow stage to a record.** : Set or create a BPF instance for a target record at a specified stage. If a BPF record already exists, 
 updates the active stage and traversed path. Otherwise, creates a new BPF instance.
+The target stage is added to the traversed path; when it is already in it (going back), the path is cut after it.
 
 ## Inputs
 

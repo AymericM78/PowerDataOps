@@ -4,6 +4,7 @@
 
     .DESCRIPTION
     Open gridview view all solutions and select one or many.
+    The grid needs Windows and an interactive session: elsewhere (Linux, macOS, pipeline agent, -NonInteractive) an error is raised.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -46,6 +47,7 @@ function Select-XrmSolutions {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters); 
     }    
     process {
+        Assert-XrmGridViewInternal -Feature "Select-XrmSolutions" -Alternative "Use Get-XrmSolutions and filter its result.";
         $solutions = Get-XrmSolutions -XrmClient $XrmClient -Columns $Columns;
         $selectedSolutions = $solutions | Out-GridView -OutputMode $OutputMode;
         $selectedSolutions;

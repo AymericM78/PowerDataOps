@@ -56,21 +56,22 @@ function Get-XrmUsersRoles {
         }
         $users = Get-XrmMultipleRecords -XrmClient $XrmClient -Query $queryUsers;
 
-        $Global:UsersRoles = @();
+        # A list, not $Global:UsersRoles: the result stayed in the session and grew from one call to the next (B20)
+        $usersRoles = [System.Collections.Generic.List[PSCustomObject]]::new();
         ForEach-ObjectWithProgress -Collection $users -OperationName "Retrieve user roles" -ScriptBlock {
             param($user)
 
             $userRoles = Get-XrmUserRoles -XrmClient $XrmClient -UserId $user.Id;
             $userRoles | ForEach-Object {
-                $Global:UsersRoles += [pscustomobject]@{
+                $usersRoles.Add([pscustomobject]@{
                     UserName   = $user.fullname;
                     RoleName   = $_.name;
                     UserObject = $user
                     RoleObject = $_
-                }
-            }            
+                });
+            }
         }
-        $Global:UsersRoles;
+        $usersRoles;
     }
     end {
         $StopWatch.Stop();

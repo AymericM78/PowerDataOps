@@ -11,8 +11,8 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 MetadataId|Guid|2|false||The MetadataId (GUID) of the table to update. Either MetadataId or LogicalName is required.
-DisplayName|String|3|false||New display name for the table.
-DisplayCollectionName|String|4|false||New plural display name for the table.
+DisplayName|String|3|false||New display name for the table, in the language given by LanguageCode. The other languages keep their label (with MergeLabels).
+DisplayCollectionName|String|4|false||New plural display name for the table, in the language given by LanguageCode. The other languages keep their label (with MergeLabels).
 Description|String|5|false||New description for the table, in the language given by LanguageCode. An empty value leaves the description unchanged.
 OwnershipType|OwnershipTypes|6|false||Ownership type (UserOwned or OrganizationOwned).
 IsActivity|Boolean|7|false|False|Whether the table is an activity entity.
@@ -20,7 +20,7 @@ HasNotes|Boolean|8|false|False|Whether the table has notes enabled.
 HasActivities|Boolean|9|false|False|Whether the table has activities enabled.
 IsAuditEnabled|Boolean|10|false|False|Whether auditing is enabled on the table.
 SolutionUniqueName|String|11|false||Solution unique name context for the update.
-MergeLabels|Boolean|12|false|True|Whether to merge labels. Default: true. With DisplayNameLabels, PluralNameLabels or DescriptionLabels, the current labels of the other languages are read and sent too: the platform would otherwise copy the given text into the language of the caller when it is missing.
+MergeLabels|Boolean|12|false|True|Whether to merge labels. Default: true. With DisplayName, DisplayCollectionName, Description or their *Labels hashtables, the current labels of the other languages are read and sent too: the platform would otherwise copy the given text into the language of the caller when it is missing.
 LanguageCode|Int32|13|false|1033|Language code for labels. Default: 1033.
 DisplayNameLabels|Hashtable|14|false||Hashtable of language code to display name for multilingual labels. Takes precedence over -DisplayName. Example: @{ 1033 = "Customer"; 1036 = "Client" }
 PluralNameLabels|Hashtable|15|false||Hashtable of language code to plural display name for multilingual labels. Takes precedence over -DisplayCollectionName.

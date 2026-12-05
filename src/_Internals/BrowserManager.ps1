@@ -169,7 +169,8 @@ function Get-DefaultBookmark {
     $cdsFolder = $mainFolder.AddChild("Dataverse");
     $cdsFolder.AddChild("Power Platform Admin", "https://admin.powerplatform.microsoft.com");
     $cdsFolder.AddChild("Power Apps Maker", "https://make.powerapps.com");
-    $powerPlatformFolder.AddChild("Power Apps Maker (Preview)", "https://make.preview.powerapps.com");
+    # Dataverse folder: the link was added a second time to the Power Platform folder (B33)
+    $cdsFolder.AddChild("Power Apps Maker (Preview)", "https://make.preview.powerapps.com");
     $cdsFolder.AddChild("Customer Voice", "https://customervoice.microsoft.com/");
     
     $azureFolder = $mainFolder.AddChild("Azure");
@@ -270,9 +271,9 @@ function Get-XrmFavorites {
     Write-HostAndLog "Retrieving Dataverse links... " -ForegroundColor Gray;
     $d365Folder = $RootBookmark.GetChild("Dataverse");
 
-    $instances = Get-XrmInstances;
-    if($instances.Count -gt 10){
-        $instances = $instances | Out-GridView -OutputMode Multiple;
+    $instances = @(Get-XrmInstances);
+    if ($instances.Count -gt 10 -and -not (Get-XrmNonInteractiveReasonInternal)) {
+        $instances = @($instances | Out-GridView -OutputMode Multiple -Title "Instances to add to the favorites");
     }
 
     $queryApps = New-Object "Microsoft.Xrm.Sdk.Query.QueryExpression" -ArgumentList "appmodule";
@@ -280,6 +281,11 @@ function Get-XrmFavorites {
     $queryApps.Columnset.AddColumn("name");
     $queryApps.Criteria.AddCondition("clienttype", [Microsoft.Xrm.Sdk.Query.ConditionOperator]::Equal, 4);
 
+    # Each New-XrmClient replaced the connection of the session ($Global:XrmClient, $Global:XrmContext): it is put back at the end (M6)
+    $sessionXrmClient = $Global:XrmClient;
+    $sessionXrmContext = $Global:XrmContext;
+    $isEncrypted = ($sessionXrmContext -and $sessionXrmContext.IsEncrypted);
+    try {
     # Retrieve Dataverse apps
     foreach ($instance in $instances) {
         Write-HostAndLog "  > Connecting to " -NoNewline -NoTimeStamp -ForegroundColor Gray;
@@ -298,7 +304,9 @@ function Get-XrmFavorites {
         }
 
         try {
-            $xrmClient = New-XrmClient -ConnectionString $crmConnectionString -Quiet -IsEncrypted $Global:XrmContext.IsEncrypted;
+            $xrmClient = New-XrmClient -ConnectionString $crmConnectionString -Quiet -IsEncrypted $isEncrypted;
+            $Global:XrmClient = $sessionXrmClient;
+            $Global:XrmContext = $sessionXrmContext;
             $url = $instance.Url;
             if(-not $url){
                 continue;
@@ -309,7 +317,9 @@ function Get-XrmFavorites {
             $instanceFolder.AddChild("Admin", "$url/main.aspx?settingsonly=true");
             
             $adminFolder = $instanceFolder.AddChild("Admin Center");
-            $envId = $xrmClient.EnvironmentId;
+            # The admin center takes both ids, checked in a browser on 2026-12-05: the environment id for the environment page,
+            # the organization id for Settings, Users and App Users (with the environment id, "Environment Not Found")
+            $envId = $(if ($instance.Id) { $instance.Id } else { $xrmClient.EnvironmentId });
             $orgId = $xrmClient.ConnectedOrgId.Guid;
             $adminFolder.AddChild("Admin Center", "https://admin.powerplatform.microsoft.com/environments/environment/$envId/hub");
             $adminFolder.AddChild("Settings", "https://admin.powerplatform.microsoft.com/environments/$orgId/Settings");
@@ -332,6 +342,17 @@ function Get-XrmFavorites {
             Write-HostAndLog "[KO] => Reason: $($_.Exception.Message))" -ForegroundColor Red;
             continue;
         }
+        finally {
+            if ($xrmClient -and -not [object]::ReferenceEquals($xrmClient, $sessionXrmClient)) {
+                $xrmClient.Dispose();
+            }
+            $xrmClient = $null;
+        }
+    }
+    }
+    finally {
+        $Global:XrmClient = $sessionXrmClient;
+        $Global:XrmContext = $sessionXrmContext;
     }
     return $RootBookmark;
 }

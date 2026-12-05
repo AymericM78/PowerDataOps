@@ -3,6 +3,8 @@
 ## Description
 
 **Export instances collection to XML file with connection strings to XrmToolBox connection file.** : Populate XrmToolbox connections with available instance for given user.
+The connection string of each instance is built from XrmConnection, with its password or client secret encrypted as XrmToolBox reads it.
+Beyond 10 instances and without InstanceNames, the instances are chosen in a grid on an interactive Windows session; elsewhere they are all exported.
 
 ## Inputs
 
@@ -12,6 +14,7 @@ XrmConnection|Object|1|false|$Global:XrmContext.CurrentConnection|Connection who
 Name|String|2|true||XTB connection name.
 OverrideConnectionStringFormat|String|3|false||Provide the ConnectionString template in order to access to instances with different credentials.
 XtbConnectionPath|String|4|false|[System.IO.Path]::Combine((Get-XrmAppDataPathInternal), "MscrmTools", "XrmToolBox", "Connections")|XTB connections folder path. A relative path is read from the PowerShell location. (Default: MscrmTools\XrmToolBox\Connections in APPDATA)
+InstanceNames|String[]|5|false||Domain names of the instances to export (contoso-dev => contoso-dev.crm.dynamics.com). (Default: all the instances)
 
 ## Outputs
 System.Void. The connection file <Name>.xml is written in XtbConnectionPath and added to MscrmTools.ConnectionsList.xml when no connection file of this name is listed there yet.
@@ -19,7 +22,7 @@ System.Void. The connection file <Name>.xml is written in XtbConnectionPath and 
 ## Usage
 
 ```Powershell 
-Export-XrmConnectionToXrmToolBox [[-XrmConnection] <Object>] [-Name] <String> [[-OverrideConnectionStringFormat] <String>] [[-XtbConnectionPath] <String>] [<CommonParameters>]
+Export-XrmConnectionToXrmToolBox [[-XrmConnection] <Object>] [-Name] <String> [[-OverrideConnectionStringFormat] <String>] [[-XtbConnectionPath] <String>] [[-InstanceNames] <String[]>] [<CommonParameters>]
 ``` 
 
 ## Examples

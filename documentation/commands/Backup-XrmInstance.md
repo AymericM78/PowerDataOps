@@ -2,7 +2,7 @@
 
 ## Description
 
-**Backup instance** : Add a backup for given instance
+**Backup instance** : Add a backup for given instance. A refused request raises an error (before 2.0.0.81 the error details were returned).
 
 ## Inputs
 
@@ -15,7 +15,7 @@ WhatIf|SwitchParameter|named|false||
 Confirm|SwitchParameter|named|false||
 
 ## Outputs
-PSCustomObject. Response of Backup-PowerAppEnvironment: the new backup, or the error details when the request fails (no error is raised).
+PSCustomObject. The new backup, as returned by Backup-PowerAppEnvironment.
 
 ## Usage
 

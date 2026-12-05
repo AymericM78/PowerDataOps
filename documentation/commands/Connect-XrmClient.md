@@ -17,7 +17,7 @@ ClientSecret|String|named|true||Application client secret.
 CertificateThumbprint|String|named|true||Application certificate thumbprint.
 RedirectUri|String|named|false||OAuth redirect URI.
 LoginPrompt|String|named|false||OAuth login prompt behavior.
-IsEncrypted|Boolean|named|false|False|Specify if password or secret are encrypted.
+IsEncrypted|Boolean|named|false|False|Specify if password or secret are encrypted with the XrmToolBox scheme (the one of its connection file). This scheme uses fixed, public keys:<br/>it hides the value from a reader, it does not protect it. Keep secrets in a vault or a secret variable (B32).
 Quiet|SwitchParameter|named|false|False|Do not display the connection message.
 AccessToken|Object|named|true||Access token for the environment: a string, a SecureString, or an object with a Token or AccessToken property (result of Get-AzAccessToken, MSAL AuthenticationResult). It is not renewed: once it expires (about one hour after it was issued), every request fails with an error giving its expiry. Use AccessTokenProvider for a longer session.
 AccessTokenProvider|ScriptBlock|named|true||Script block that returns an access token (same forms as AccessToken). It receives the environment URL (https://contoso.crm.dynamics.com) as its first argument. It is called at connection, then again when the token expires within 5 minutes (exp claim of the token; a token without this claim is asked for every request), so the session can outlast a token. It runs on the PowerShell thread that connected only: a clone of the client (Invoke-XrmParallelRequests, Publish-XrmComponent -TimeoutInMinutes) uses the last token while it is valid, and fails once it has expired.

@@ -213,7 +213,7 @@ function Get-XrmClientFailureInternal {
 
     $exceptionDetails = Get-XrmExceptionDetailsInternal -Exception $lastException;
     if (-not [string]::IsNullOrWhiteSpace($exceptionDetails)) {
-        if (-not [string]::IsNullOrWhiteSpace($lastError) -and $exceptionDetails -notlike "*$lastError*") {
+        if (-not [string]::IsNullOrWhiteSpace($lastError) -and -not $exceptionDetails.Contains($lastError)) {
             $lastError = "$lastError | $exceptionDetails";
         }
         else {
@@ -647,4 +647,41 @@ public class PowerDataOpsAccessTokenProvider
         return $providerType::FromScriptBlock($AccessTokenProvider);
     }
     return $providerType::FromToken($AccessToken);
+}
+
+# Token provider of each client connected with -AccessToken / -AccessTokenProvider (M39). Invoke-XrmRequest asks it for the token
+# before each request: an expired token or a failing provider then raises its own message, where the SDK only said
+# "External Authentication Requested but not configured correctly. 005". Weak keys: a disposed client does not stay referenced.
+$script:XrmAccessTokenProviders = [System.Runtime.CompilerServices.ConditionalWeakTable[object, object]]::new();
+
+function Register-XrmAccessTokenProviderInternal {
+    param(
+        [object]
+        $XrmClient,
+
+        [object]
+        $TokenProvider
+    );
+
+    if ($null -eq $XrmClient -or $null -eq $TokenProvider) {
+        return;
+    }
+    $existing = $null;
+    if ($script:XrmAccessTokenProviders.TryGetValue($XrmClient, [ref]$existing)) {
+        $script:XrmAccessTokenProviders.Remove($XrmClient) | Out-Null;
+    }
+    $script:XrmAccessTokenProviders.Add($XrmClient, $TokenProvider);
+}
+
+function Get-XrmAccessTokenProviderInternal {
+    param(
+        [object]
+        $XrmClient
+    );
+
+    $tokenProvider = $null;
+    if ($null -ne $XrmClient -and $script:XrmAccessTokenProviders.TryGetValue($XrmClient, [ref]$tokenProvider)) {
+        return $tokenProvider;
+    }
+    return $null;
 }

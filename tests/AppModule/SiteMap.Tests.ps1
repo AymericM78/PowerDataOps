@@ -42,6 +42,11 @@ $siteMapIds.Add($explicitId);
 $explicit = $Global:XrmClient | Get-XrmSiteMaps -Name "PDO explicit $suffix" -Columns "sitemapnameunique" -Unpublished | Select-Object -First 1;
 Assert-Test "-UniqueName is used as is" { $explicit.sitemapnameunique -eq "pdoexplicit$suffix" };
 
+# M30: an update without -UniqueName derived the unique name from the new name
+$Global:XrmClient | Upsert-XrmSiteMap -Id $explicitId -Name "PDO explicit renamed $suffix" -SiteMapXml $newXml | Out-Null;
+$renamed = $Global:XrmClient | Get-XrmSiteMaps -Name "PDO explicit renamed $suffix" -Columns "sitemapnameunique", "sitemapxml" -Unpublished | Select-Object -First 1;
+Assert-Test "Update without -UniqueName keeps the unique name ($($renamed.sitemapnameunique))" { $renamed.sitemapnameunique -eq "pdoexplicit$suffix" -and $renamed.sitemapxml -like '*SFA2*' };
+
 $invalidError = $null;
 try { $Global:XrmClient | Add-XrmSiteMap -Name "x" -UniqueName "not valid!" -SiteMapXml $xml | Out-Null; } catch { $invalidError = $_.Exception.Message; }
 Assert-Test "-UniqueName with other characters than letters and digits is rejected" { $null -ne $invalidError };

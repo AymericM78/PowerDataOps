@@ -4,6 +4,7 @@
 
 **Retrieve plugin traces.** : Get latest plugin trace log from target instance.
 The traces are shown in a grid view (Out-GridView, Windows only), latest first: the rows selected there are returned with all their columns.
+Without Windows or an interactive session (pipeline agent, -NonInteractive), an error is raised.
 
 ## Inputs
 

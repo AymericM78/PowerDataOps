@@ -3,6 +3,7 @@
 ## Description
 
 **Display solutions selector.** : Open gridview view all solutions and select one or many.
+The grid needs Windows and an interactive session: elsewhere (Linux, macOS, pipeline agent, -NonInteractive) an error is raised.
 
 ## Inputs
 

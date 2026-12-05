@@ -125,6 +125,34 @@ Assert-Test "-Depth: true up to the held depth, false above" {
     ($maxDepth -eq 3 -or -not (Test-XrmUserPrivilege -XrmClient $Global:XrmClient -PrivilegeName "prvReadAccount" -Depth ([Microsoft.Crm.Sdk.Messages.PrivilegeDepth]($maxDepth + 1))));
 };
 
+# B18: a RecordFilter privilege (depth 4) passed for -Depth Global. Stand-in response: one privilege of the given depth
+$module = Get-Module PowerDataOps;
+function Test-WithHeldDepth([Microsoft.Crm.Sdk.Messages.PrivilegeDepth] $Held, [Microsoft.Crm.Sdk.Messages.PrivilegeDepth] $Asked) {
+    return & $module {
+        param($client, $held, $asked)
+        $original = ${function:script:Invoke-XrmRequest};
+        try {
+            $script:pdoHeldDepth = $held;
+            Set-Item -Path function:script:Invoke-XrmRequest -Value {
+                $response = [Microsoft.Xrm.Sdk.OrganizationResponse]::new();
+                $privilege = [Microsoft.Crm.Sdk.Messages.RolePrivilege]::new();
+                $privilege.Depth = $script:pdoHeldDepth;
+                $response.Results["RolePrivileges"] = [Microsoft.Crm.Sdk.Messages.RolePrivilege[]]@($privilege);
+                return $response;
+            };
+            Test-XrmUserPrivilege -XrmClient $client -UserId ([Guid]::NewGuid()) -PrivilegeName "prvReadAccount" -Depth $asked;
+        }
+        finally {
+            Set-Item -Path function:script:Invoke-XrmRequest -Value $original;
+        }
+    } $Global:XrmClient $Held $Asked;
+}
+Assert-Test "RecordFilter privilege, -Depth Global: false (B18)" { -not (Test-WithHeldDepth -Held RecordFilter -Asked Global) };
+Assert-Test "RecordFilter privilege, -Depth Basic: false" { -not (Test-WithHeldDepth -Held RecordFilter -Asked Basic) };
+Assert-Test "RecordFilter privilege, -Depth RecordFilter: true" { Test-WithHeldDepth -Held RecordFilter -Asked RecordFilter };
+Assert-Test "Global privilege, -Depth Deep: true; -Depth RecordFilter: false" { (Test-WithHeldDepth -Held Global -Asked Deep) -and -not (Test-WithHeldDepth -Held Global -Asked RecordFilter) };
+Assert-Test "Invoke-XrmRequest restored after the stand-in" { (Get-XrmWhoAmI -XrmClient $Global:XrmClient) -eq $me.Id };
+
 $privilegeError = $null;
 try { Test-XrmUserPrivilege -XrmClient $Global:XrmClient -PrivilegeName "prvPdoNoSuchPrivilege" | Out-Null; } catch { $privilegeError = $_.Exception.Message; }
 Assert-Test "Unknown privilege: error" { $privilegeError -like "*prvPdoNoSuchPrivilege*" };

@@ -200,8 +200,17 @@ function Set-XrmColumn {
             if ($null -ne $newMin -and $null -ne $newMax -and [double]$newMin -gt [double]$newMax) {
                 throw "MinValue ($newMin) is greater than MaxValue ($newMax).";
             }
-            if ($null -ne $newMin) { $Attribute.MinValue = $newMin -as $valueType; }
-            if ($null -ne $newMax) { $Attribute.MaxValue = $newMax -as $valueType; }
+            # A value out of the range of the column type became $null without error (B12)
+            foreach ($bound in @(@{ Name = "MinValue"; Value = $newMin }, @{ Name = "MaxValue"; Value = $newMax })) {
+                if ($null -eq $bound.Value) {
+                    continue;
+                }
+                $converted = $bound.Value -as $valueType;
+                if ($null -eq $converted) {
+                    throw "$($bound.Name) ($($bound.Value)) does not fit column '$($current.LogicalName)' ($($current.GetType().Name), $($valueType.Name) values from $($valueType::MinValue) to $($valueType::MaxValue)).";
+                }
+                $Attribute.($bound.Name) = $converted;
+            }
         }
 
         if ($PSBoundParameters.ContainsKey('IsAuditEnabled')) {

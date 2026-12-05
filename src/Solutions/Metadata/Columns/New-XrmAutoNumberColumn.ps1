@@ -122,5 +122,6 @@ function New-XrmAutoNumberColumn {
     }
 }
 
-Set-Alias -Name New-AutoNumberColumn -Value New-XrmAutoNumberColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-AutoNumberColumn -Value PowerDataOps\New-XrmAutoNumberColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmAutoNumberColumn -Alias *;

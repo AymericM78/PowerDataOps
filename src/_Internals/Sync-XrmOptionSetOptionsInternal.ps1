@@ -140,10 +140,26 @@ function Sync-XrmOptionSetOptionsInternal {
         }
     }
 
+    # OrderOption takes every value of the option set: the options kept without being given follow the given ones,
+    # in their current order (before 2.0.0.81 only the given values were sent, M27)
+    $orderedValues = New-Object System.Collections.Generic.List[int];
+    $orderedValues.AddRange($desiredValuesInOrder);
+    if (-not $RemoveAbsentOptions) {
+        foreach ($existingOption in $ExistingOptions) {
+            if ($null -eq $existingOption -or $null -eq $existingOption.Value) {
+                continue;
+            }
+            $existingValue = [int]$existingOption.Value;
+            if (-not $desiredByValue.ContainsKey($existingValue) -and -not $orderedValues.Contains($existingValue)) {
+                $orderedValues.Add($existingValue);
+            }
+        }
+    }
+
     if ($desiredValuesInOrder.Count -gt 0) {
         $orderParams = @{
             XrmClient = $XrmClient;
-            Values    = $desiredValuesInOrder.ToArray();
+            Values    = $orderedValues.ToArray();
         };
 
         if ($usesGlobalOptionSet) {

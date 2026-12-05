@@ -16,7 +16,8 @@
     Timeout of the connection, in minutes: maximum wait for the response of each request sent with this client. A clone of the client gets the default value. See also Set-XrmClientTimeout (existing client) and Invoke-XrmRequest -TimeoutInMinutes (one request). (Default: the SDK value, 4 minutes)
 
     .PARAMETER IsEncrypted
-    Specify if password or secret are encrypted.
+    Specify if password or secret are encrypted with the XrmToolBox scheme (the one of its connection file). This scheme uses fixed, public keys:
+    it hides the value from a reader, it does not protect it. Keep secrets in a vault or a secret variable (B32).
 
     .PARAMETER Quiet
     Do not display the connection message.
@@ -201,6 +202,7 @@ function New-XrmClient {
             try {
                 [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::MaxConnectionTimeout = $connectionTimeout;
                 $XrmClient = [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]::new($instanceUri, $tokenProvider.ToFunc(), $true, $null);
+                Register-XrmAccessTokenProviderInternal -XrmClient $XrmClient -TokenProvider $tokenProvider;
             }
             catch {
                 if($Global:XrmContext){

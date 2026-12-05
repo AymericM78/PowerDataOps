@@ -179,5 +179,6 @@ function New-XrmMultiChoiceColumn {
     }
 }
 
-Set-Alias -Name New-MultiChoiceColumn -Value New-XrmMultiChoiceColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-MultiChoiceColumn -Value PowerDataOps\New-XrmMultiChoiceColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmMultiChoiceColumn -Alias *;

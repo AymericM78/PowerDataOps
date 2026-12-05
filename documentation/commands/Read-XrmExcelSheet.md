@@ -12,7 +12,7 @@ Name|Type|Position|Required|Default|Description
 ----|----|--------|--------|-------|-----------
 ExcelFilePath|String|1|true||Full path to Excel file. A relative path is read from the PowerShell location.
 SheetName|String|2|true||Excel sheet name.
-HeaderRowIndex|Int32|3|false|1|Excel row number that contains the column headers. Default is 1.
+HeaderRowIndex|Int32|3|false|1|Row number of the sheet that contains the column headers (row 3 when the table starts at A3). Default: the first row that holds a value.
 AsArray|SwitchParameter|named|false|False|Return the raw Excel value array instead of PSCustomObject rows.
 
 ## Outputs

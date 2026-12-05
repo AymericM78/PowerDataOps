@@ -5,6 +5,7 @@
     .DESCRIPTION
     Get latest plugin trace log from target instance.
     The traces are shown in a grid view (Out-GridView, Windows only), latest first: the rows selected there are returned with all their columns.
+    Without Windows or an interactive session (pipeline agent, -NonInteractive), an error is raised.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -48,7 +49,7 @@ function Get-XrmPluginTraces {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);       
     }    
     process {
-        
+        Assert-XrmGridViewInternal -Feature "Get-XrmPluginTraces" -Alternative "Query the plugintracelog table with Get-XrmMultipleRecords.";
         $queryTraces = New-XrmQueryExpression -LogicalName "plugintracelog" -Columns *;
         $queryTraces = $queryTraces | Add-XrmQueryOrder -Field "performanceexecutionstarttime" -OrderType Descending;
         if ($ErrorsOnly) {

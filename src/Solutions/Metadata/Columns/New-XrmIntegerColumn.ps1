@@ -120,5 +120,6 @@ function New-XrmIntegerColumn {
     }
 }
 
-Set-Alias -Name New-IntegerColumn -Value New-XrmIntegerColumn -WhatIf:$false;
+# Module-qualified: an alias resolves its target from the scope of the caller (B31)
+Set-Alias -Name New-IntegerColumn -Value PowerDataOps\New-XrmIntegerColumn -WhatIf:$false;
 Export-ModuleMember -Function New-XrmIntegerColumn -Alias *;

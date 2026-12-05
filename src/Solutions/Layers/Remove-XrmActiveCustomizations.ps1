@@ -10,7 +10,7 @@
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
 
     .PARAMETER SolutionComponentName
-    Solution component type name, as returned by Get-XrmSolutionComponentName (e.g. "SavedQuery", "SystemForm", "WebResource").
+    Solution component type name, as returned by Get-XrmSolutionComponentName, with or without -PlatformName (e.g. "SavedQuery", "SystemForm", "Option Set" or "OptionSet"): it is turned into the name the platform reads.
 
     .PARAMETER ComponentId
     Solution component unique identifier to clean.
@@ -58,6 +58,8 @@ function Remove-XrmActiveCustomizations {
         Trace-XrmFunction -Name $MyInvocation.MyCommand.Name -Stage Start -Parameters ($MyInvocation.MyCommand.Parameters);
     }
     process {
+        # The platform name: "Option Set" was refused with "Invalid Platform Name" (M21)
+        $SolutionComponentName = Resolve-XrmSolutionComponentNameInternal -Name $SolutionComponentName;
 
         $removeActiveCustomizationsRequest = New-XrmRequest -Name "RemoveActiveCustomizations";
         $removeActiveCustomizationsRequest = $removeActiveCustomizationsRequest | Add-XrmRequestParameter -Name "SolutionComponentName" -Value $SolutionComponentName;

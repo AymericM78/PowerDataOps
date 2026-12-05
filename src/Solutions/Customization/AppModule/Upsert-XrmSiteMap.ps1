@@ -33,7 +33,7 @@
     Whether the Recent items section is shown in the navigation bar. Maps to the showrecents attribute.
 
     .PARAMETER UniqueName
-    Unique name (sitemapnameunique): letters and digits only, 40 characters at most. (Default: Name without accents and without any other character than letters and digits, cut to 40)
+    Unique name (sitemapnameunique): letters and digits only, 40 characters at most. (Default on creation: Name without accents and without any other character than letters and digits, cut to 40; on update: unchanged)
 
     .OUTPUTS
     Microsoft.Xrm.Sdk.EntityReference. Reference to the upserted sitemap record.
@@ -102,10 +102,19 @@ function Upsert-XrmSiteMap {
     }
     process {
         $attributes = @{
-            "sitemapname"       = $Name;
-            "sitemapnameunique" = $(if ($PSBoundParameters.ContainsKey('UniqueName')) { $UniqueName } else { ConvertTo-XrmUniqueNameInternal -Name $Name -MaxLength 40 });
-            "sitemapxml"        = $SiteMapXml;
+            "sitemapname" = $Name;
+            "sitemapxml"  = $SiteMapXml;
         };
+        if ($PSBoundParameters.ContainsKey('UniqueName')) {
+            $attributes["sitemapnameunique"] = $UniqueName;
+        }
+        else {
+            # The unique name is derived from the name on creation only: an update renamed the sitemap (M30)
+            $existing = $XrmClient | Get-XrmRecord -LogicalName "sitemap" -Id $Id -Columns "sitemapnameunique" -IfExists;
+            if (-not $existing) {
+                $attributes["sitemapnameunique"] = ConvertTo-XrmUniqueNameInternal -Name $Name -MaxLength 40;
+            }
+        }
 
         if ($PSBoundParameters.ContainsKey('EnableCollapsibleGroups')) { $attributes["enablecollapsiblegroups"] = $EnableCollapsibleGroups; }
         if ($PSBoundParameters.ContainsKey('ShowHome')) { $attributes["showhome"] = $ShowHome; }

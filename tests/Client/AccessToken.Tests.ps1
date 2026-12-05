@@ -130,6 +130,25 @@ try {
     Assert-Test "Module cmdlet through the token client" { $null -ne $accounts };
     $webApiWhoAmI = & $moduleScope { param($client) Invoke-XrmWebApiRequestInternal -XrmClient $client -Method GET -Path "WhoAmI" -AsJson } $tokenClient;
     Assert-Test "Web API through the token client" { $webApiWhoAmI.SelectToken("UserId").ToString() -eq $expectedUserId };
+
+    # M39: a token that expires during the session gave "External Authentication Requested but not configured correctly. 005"
+    $registeredProvider = & $moduleScope { param($client) Get-XrmAccessTokenProviderInternal -XrmClient $client } $tokenClient;
+    Assert-Test "Token provider registered for the client" { $null -ne $registeredProvider -and $null -ne $registeredProvider.ExpiresOn };
+    if ($registeredProvider) {
+        $expiresOnField = $registeredProvider.GetType().GetField("expiresOn", [System.Reflection.BindingFlags]"NonPublic, Instance");
+        $realExpiresOn = $expiresOnField.GetValue($registeredProvider);
+        $expiresOnField.SetValue($registeredProvider, [Nullable[DateTimeOffset]]([DateTimeOffset]::UtcNow.AddMinutes(-1)));
+        try {
+            $expiredMessage = Get-ErrorMessage { Invoke-XrmRequest -XrmClient $tokenClient -Request (New-XrmRequest -Name "WhoAmI") -ErrorAction Stop };
+            Assert-Test "Expired token, organization service: its own message ($expiredMessage)" { $expiredMessage -like "*access token expired at*connect again*" -and $expiredMessage -notlike "*005*" };
+            $expiredWebApiMessage = Get-ErrorMessage { & $moduleScope { param($client) Invoke-XrmWebApiRequestInternal -XrmClient $client -Method GET -Path "WhoAmI" -AsJson -ErrorAction Stop } $tokenClient };
+            Assert-Test "Expired token, Web API: its own message" { $expiredWebApiMessage -like "*access token expired at*" };
+        }
+        finally {
+            $expiresOnField.SetValue($registeredProvider, $realExpiresOn);
+        }
+        Assert-Test "Token valid again: request sent" { (Get-XrmWhoAmI -XrmClient $tokenClient) -eq $expectedUserId };
+    }
     $tokenClient.Dispose();
 
     $secureClient = New-XrmClient -Url $url -AccessToken (ConvertTo-SecureString $token -AsPlainText -Force) -Quiet;
