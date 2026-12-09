@@ -155,6 +155,8 @@ Set-Content -Path "$brokenRoot\Assemblies\Core\Broken.dll", "$brokenRoot\Assembl
 $brokenProbePath = Join-Path $workFolder "broken-probe.ps1";
 Set-Content -Path $brokenProbePath -Value 'param([string]$LoaderPath) . $LoaderPath 3>&1 | ForEach-Object { "PDO-WARNING:$_" }';
 
+# Paths compared with the separator of the platform: "$folder\*" never matches on Linux and macOS (first run of CrossPlatformTests.yml, 2026-12-09)
+$separator = [System.IO.Path]::DirectorySeparatorChar;
 $shells = @($pwshPath);
 if (Get-Command -Name powershell.exe -ErrorAction SilentlyContinue) {
     $shells += "powershell.exe";
@@ -168,7 +170,7 @@ foreach ($shell in $shells) {
     $loader = Invoke-ModuleProbe -Name "loader-$edition" -Shell $shell;
     Assert-Test "$($edition): the loader runs once per import (it also ran from the function file loop until 2.0.0.66)" { $null -ne $loader -and $loader.LoaderRuns -eq 1 };
     Assert-Test "$($edition): every DLL loads, no warning" { $null -ne $loader -and @($loader.ImportWarnings).Count -eq 0 };
-    Assert-Test "$($edition): a module DLL asked in another version resolves to the shipped one" { $null -ne $loader -and $loader.OwnResolvedFrom -like "$($loader.AssemblyFolder)\*" };
+    Assert-Test "$($edition): a module DLL asked in another version resolves to the shipped one ($($loader.OwnResolvedFrom))" { $null -ne $loader -and $loader.OwnResolvedFrom -like "$($loader.AssemblyFolder)$separator*" };
     Assert-Test "$($edition): an assembly the module does not ship is left to the runtime" { $null -ne $loader -and -not $loader.ForeignResolved };
     # Core is a portable build (2.0.0.69): the Windows build of a DLL (runtimes\win) replaces the portable one of the folder
     if ($null -ne $loader) {
@@ -187,8 +189,8 @@ foreach ($shell in $shells) {
         }
         # Newtonsoft.Json and System.ServiceModel.Primitives: PowerShell's copies in Core (the module no longer ships them), the module's and the GAC's in Desktop
         if ($edition -eq "Core") {
-            Assert-Test "Core: [Newtonsoft.Json.Linq.JObject] and [System.ServiceModel.IContextChannel] resolve right after the import, from PowerShell's folder" {
-                $loader.JObjectFrom -like "$($loader.PSHome)\*" -and $loader.ContextChannelFrom -like "$($loader.PSHome)\*";
+            Assert-Test "Core: [Newtonsoft.Json.Linq.JObject] and [System.ServiceModel.IContextChannel] resolve right after the import, from PowerShell's folder ($($loader.JObjectFrom), $($loader.ContextChannelFrom))" {
+                $loader.JObjectFrom -like "$($loader.PSHome)$separator*" -and $loader.ContextChannelFrom -like "$($loader.PSHome)$separator*";
             };
         }
         else {
@@ -202,7 +204,7 @@ foreach ($shell in $shells) {
         $copyPath = Join-Path $workFolder "preload-$edition.dll";
         Copy-Item -LiteralPath (Join-Path $loader.AssemblyFolder $loader.OwnDll) -Destination $copyPath;
         $preloaded = Invoke-ModuleProbe -Name "preload-$edition" -Shell $shell -Arguments @("-PreloadCopy", $copyPath);
-        Assert-Test "$($edition): with another copy loaded first, the module's own copy is resolved" { $null -ne $preloaded -and $preloaded.OwnResolvedFrom -like "$($preloaded.AssemblyFolder)\*" };
+        Assert-Test "$($edition): with another copy loaded first, the module's own copy is resolved ($($preloaded.OwnResolvedFrom))" { $null -ne $preloaded -and $preloaded.OwnResolvedFrom -like "$($preloaded.AssemblyFolder)$separator*" };
     }
 
     $brokenOutput = & $shell -NoProfile -ExecutionPolicy Bypass -File $brokenProbePath -LoaderPath "$brokenRoot\_Internals\AssemblyLoader.ps1" 2>&1;

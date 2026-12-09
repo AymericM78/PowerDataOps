@@ -38,7 +38,17 @@ Assert-Test "Module folder in the user's application data folder, not a relative
     $null -ne $probe -and [System.IO.Path]::IsPathRooted($probe.ModuleFolder) -and $probe.ModuleFolder -eq [System.IO.Path]::Combine($probe.ApplicationData, "PowerDataOps");
 };
 Assert-Test "Log folder created there" { $null -ne $probe -and (Test-Path -LiteralPath $probe.LogFolder) };
-Assert-Test "With APPDATA: APPDATA, as before" { (& $moduleScope { Get-XrmAppDataPathInternal }) -eq $env:APPDATA };
+# APPDATA set here: Linux and macOS have none (first run of CrossPlatformTests.yml, 2026-12-09)
+$previousAppData = $env:APPDATA;
+$appDataStandIn = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), "pdo-appdata-$([Guid]::NewGuid().ToString('N').Substring(0, 8))");
+try {
+    $env:APPDATA = $appDataStandIn;
+    $withAppData = & $moduleScope { Get-XrmAppDataPathInternal };
+}
+finally {
+    $env:APPDATA = $previousAppData;
+}
+Assert-Test "With APPDATA: APPDATA, as before ($withAppData)" { $withAppData -eq $appDataStandIn };
 
 # ============================================================
 # Static checks
@@ -177,7 +187,7 @@ finally {
 # ============================================================
 Write-Section "Windows-only commands";
 
-Assert-Test "Windows: no error" { $null -eq (& $moduleScope { Assert-XrmWindowsInternal -Feature "Excel automation (COM)" }) };
+Assert-Test "Windows: no error" { $null -eq (& $moduleScope { Assert-XrmWindowsInternal -Feature "Excel automation (COM)" -Platform Win32NT }) };
 $errorMessage = $null;
 try {
     & $moduleScope { Assert-XrmWindowsInternal -Feature "SolutionPackager.exe (.NET Framework)" -Alternative "Use pac solution unpack." -Platform Unix };
