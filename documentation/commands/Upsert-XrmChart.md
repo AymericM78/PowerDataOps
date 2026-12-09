@@ -13,7 +13,7 @@ Id|Guid|named|true||Chart (savedqueryvisualization) Id used as the upsert key.
 EntityLogicalName|String|named|true||Table / Entity logical name the chart belongs to.
 Name|String|named|true||Chart display name.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code). Example: @{ 1033 = "Revenue"; 1036 = "Chiffre d'affaires" }
-LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
+LanguageCode|Int32|named|false|1033|Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels): once published, each user sees the text of their language. Until then, Get-XrmRecord returns the text of -LanguageCode after a create and the previous name after an update, and an unpublished read returns the text of the reading user's language. Read one language with Get-XrmLocalizedLabel.
 DataDescription|String|named|true||Data description XML defining the chart data source.
 PresentationDescription|String|named|true||Presentation description XML defining the chart visual.
 Description|String|named|false||Chart description.

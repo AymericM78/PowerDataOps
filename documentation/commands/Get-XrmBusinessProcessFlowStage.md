@@ -3,7 +3,7 @@
 ## Description
 
 **Retrieve a business process flow stage.** : Get a process stage record by stage name and process identifier.
-The stage named exactly StageName (case-insensitive) is returned; without one, the only stage whose name ends with StageName. Several stages left: error.
+The stage named exactly StageName is returned (same case first: a process can have "Publish" and "publish"); without one, the only stage whose name ends with StageName. Several stages left: error.
 
 ## Inputs
 

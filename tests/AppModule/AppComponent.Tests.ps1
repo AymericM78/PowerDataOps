@@ -83,21 +83,29 @@ $searchQuery = New-XrmQueryExpression -LogicalName "dvtablesearch" -Columns "nam
 $searchQuery.Criteria.FilterOperator = [Microsoft.Xrm.Sdk.Query.LogicalOperator]::Or;
 $searchQuery = $searchQuery | Add-XrmQueryCondition -Field "m365appmoduleid" -Condition Equal -Values $appRef.Id;
 $searchQuery = $searchQuery | Add-XrmQueryCondition -Field "appmoduleid" -Condition Equal -Values $appRef.Id;
-# The published app's row is written after PublishXml returns: wait for it, or the app delete races with its creation
-$searchRows = @();
-for ($attempt = 0; $attempt -lt 12; $attempt++) {
-    $searchRows = Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $searchQuery -AsArray;
-    if (@($searchRows | Where-Object { $_.name -like "M365_Primary_*" }).Count -gt 0) { break; }
-    Start-Sleep -Seconds 5;
-}
-Write-Host "  dvtablesearch rows of the app: $(($searchRows | ForEach-Object { $_.name }) -join ', ')" -ForegroundColor DarkGray;
+# The published app's rows are written after PublishXml returns, one after the other: Remove-XrmAppModule retries when one added
+# since its query blocks the deletion. Here the rows seen are only printed (the deletion is not delayed, so the retry is exercised)
+$searchRows = Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $searchQuery -AsArray;
+Write-Host "  dvtablesearch rows of the app before the deletion: $(($searchRows | ForEach-Object { $_.name }) -join ', ')" -ForegroundColor DarkGray;
 $cleanupErrors = [System.Collections.Generic.List[string]]::new();
-try { $Global:XrmClient | Remove-XrmAppModule -AppModuleReference $appRef -ErrorAction Stop; } catch { $cleanupErrors.Add("app: $($_.Exception.Message)"); }
+try {
+    $retries = @($Global:XrmClient | Remove-XrmAppModule -AppModuleReference $appRef -ErrorAction Stop -Verbose 4>&1 | Where-Object { $_ -is [System.Management.Automation.VerboseRecord] -and $_.Message -like "App deletion blocked*" });
+    Write-Host "  Remove-XrmAppModule retries: $($retries.Count)$(if ($retries) { " ($($retries[0].Message))" })" -ForegroundColor DarkGray;
+}
+catch { $cleanupErrors.Add("app: $($_.Exception.Message)"); }
 try { $Global:XrmClient | Remove-XrmRecord -LogicalName "sitemap" -Id $siteMapRef.Id -ErrorAction Stop; } catch { $cleanupErrors.Add("sitemap: $($_.Exception.Message)"); }
 Assert-Test "Cleanup complete (app and sitemap deleted) $($cleanupErrors -join ' | ')" {
     $cleanupErrors.Count -eq 0 -and @(Get-XrmAppModules -XrmClient $Global:XrmClient -Id $appRef.Id -Unpublished -Columns "name").Count -eq 0;
 };
-Assert-Test "Remove-XrmAppModule deleted the dvtablesearch rows of the app" {
-    (Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $searchQuery -AsArray).Count -eq 0;
-};
+# A row still written by the publish after the deletion would stay orphaned: read again 30 s later
+$leftNames = @();
+for ($attempt = 0; $attempt -lt 4; $attempt++) {
+    # -AsArray returns one object, the array: assign it before reading it
+    $leftRows = Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $searchQuery -AsArray;
+    $leftNames += @($leftRows | ForEach-Object { $_.name });
+    if ($attempt -lt 3) { Start-Sleep -Seconds 10; }
+}
+Assert-Test "Remove-XrmAppModule deleted the dvtablesearch rows of the app, none written after ($(($leftNames | Sort-Object -Unique) -join ', '))" { $leftNames.Count -eq 0 };
+$leftRows = Get-XrmMultipleRecords -XrmClient $Global:XrmClient -Query $searchQuery -AsArray;
+foreach ($leftRow in $leftRows) { Remove-XrmRecord -XrmClient $Global:XrmClient -LogicalName "dvtablesearch" -Id $leftRow.Id -IfExists; }
 Write-TestSummary;

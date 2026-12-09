@@ -90,7 +90,7 @@ function Get-XrmRibbon {
                 $tempSolutionCreated = $true;
                 foreach ($tableName in $EntityLogicalName) {
                     $entityMetadata = $XrmClient | Get-XrmEntityMetadata -LogicalName $tableName -Filter Entity;
-                    $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $tempSolutionName -ComponentId $entityMetadata.MetadataId -ComponentType 1 -DoNotIncludeSubcomponents $true | Out-Null;
+                    $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $tempSolutionName -ComponentId $entityMetadata.MetadataId -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "entity") -DoNotIncludeSubcomponents $true | Out-Null;
                 }
             }
 

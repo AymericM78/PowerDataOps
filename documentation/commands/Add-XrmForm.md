@@ -12,7 +12,7 @@ XrmClient|ServiceClient|named|false|$Global:XrmClient|Xrm connector initialized 
 EntityLogicalName|String|named|false||Table / Entity logical name the form belongs to. Optional for dashboards. With SourceReference, the new form belongs to this table instead of the table of the source form.
 Name|String|named|true||Form display name.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Alternative to -Name. The stored 'name' attribute is resolved from -LanguageCode (fallback: lowest language code), and every provided language is persisted as a real translation via SetLocLabels so each user sees the label in their own language. Example: @{ 1033 = "Main Form"; 1036 = "Formulaire principal" }
-LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
+LanguageCode|Int32|named|false|1033|Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels): once published, each user sees the text of their language. Until then, Get-XrmRecord returns the text of -LanguageCode after a create and the previous name after an update, and an unpublished read returns the text of the reading user's language. Read one language with Get-XrmLocalizedLabel.
 FormXml|String|named|true||Form XML definition.
 FormType|Int32|named|true|0|Form type (2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate).
 Description|String|named|false||Form description.

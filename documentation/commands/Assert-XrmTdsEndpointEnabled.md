@@ -3,6 +3,7 @@
 ## Description
 
 **Check if TDS endpoint is enabled.** : Assert orgdbsettings EnableTDSEndpoint parameter is true to allow SQL commands thru TDS Endpoint.
+A setting that is not set at all does not raise an error: the platform default applies ("Enable TDS endpoint" in the Power Platform admin center feature settings), and a disabled endpoint then fails at the SQL connection with the platform's message. Only an explicit value other than true raises the error.
 
 ## Inputs
 

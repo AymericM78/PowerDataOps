@@ -13,7 +13,7 @@ Id|Guid|named|true||Form (systemform) Id used as the upsert key.
 EntityLogicalName|String|named|false||Table / Entity logical name the form belongs to. Optional for dashboards.
 Name|String|named|true||Form display name.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code). Example: @{ 1033 = "Main Form"; 1036 = "Formulaire principal" }
-LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
+LanguageCode|Int32|named|false|1033|Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels): once published, each user sees the text of their language. Until then, Get-XrmRecord returns the text of -LanguageCode after a create and the previous name after an update, and an unpublished read returns the text of the reading user's language. Read one language with Get-XrmLocalizedLabel.
 FormXml|String|named|true||Form XML definition.
 FormType|Int32|named|true|0|Form type (0=Dashboard, 2=Main, 5=Mobile, 6=QuickView, 7=QuickCreate).
 Description|String|named|false||Form description.

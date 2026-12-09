@@ -118,7 +118,7 @@ function Add-XrmSiteMap {
         $record.Id = $createdId;
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
-            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $record.Id -ComponentType 62 -DoNotIncludeSubcomponents $false | Out-Null;
+            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $record.Id -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "sitemap") -DoNotIncludeSubcomponents $false | Out-Null;
         }
 
         $record.ToEntityReference();

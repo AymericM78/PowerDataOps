@@ -113,7 +113,7 @@ function Upsert-XrmCloudFlow {
         }
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
-            $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $SolutionUniqueName -ComponentId $Id -ComponentType 29 | Out-Null;
+            $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $SolutionUniqueName -ComponentId $Id -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "workflow") | Out-Null;
         }
 
         if ($wasActive -or $Activate) {

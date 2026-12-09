@@ -80,6 +80,21 @@ Assert-Test "Get-XrmSolution - version is 1.0.0.0" {
 Assert-Test "Test-XrmSolution - solution exists after create" {
     $Global:XrmClient | Test-XrmSolution -SolutionUniqueName $solutionUniqueName;
 };
+$solutionVersion = Get-XrmSolutionVersion -XrmClient $Global:XrmClient -SolutionUniqueName $solutionUniqueName;
+Assert-Test "Get-XrmSolutionVersion - '$solutionVersion'" { $solutionVersion -is [string] -and $solutionVersion -eq "1.0.0.0" };
+$missingVersion = $Global:XrmClient | Get-XrmSolutionVersion -SolutionUniqueName "pdomissing$randomSuffix" 3>&1 6>&1 | Where-Object { $_ -isnot [System.Management.Automation.InformationRecord] -and $_ -isnot [System.Management.Automation.WarningRecord] };
+Assert-Test "Get-XrmSolutionVersion - unknown solution: nothing returned" { $null -eq $missingVersion };
+
+# ============================================================
+# Get-NonCustomizableEntities (static list, no Dataverse call)
+# ============================================================
+Write-Section "Get-NonCustomizableEntities";
+$nonCustomizable = @(Get-NonCustomizableEntities);
+Assert-Test "Get-NonCustomizableEntities - $($nonCustomizable.Count) logical names, lower case, no duplicate" {
+    $nonCustomizable.Count -gt 300 -and @($nonCustomizable | Where-Object { $_ -isnot [string] -or $_ -cne $_.ToLowerInvariant() }).Count -eq 0 -and
+    @($nonCustomizable | Sort-Object -Unique).Count -eq $nonCustomizable.Count;
+};
+Assert-Test "Get-NonCustomizableEntities - system tables listed, account not" { $nonCustomizable -contains "asyncoperation" -and $nonCustomizable -contains "annotation" -and $nonCustomizable -notcontains "account" };
 
 # ============================================================
 # Get-XrmBasicSolution

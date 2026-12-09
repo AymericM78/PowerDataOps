@@ -5,6 +5,7 @@
 **Get the solution component type code of a table or a component name.** : Return the solution component type code to use with Add-XrmSolutionComponent and friends.
 The organization is asked first (solutioncomponentdefinition): the code of the components brought by solution-aware tables (connection references, custom APIs...) depends on the organization.
 For the classic components, which solutioncomponentdefinition does not list (views, forms, web resources, app modules...), a fixed table is used.
+The organization stays first for them too: a table can become solution-aware and change code (duplicate rules are 4414 on recent organizations, 44 in the fixed table).
 Raises an error when the type is unknown.
 
 ## Inputs

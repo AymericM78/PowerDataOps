@@ -233,7 +233,7 @@ function Upsert-XrmWebResource {
         }
 
         if ($PSBoundParameters.SolutionUniqueName) {
-            Add-XrmSolutionComponent -XrmClient $XrmClient -ComponentId $webresourceRecord.Id -ComponentType 61 -SolutionUniqueName $SolutionUniqueName -DoNotIncludeSubcomponents $false | Out-Null;
+            Add-XrmSolutionComponent -XrmClient $XrmClient -ComponentId $webresourceRecord.Id -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "webresource") -SolutionUniqueName $SolutionUniqueName -DoNotIncludeSubcomponents $false | Out-Null;
         }
 
         if ($PassThru) {

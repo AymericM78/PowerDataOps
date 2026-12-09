@@ -1,5 +1,6 @@
 <#
-    Integration Test: Add-XrmInstance
+    Integration Test: Add-XrmInstance, Get-XrmInstances
+    Get-XrmInstances maps stand-in environments (Get-AdminPowerAppEnvironment in the module scope, IsAdminConnected set for the call only).
     Never provisions an environment. -WhatIf only against the real admin commands; the request mapping and the error check run with
     New-AdminPowerAppEnvironment and Assert-XrmAdminConnected replaced by stand-ins in the module scope (checked active before any call,
     and only when the session is not connected with Connect-XrmAdmin). The module is imported again at the end: the stand-ins go with it.
@@ -95,6 +96,54 @@ try {
         $badParameters.Sku = "Trial";
         try { Add-XrmInstance @badParameters -ErrorAction Stop | Out-Null; } catch { $skuError = $_.Exception.Message; }
         Assert-Test "Sku other than Sandbox or Production: refused by the parameter validation, no request" { $skuError -like "*Sku*" -and (Get-StandInCalls).Count -eq 0 };
+    }
+
+    # ============================================================
+    # Get-XrmInstances: mapping of the admin environments (stand-ins)
+    # ============================================================
+    Write-Section "Get-XrmInstances with stand-in admin commands";
+    if ($isAdminConnected) {
+        Write-Host "  [SKIP] session connected as admin: the stand-ins would hide the real environments" -ForegroundColor Yellow;
+    }
+    else {
+        $notConnectedError = $null;
+        & $module { function script:Import-XrmPowerAppsAdminModuleInternal { } };
+        try { Get-XrmInstances -ErrorAction Stop | Out-Null; } catch { $notConnectedError = $_.Exception.Message; }
+        Assert-Test "Not connected as admin: error naming Connect-XrmAdmin ($notConnectedError)" { $notConnectedError -like "*Connect-XrmAdmin*" };
+
+        & $module {
+            function script:Get-AdminPowerAppEnvironment {
+                $metadata = [PSCustomObject]@{
+                    domainName = "pdo-zeta"; uniqueName = "unq0001"; instanceUrl = "https://pdo-zeta.crm12.dynamics.com/"; instanceApiUrl = "https://pdo-zeta.api.crm12.dynamics.com";
+                    type = "Sandbox"; version = "9.2.26011.1"; baseLanguage = 1036; instanceState = "Ready"; creationTemplates = @("D365_CDSSampleApp")
+                };
+                return @(
+                    [PSCustomObject]@{ EnvironmentName = "11111111-0000-0000-0000-000000000001"; DisplayName = "Zeta"; Location = "france";
+                        Internal = [PSCustomObject]@{ properties = [PSCustomObject]@{ azureRegionHint = "francecentral"; environmentSku = "Sandbox"; linkedEnvironmentMetadata = $metadata } } },
+                    [PSCustomObject]@{ EnvironmentName = "Default-22222222-0000-0000-0000-000000000002"; DisplayName = "Alpha"; Location = "europe";
+                        Internal = [PSCustomObject]@{ properties = [PSCustomObject]@{ azureRegionHint = "westeurope"; environmentSku = "Default"; linkedEnvironmentMetadata = $null } } }
+                );
+            }
+        };
+        $wasAdminConnected = $Global:XrmContext.IsAdminConnected;
+        try {
+            $Global:XrmContext.IsAdminConnected = $true;
+            $instances = @(Get-XrmInstances);
+        }
+        finally {
+            $Global:XrmContext.IsAdminConnected = $wasAdminConnected;
+        }
+        Assert-Test "Two instances, sorted by display name" { $instances.Count -eq 2 -and $instances[0].DisplayName -eq "Alpha" -and $instances[1].DisplayName -eq "Zeta" };
+        $zeta = $instances[1];
+        Assert-Test "Environment with Dataverse: values mapped, URL without its last slash" {
+            $zeta.Id -eq "11111111-0000-0000-0000-000000000001" -and $zeta.Name -eq "pdo-zeta" -and $zeta.UniqueName -eq "unq0001" -and $zeta.Url -eq "https://pdo-zeta.crm12.dynamics.com" -and
+            $zeta.ApiUrl -eq "https://pdo-zeta.api.crm12.dynamics.com" -and $zeta.Location -eq "france" -and $zeta.DataCenter -eq "francecentral" -and $zeta.Sku -eq "Sandbox" -and
+            $zeta.Type -eq "Sandbox" -and $zeta.Version -eq "9.2.26011.1" -and $zeta.BaseLanguage -eq 1036 -and $zeta.State -eq "Ready" -and @($zeta.CreationTemplates) -contains "D365_CDSSampleApp";
+        };
+        # The connection string carries the credentials of the current connection: checked, never printed
+        Assert-Test "Connection string built on the instance URL" { $zeta.ConnectionString -like "*Url=https://pdo-zeta.crm12.dynamics.com;*" -or $zeta.ConnectionString -like "*Url=https://pdo-zeta.crm12.dynamics.com" };
+        Assert-Test "Environment without Dataverse: no URL, other values mapped" { [string]::IsNullOrEmpty($instances[0].Url) -and $instances[0].Sku -eq "Default" -and $instances[0].DataCenter -eq "westeurope" };
+        Assert-Test "IsAdminConnected put back" { $Global:XrmContext.IsAdminConnected -eq $wasAdminConnected };
     }
 }
 finally {

@@ -1,0 +1,47 @@
+name: Cross-platform tests
+
+# Runs the tests that need no Dataverse connection (tests/Run-OfflineTests.ps1) on Linux and macOS,
+# under the oldest PowerShell the module supports (7.6). Started by hand only: it does not run on push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: linux-x64
+          - os: macos-latest
+            asset: osx-arm64
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PowerShell 7.6
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list -R PowerShell/PowerShell --exclude-pre-releases --limit 100 --json tagName --jq '[.[].tagName | select(startswith("v7.6."))][0]')
+          version=${tag#v}
+          echo "PowerShell $version"
+          folder="$RUNNER_TEMP/pwsh76"
+          mkdir -p "$folder"
+          gh release download "$tag" -R PowerShell/PowerShell -p "powershell-$version-${{ matrix.asset }}.tar.gz" -O "$RUNNER_TEMP/pwsh.tar.gz"
+          tar -xzf "$RUNNER_TEMP/pwsh.tar.gz" -C "$folder"
+          chmod +x "$folder/pwsh"
+          echo "PWSH76=$folder/pwsh" >> "$GITHUB_ENV"
+
+      - name: Offline tests
+        shell: bash
+        env:
+          PDO_LOG_RETENTION_DAYS: "0"
+        run: |
+          "$PWSH76" -NoProfile -NonInteractive -File ./tests/Run-OfflineTests.ps1 -ExitCode

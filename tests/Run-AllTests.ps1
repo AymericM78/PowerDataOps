@@ -100,6 +100,18 @@ $allTests = @(
     @{ Category = "Plugins";        File = "Plugins\PluginsFromAssembly.Tests.ps1" },
     @{ Category = "Themes";         File = "Themes\Theme.Tests.ps1" },
     @{ Category = "Solutions";      File = "Solutions\SolutionUpgrade.Tests.ps1" },
+    # Batch 19 (S5): stale tests rewritten, commands no test ran before
+    @{ Category = "Security";       File = "Security\ConnectionRole.Tests.ps1" },
+    @{ Category = "Security";       File = "Security\UserRolesAndTeams.Tests.ps1" },
+    @{ Category = "Metadata";       File = "Metadata\Set-Get-XrmAutoNumberSeed.Tests.ps1" },
+    @{ Category = "Metadata";       File = "Metadata\OptionSet.Tests.ps1" },
+    @{ Category = "Metadata";       File = "Metadata\KeysAndLookups.Tests.ps1" },
+    @{ Category = "AppModule";      File = "AppModule\AppModule.Tests.ps1" },
+    @{ Category = "Client";         File = "Client\DuplicateRule.Tests.ps1" },
+    @{ Category = "Client";         File = "Client\Rollup.Tests.ps1" },
+    @{ Category = "Workflows";      File = "Workflows\InvokeWorkflow.Tests.ps1" },
+    @{ Category = "Workflows";      File = "Workflows\BusinessProcessFlows.Tests.ps1" },
+    @{ Category = "Plugins";        File = "Plugins\PluginTraces.Tests.ps1" },
     @{ Category = "Administration"; File = "Administration\AddInstance.Tests.ps1" },
     @{ Category = "Administration"; File = "Administration\Instances.Tests.ps1" }
 );

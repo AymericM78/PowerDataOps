@@ -41,7 +41,7 @@
     Example: @{ 1033 = "Opportunity to Contract"; 1036 = "Opportunite vers Contrat" }.
 
     .PARAMETER LanguageCode
-    Language code used to pick the stored 'name' from -Labels. Default: 1033.
+    Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels), and 'name' read back depends on the reading user's language: read one language with Get-XrmLocalizedLabel.
 
     .PARAMETER Description
     Workflow description.
@@ -265,7 +265,7 @@ function Upsert-XrmBusinessProcessFlow {
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
             # Workflow component type per Microsoft docs is 29.
-            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $Id -ComponentType 29 -DoNotIncludeSubcomponents $false | Out-Null;
+            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $Id -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "workflow") -DoNotIncludeSubcomponents $false | Out-Null;
         }
 
         if ($Activate) {

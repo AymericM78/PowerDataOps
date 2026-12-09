@@ -62,6 +62,8 @@ $createCalls = [ordered]@{
     "Upsert-XrmChart"        = { Upsert-XrmChart -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -EntityLogicalName "account" -Labels @{ 1033 = "$prefix-chart"; 1036 = "$prefix-graphique" } -DataDescription "<datadefinition />" -PresentationDescription "<Chart />" -SolutionUniqueName "Default" -WhatIf -ErrorAction Stop };
     "Upsert-XrmForm"         = { Upsert-XrmForm -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -EntityLogicalName "account" -Name "$prefix-form" -FormXml "<form />" -FormType 2 -SolutionUniqueName "Default" -WhatIf -ErrorAction Stop };
     "Upsert-XrmSiteMap"      = { Upsert-XrmSiteMap -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -Name "$prefix-upsertsitemap" -SiteMapXml "<SiteMap />" -SolutionUniqueName "Default" -WhatIf -ErrorAction Stop };
+    # Batch 19 (S5): the creation path of a business process flow (a real one creates its own table)
+    "Upsert-XrmBusinessProcessFlow" = { Upsert-XrmBusinessProcessFlow -XrmClient $Global:XrmClient -Id ([Guid]::NewGuid()) -UniqueName "new_pdowhatifbpf" -PrimaryEntity "contact" -Labels @{ 1033 = "$prefix-bpf"; 1036 = "$prefix-processus" } -LanguageCode 1036 -Xaml "<Activity />" -SolutionUniqueName "Default" -WhatIf -ErrorAction Stop };
 };
 foreach ($cmdletName in $createCalls.Keys) {
     $callError = $null;

@@ -12,7 +12,11 @@ Import-Module "$PsScriptRoot\..\PowerDataOps.psd1" -Force -DisableNameChecking;
 # Connect to test instance.
 # Unattended runs: set $env:PDO_TEST_CONNECTIONSTRING (e.g. AuthType=ClientSecret;Url=...;ClientId=...;ClientSecret=...).
 # Never commit that value. Without it, interactive OAuth prompts once, then caches the token.
-if (-not $Global:XrmClient -or -not $Global:XrmClient.IsReady) {
+# Offline runs (Run-OfflineTests.ps1 sets PDO_TEST_OFFLINE=1): no connection, $Global:XrmClient stays empty.
+if ($env:PDO_TEST_OFFLINE -eq "1") {
+    $Global:XrmClient = $null;
+}
+elseif (-not $Global:XrmClient -or -not $Global:XrmClient.IsReady) {
     if (-not [string]::IsNullOrWhiteSpace($env:PDO_TEST_CONNECTIONSTRING)) {
         $Global:XrmClient = New-XrmClient -ConnectionString $env:PDO_TEST_CONNECTIONSTRING;
     }
@@ -82,6 +86,15 @@ function New-TestPluginAssembly {
         throw "Plugin compilation failed: $output";
     }
     return $dllPath;
+}
+
+# Helper: M38. The platform drops, without error, the label of a language it does not see as provisioned (checked on 2026-12-09
+# with 1031 and 1040 in one CreateEntity). Now and then it drops 1036 this way right after a metadata write, for more than 10 s.
+# A test prints the drop with this helper and accepts the read without the label only when the module sent it.
+function Write-PlatformLabelDrop {
+    param([string]$What, [int]$LanguageCode = 1036)
+    $languages = $(try { (Get-XrmProvisionedLanguages -XrmClient $Global:XrmClient) -join ', ' } catch { "read failed: $($_.Exception.Message)" });
+    Write-Host "  [PLATFORM] M38: $What - label $LanguageCode sent by the module, not stored by the platform (provisioned languages read now: $languages)" -ForegroundColor Yellow;
 }
 
 # Helper: write section header

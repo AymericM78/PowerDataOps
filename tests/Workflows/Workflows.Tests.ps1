@@ -174,6 +174,7 @@ $testStages = @(
     [PSCustomObject]@{ Id = $proposeId; stagename = "Propose"; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("processstage", $proposeId) }
 );
 $processId = [Guid]::NewGuid();
+$publishId = [Guid]::NewGuid(); $publishLowerId = [Guid]::NewGuid();
 
 $found = (Invoke-WithStages -ScriptBlock { param($client) Get-XrmBusinessProcessFlowStage -XrmClient $client -StageName "Qualify" -ProcessId $processId }).Result;
 Assert-Test "'Qualify': the Qualify stage, not Disqualify (first row before)" { $found.Id -eq $qualifyId };
@@ -182,6 +183,18 @@ Assert-Test "Only one name ending with the text: found as before" { $found.Id -e
 $ambiguous = $null;
 try { Invoke-WithStages -ScriptBlock { param($client) Get-XrmBusinessProcessFlowStage -XrmClient $client -StageName "ify" -ProcessId $processId -ErrorAction Stop } | Out-Null; } catch { $ambiguous = $_.Exception.Message; }
 Assert-Test "Several names ending with the text, none exact: error naming them ($ambiguous)" { $ambiguous -like "*Several stages*" };
+# B53: two stages differing by case only ("Publish" and "publish" in the Expired Process of knowledge articles)
+$testStages += [PSCustomObject]@{ Id = $publishId; stagename = "Publish"; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("processstage", $publishId) };
+$testStages += [PSCustomObject]@{ Id = $publishLowerId; stagename = "publish"; Reference = [Microsoft.Xrm.Sdk.EntityReference]::new("processstage", $publishLowerId) };
+$caseError = $null;
+$foundUpper = $null; $foundLower = $null;
+try {
+    $foundUpper = (Invoke-WithStages -ScriptBlock { param($client) Get-XrmBusinessProcessFlowStage -XrmClient $client -StageName "Publish" -ProcessId $processId -ErrorAction Stop }).Result;
+    $foundLower = (Invoke-WithStages -ScriptBlock { param($client) Get-XrmBusinessProcessFlowStage -XrmClient $client -StageName "publish" -ProcessId $processId -ErrorAction Stop }).Result;
+}
+catch { $caseError = $_.Exception.Message; }
+Assert-Test "Names differing by case only: the stage with the same case (B53) $caseError" { $foundUpper.Id -eq $publishId -and $foundLower.Id -eq $publishLowerId };
+$testStages = @($testStages | Select-Object -First 4);
 
 $target = [Microsoft.Xrm.Sdk.EntityReference]::new("opportunity", [Guid]::NewGuid());
 $forward = Invoke-WithStages -TraversedPath "$qualifyId,$developId" -ScriptBlock { param($client) Apply-XrmBusinessProcessFlowStage -XrmClient $client -TargetRecordReference $target -TargetStageName "Propose" -ProcessId $processId -BpfEntityLogicalName "opportunitysalesprocess" -BpfLookupAttributeName "bpf_opportunityid" };

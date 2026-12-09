@@ -30,7 +30,7 @@ UniqueName|String|named|true||Workflow unique name (publisher-prefixed, e.g. aaa
 PrimaryEntity|String|named|true||Logical name of the entity the BPF is anchored on (e.g. aaa_opportunity).
 Name|String|named|true||Workflow display name. Used when -Labels is not provided.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Persisted as real translations via SetLocLabels.<br/>Example: @{ 1033 = "Opportunity to Contract"; 1036 = "Opportunite vers Contrat" }.
-LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
+LanguageCode|Int32|named|false|1033|Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels), and 'name' read back depends on the reading user's language: read one language with Get-XrmLocalizedLabel.
 Description|String|named|false||Workflow description.
 Xaml|String|named|true||Workflow XAML definition (BPF activity tree). MUST embed the workflow Id (without dashes) in the<br/>Activity x:Class attribute.
 Category|Int32|named|false|4|Workflow category. 4 = Business Process Flow. Default: 4.

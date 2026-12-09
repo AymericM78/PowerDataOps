@@ -12,7 +12,7 @@ XrmClient|ServiceClient|named|false|$Global:XrmClient|Xrm connector initialized 
 EntityLogicalName|String|named|true||Table / Entity logical name the view belongs to.
 Name|String|named|true||View display name.
 Labels|Hashtable|named|true||Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code), and every provided language is persisted as a real translation via SetLocLabels so each user sees the label in their own language. Example: @{ 1033 = "Active accounts"; 1036 = "Comptes actifs" }
-LanguageCode|Int32|named|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
+LanguageCode|Int32|named|false|1033|Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels): once published, each user sees the text of their language. Until then, Get-XrmRecord returns the text of -LanguageCode after a create and the previous name after an update, and an unpublished read returns the text of the reading user's language. Read one language with Get-XrmLocalizedLabel.
 FetchXml|String|named|true||FetchXml query for the view.
 LayoutXml|String|named|true||Layout XML defining column widths and order.
 QueryType|Int32|named|false|0|View query type. Default: 0 (public view).

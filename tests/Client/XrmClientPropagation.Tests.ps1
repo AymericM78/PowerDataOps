@@ -86,6 +86,11 @@ Assert-Test "Every internal call passes the caller's XrmClient ($($violations.Co
 Write-Section "Runtime: explicit client with an empty global client";
 
 $client = $Global:XrmClient;
+if ($client -isnot [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]) {
+    Write-Host "  [SKIP] offline: runtime calls not checked" -ForegroundColor Yellow;
+    Write-TestSummary;
+    return;
+}
 $userId = ($client | Get-XrmWhoAmI);
 $Global:XrmClient = $null;
 try {

@@ -18,7 +18,7 @@
     Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code), and each language is set as a translation (SetLocLabels). -Name takes precedence for the stored name if both are provided.
 
     .PARAMETER LanguageCode
-    Language code used to pick the stored 'name' from -Labels. Default: 1033.
+    Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels), and 'name' read back depends on the reading user's language: read one language with Get-XrmLocalizedLabel.
 
     .PARAMETER Description
     New description. Optional.
@@ -107,7 +107,7 @@ function Set-XrmAppModule {
         }
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
-            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $AppModuleReference.Id -ComponentType 80 -DoNotIncludeSubcomponents $false | Out-Null;
+            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $AppModuleReference.Id -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "appmodule") -DoNotIncludeSubcomponents $false | Out-Null;
         }
     }
     end {

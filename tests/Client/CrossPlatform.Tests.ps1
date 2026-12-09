@@ -148,10 +148,16 @@ try {
     [System.IO.File]::WriteAllText([System.IO.Path]::Combine($workFolder, "m25.txt"), "M25");
     Assert-Test "Get-XrmBase64: relative file read from the location" { (Get-XrmBase64 -FilePath "m25.txt") -eq [System.Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("M25")) };
 
-    # Live: a web resource written under the location
-    $webResourceQuery = New-XrmQueryExpression -LogicalName "webresource" -Columns "name" -TopCount 1 | Add-XrmQueryCondition -Field "webresourcetype" -Condition Equal -Values 3;
-    $webResource = @($Global:XrmClient | Get-XrmMultipleRecords -Query $webResourceQuery) | Select-Object -First 1;
-    if ($webResource) {
+    # Live: a web resource written under the location (skipped offline, Run-OfflineTests.ps1)
+    $webResource = $null;
+    if ($Global:XrmClient -is [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]) {
+        $webResourceQuery = New-XrmQueryExpression -LogicalName "webresource" -Columns "name" -TopCount 1 | Add-XrmQueryCondition -Field "webresourcetype" -Condition Equal -Values 3;
+        $webResource = @($Global:XrmClient | Get-XrmMultipleRecords -Query $webResourceQuery) | Select-Object -First 1;
+    }
+    if ($Global:XrmClient -isnot [Microsoft.PowerPlatform.Dataverse.Client.ServiceClient]) {
+        Write-Host "  [SKIP] offline: Export-XrmWebResource -OutputPath not checked" -ForegroundColor Yellow;
+    }
+    elseif ($webResource) {
         $exportedPath = $Global:XrmClient | Export-XrmWebResource -Id $webResource.Id -OutputPath "export";
         Assert-Test "Export-XrmWebResource -OutputPath relative: file written under the location ($exportedPath)" {
             "$exportedPath".StartsWith([System.IO.Path]::Combine($workFolder, "export")) -and (Test-Path -LiteralPath $exportedPath -PathType Leaf);

@@ -3,7 +3,7 @@
 ## Description
 
 **Delete a model-driven app from Microsoft Dataverse.** : Remove an appmodule record (model-driven app).
-Publishing an app makes the platform add Dataverse search rows (dvtablesearch) for it: M365_Primary_model_<unique name>, which prevents the app deletion, and new_dvtablesearch_aiplugin_model_<unique name>, which the app deletion leaves behind. These rows are deleted first.
+Publishing an app makes the platform add Dataverse search rows (dvtablesearch) for it: M365_Primary_model_<unique name>, which prevents the app deletion, and new_dvtablesearch_aiplugin_model_<unique name>, which the app deletion leaves behind. These rows are deleted first. They are written asynchronously after the publish: when a row added since then blocks the deletion, its rows are read and deleted again and the deletion is retried (up to 3 attempts, 5 seconds apart), and the rows left behind by the app (appmoduleid) are deleted after it.
 
 ## Inputs
 

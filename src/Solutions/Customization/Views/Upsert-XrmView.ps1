@@ -22,7 +22,7 @@
     Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code). Example: @{ 1033 = "Active accounts"; 1036 = "Comptes actifs" }
 
     .PARAMETER LanguageCode
-    Language code used to pick the stored 'name' from -Labels. Default: 1033.
+    Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels): once published, each user sees the text of their language. Until then, Get-XrmRecord returns the text of -LanguageCode after a create and the previous name after an update, and an unpublished read returns the text of the reading user's language. Read one language with Get-XrmLocalizedLabel.
 
     .PARAMETER FetchXml
     FetchXml query for the view.
@@ -159,7 +159,7 @@ function Upsert-XrmView {
         }
 
         if ($PSBoundParameters.ContainsKey('SolutionUniqueName')) {
-            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $Id -ComponentType 26 -DoNotIncludeSubcomponents $false | Out-Null;
+            Add-XrmSolutionComponent -XrmClient $XrmClient -SolutionUniqueName $SolutionUniqueName -ComponentId $Id -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "savedquery") -DoNotIncludeSubcomponents $false | Out-Null;
         }
 
         $viewReference;

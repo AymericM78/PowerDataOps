@@ -4,7 +4,7 @@
 
     .DESCRIPTION
     Get a process stage record by stage name and process identifier.
-    The stage named exactly StageName (case-insensitive) is returned; without one, the only stage whose name ends with StageName. Several stages left: error.
+    The stage named exactly StageName is returned (same case first: a process can have "Publish" and "publish"); without one, the only stage whose name ends with StageName. Several stages left: error.
 
     .PARAMETER XrmClient
     Xrm connector initialized to target instance. Use latest one by default. (Dataverse ServiceClient)
@@ -55,7 +55,11 @@ function Get-XrmBusinessProcessFlowStage {
         $query = $query | Add-XrmQueryCondition -Field "stagename" -Condition EndsWith -Values @($StageName);
         $stages = @(Get-XrmMultipleRecords -XrmClient $XrmClient -Query $query);
 
-        $exactStages = @($stages | Where-Object { $_.stagename -eq $StageName });
+        # Same case first: two stages may differ by case only (B53, "Publish" and "publish" in the Expired Process of knowledge articles)
+        $exactStages = @($stages | Where-Object { $_.stagename -ceq $StageName });
+        if ($exactStages.Count -eq 0) {
+            $exactStages = @($stages | Where-Object { $_.stagename -eq $StageName });
+        }
         if ($exactStages.Count -gt 0) {
             $stages = $exactStages;
         }

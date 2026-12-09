@@ -134,7 +134,7 @@ function Import-XrmRibbon {
                 $tempSolutionCreated = $true;
 
                 $entityMetadata = $XrmClient | Get-XrmEntityMetadata -LogicalName $EntityLogicalName;
-                $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $tempSolutionName -ComponentId $entityMetadata.MetadataId -ComponentType 1 -DoNotIncludeSubcomponents $true | Out-Null;
+                $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $tempSolutionName -ComponentId $entityMetadata.MetadataId -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "entity") -DoNotIncludeSubcomponents $true | Out-Null;
             }
 
             # Export solution
@@ -189,7 +189,7 @@ function Import-XrmRibbon {
             $XrmClient | Import-XrmSolution -SolutionUniqueName $SolutionUniqueName -SolutionFilePath $importZipPath -OverwriteUnmanagedCustomizations $true;
             if ($PSBoundParameters.ContainsKey('TargetSolutionUniqueName')) {
                 $tableMetadata = $XrmClient | Get-XrmEntityMetadata -LogicalName $EntityLogicalName -Filter Entity;
-                $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $TargetSolutionUniqueName -ComponentId $tableMetadata.MetadataId -ComponentType 1 -DoNotIncludeSubcomponents $DoNotIncludeSubcomponents | Out-Null;
+                $XrmClient | Add-XrmSolutionComponent -SolutionUniqueName $TargetSolutionUniqueName -ComponentId $tableMetadata.MetadataId -ComponentType (Get-XrmSolutionComponentType -XrmClient $XrmClient -LogicalName "entity") -DoNotIncludeSubcomponents $DoNotIncludeSubcomponents | Out-Null;
             }
 
             # Publish

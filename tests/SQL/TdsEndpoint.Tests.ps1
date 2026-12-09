@@ -32,8 +32,26 @@ $original = Get-TdsSetting;
 Write-Host "    EnableTDSEndpoint: $(if ($original.Present) { "'$($original.Value)'" } else { 'not set' })" -ForegroundColor Gray;
 $originalAssertError = Get-AssertError;
 Assert-Test "Assert-XrmTdsEndpointEnabled matches the current value ($originalAssertError)" {
-    if ($original.Value -eq "true") { $null -eq $originalAssertError } else { $originalAssertError -eq $disabledMessage };
+    if (-not $original.Present -or $original.Value -eq "true") { $null -eq $originalAssertError } else { $originalAssertError -eq $disabledMessage };
 };
+
+Write-Section "Setting not set or set to another value (stand-in for Get-XrmOrganizationDbSetting)";
+# The setting cannot be removed from orgdborgsettings: the absent case is played with a stand-in in the module scope
+$module = Get-Module PowerDataOps;
+$originalGetter = & $module { (Get-Command Get-XrmOrganizationDbSetting -CommandType Function).ScriptBlock };
+try {
+    foreach ($case in @(@{ Value = $null; Error = $false }, @{ Value = ""; Error = $false }, @{ Value = "false"; Error = $true }, @{ Value = "True"; Error = $false })) {
+        & $module { param($value) Set-Item -Path function:script:Get-XrmOrganizationDbSetting -Value ([scriptblock]::Create("return $(if ($null -eq $value) { '$null' } else { "'$value'" });")) } $case.Value;
+        $caseError = Get-AssertError;
+        Assert-Test "Setting $(if ($null -eq $case.Value) { 'not set' } else { "'$($case.Value)'" }): $(if ($case.Error) { 'error' } else { 'no error' }) ($caseError)" {
+            if ($case.Error) { $caseError -eq $disabledMessage } else { $null -eq $caseError };
+        };
+    }
+}
+finally {
+    & $module { param($scriptBlock) Set-Item -Path function:script:Get-XrmOrganizationDbSetting -Value $scriptBlock } $originalGetter;
+}
+Assert-Test "Get-XrmOrganizationDbSetting restored" { (& $module { (Get-Command Get-XrmOrganizationDbSetting -CommandType Function).ScriptBlock.ToString() }) -eq $originalGetter.ToString() };
 
 try {
     Write-Section "Enable-XrmTdsEndpoint";

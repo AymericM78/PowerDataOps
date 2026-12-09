@@ -12,7 +12,7 @@ XrmClient|ServiceClient|1|false|$Global:XrmClient|Xrm connector initialized to t
 DashboardReference|EntityReference|2|true||EntityReference of the systemform (dashboard) to update.
 Name|String|3|false||Updated dashboard display name.
 Labels|Hashtable|4|false||Hashtable of language code to display name. Alternative to -Name. The stored 'name' is resolved from -LanguageCode (fallback: lowest language code), and every provided language is persisted as a real translation via SetLocLabels (delegated to Set-XrmForm). -Name takes precedence for the base 'name' if both are provided.
-LanguageCode|Int32|5|false|1033|Language code used to pick the stored 'name' from -Labels. Default: 1033.
+LanguageCode|Int32|5|false|1033|Language of -Labels whose text is written in 'name' with the record (fallback: lowest language code). Default: 1033. The translations of -Labels are written next (SetLocLabels): once published, each user sees the text of their language. Until then, Get-XrmRecord returns the text of -LanguageCode after a create and the previous name after an update, and an unpublished read returns the text of the reading user's language. Read one language with Get-XrmLocalizedLabel.
 FormXml|String|6|false||Updated dashboard form XML definition.
 Description|String|7|false||Updated description.
 SolutionUniqueName|String|8|false||Unmanaged solution unique name. When provided, the updated dashboard is automatically added to this solution.
